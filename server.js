@@ -16,6 +16,7 @@ const PORT = process.env.PORT || 3000;
 const rooms = {}; // roomId -> { users: Map<socketId, {name, seat, meta}>, seats: Array(8) }
 const MAX_SEATS = 8;
 const adminTokens = new Set();
+const accounts = {}; // id -> {coins, name, updatedAt} (in-memory; survives app exit/re-entry while server runs)
 let loginAttempts = [];
 
 function sanitizeMeta(meta) {
@@ -56,6 +57,23 @@ app.get('/admin/users', (req, res) => {
     for (const [id, u] of room.users.entries()) users.push({ id, roomId, ...u });
   }
   res.json({ ok: true, users });
+});
+
+
+app.get('/account/state', (req, res) => {
+  const id = String(req.query.id || '').slice(0, 30);
+  if (!id) return res.status(400).json({ ok: false, error: 'id required' });
+  const a = accounts[id];
+  res.json({ ok: true, id, coins: a ? a.coins : null, name: a ? a.name : null });
+});
+
+app.post('/account/state', (req, res) => {
+  const id = String((req.body && req.body.id) || '').slice(0, 30);
+  if (!id) return res.status(400).json({ ok: false, error: 'id required' });
+  const coins = Number(req.body.coins);
+  if (!Number.isFinite(coins) || coins < 0 || coins > 1e12) return res.status(400).json({ ok: false, error: 'invalid coins' });
+  accounts[id] = { coins: Math.floor(coins), name: String(req.body.name || '').slice(0, 30) || null, updatedAt: Date.now() };
+  res.json({ ok: true, id, coins: accounts[id].coins, name: accounts[id].name });
 });
 
 const server = http.createServer(app);
