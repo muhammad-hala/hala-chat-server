@@ -10,7 +10,7 @@ const { Server } = require('socket.io');
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '2mb' }));
 const PORT = process.env.PORT || 3000;
 
 const rooms = {}; // roomId -> { users: Map<socketId, {name, seat, meta}>, seats: Array(8) }
@@ -64,7 +64,7 @@ app.get('/account/state', (req, res) => {
   const id = String(req.query.id || '').slice(0, 30);
   if (!id) return res.status(400).json({ ok: false, error: 'id required' });
   const a = accounts[id];
-  res.json({ ok: true, id, coins: a ? a.coins : null, name: a ? a.name : null });
+  res.json({ ok: true, id, coins: a ? a.coins : null, name: a ? a.name : null, photo: a ? (a.photo || null) : null });
 });
 
 app.post('/account/state', (req, res) => {
@@ -72,8 +72,15 @@ app.post('/account/state', (req, res) => {
   if (!id) return res.status(400).json({ ok: false, error: 'id required' });
   const coins = Number(req.body.coins);
   if (!Number.isFinite(coins) || coins < 0 || coins > 1e12) return res.status(400).json({ ok: false, error: 'invalid coins' });
-  accounts[id] = { coins: Math.floor(coins), name: String(req.body.name || '').slice(0, 30) || null, updatedAt: Date.now() };
-  res.json({ ok: true, id, coins: accounts[id].coins, name: accounts[id].name });
+  let photo = accounts[id] ? (accounts[id].photo || null) : null;
+  if ('photo' in req.body) {
+    const ph = req.body.photo;
+    if (ph === null) photo = null;
+    else if (typeof ph === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(ph) && ph.length < 900000) photo = ph;
+    else return res.status(400).json({ ok: false, error: 'invalid photo' });
+  }
+  accounts[id] = { coins: Math.floor(coins), name: String(req.body.name || '').slice(0, 30) || null, photo, updatedAt: Date.now() };
+  res.json({ ok: true, id, coins: accounts[id].coins, name: accounts[id].name, photo: accounts[id].photo });
 });
 
 const server = http.createServer(app);
