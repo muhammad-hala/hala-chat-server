@@ -39,7 +39,7 @@ app.post('/admin-login', (req, res) => {
   loginAttempts.push(now);
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return res.status(503).json({ ok: false, error: 'admin login not configured' });
-  const given = String((req.body && req.body.password) || '');
+  const given = String((req.body && req.body.password) || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const a = Buffer.from(given), b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(401).json({ ok: false, error: 'wrong password' });
