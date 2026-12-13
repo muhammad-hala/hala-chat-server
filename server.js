@@ -16,11 +16,11 @@ const PORT = process.env.PORT || 3000;
 const rooms = {}; // roomId -> { users: Map<socketId, {name, seat, meta}>, seats: Array(8) }
 const MAX_SEATS = 8;
 const adminTokens = new Set();
-const accounts = {}; // id -> {coins, name, updatedAt} (in-memory; survives app exit/re-entry while server runs)
+let accounts = {}; // id -> {coins, name, updatedAt} (in-memory; survives app exit/re-entry while server runs)
 let loginAttempts = [];
-const authAccounts = {}; // id -> {name, passHash, salt, createdAt}
-const roomRegistry = {};
-const ledger=[]; const reports=[]; const blocks={}; const messages=[]; const groups={}; const agencies={}; const pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
+let authAccounts = {}; // id -> {name, passHash, salt, createdAt}
+let roomRegistry = {};
+let ledger=[]; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 function signToken(payload){ const body=Buffer.from(JSON.stringify({...payload,exp:Date.now()+1000*60*60*24*30})).toString('base64url'); const sig=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); return body+'.'+sig; }
 function verifyToken(token){ try{ const [body,sig]=String(token||'').split('.'); if(!body||!sig) return null; const exp=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); const a=Buffer.from(sig),b=Buffer.from(exp); if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return null; const data=JSON.parse(Buffer.from(body,'base64url').toString()); if(!data.exp||data.exp<Date.now()) return null; return data; }catch(e){ return null; } }
@@ -28,6 +28,16 @@ function bearer(req){ return String(req.headers.authorization||'').replace(/^Bea
 function hashPass(password,salt){ return crypto.scryptSync(String(password),salt,64).toString('hex'); }
 function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ownerName:r.ownerName,cover:r.cover||null,category:r.category||null,hasPassword:!!r.passHash,updatedAt:r.updatedAt}; }
 
+
+
+// Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
+let dbPool=null, saveTimer=null;
+function snapshotState(){ return {authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
+async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
+// Save after every mutating API request.
+app.use((req,res,next)=>{ if(req.method!=='GET') res.on('finish',()=>scheduleSave()); next(); });
 
 function sanitizeMeta(meta) {
   if (!meta || typeof meta !== 'object') return null;
@@ -250,4 +260,4 @@ io.on('connection', (socket) => {
   });
 });
 
-server.listen(PORT, () => console.log('Hala Chat server on port ' + PORT));
+initDb().finally(()=>server.listen(PORT, () => console.log('Hala Chat server on port ' + PORT)));
