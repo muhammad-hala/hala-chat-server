@@ -19,7 +19,8 @@ const adminTokens = new Set();
 const accounts = {}; // id -> {coins, name, updatedAt} (in-memory; survives app exit/re-entry while server runs)
 let loginAttempts = [];
 const authAccounts = {}; // id -> {name, passHash, salt, createdAt}
-const roomRegistry = {}; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
+const roomRegistry = {};
+const ledger=[]; const reports=[]; const blocks={}; const messages=[]; const groups={}; const agencies={}; const pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 function signToken(payload){ const body=Buffer.from(JSON.stringify({...payload,exp:Date.now()+1000*60*60*24*30})).toString('base64url'); const sig=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); return body+'.'+sig; }
 function verifyToken(token){ try{ const [body,sig]=String(token||'').split('.'); if(!body||!sig) return null; const exp=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); const a=Buffer.from(sig),b=Buffer.from(exp); if(a.length!==b.length||!crypto.timingSafeEqual(a,b)) return null; const data=JSON.parse(Buffer.from(body,'base64url').toString()); if(!data.exp||data.exp<Date.now()) return null; return data; }catch(e){ return null; } }
@@ -134,6 +135,27 @@ app.post('/account/state', (req, res) => {
   res.json({ ok: true, id, coins: accounts[id].coins, name: accounts[id].name, photo: accounts[id].photo, updatedAt: accounts[id].updatedAt });
 });
 
+function requireAuth(req,res){ const auth=verifyToken(bearer(req)); if(!auth){ res.status(401).json({ok:false,error:'unauthorized'}); return null; } return auth; }
+app.post('/ledger', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const amount=Number(req.body.amount); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const entry={id:crypto.randomBytes(8).toString('hex'),userId:auth.id,amount:Math.floor(amount),type:String(req.body.type||'adjust').slice(0,30),note:String(req.body.note||'').slice(0,120),at:Date.now()}; ledger.push(entry); if(accounts[auth.id]) accounts[auth.id].coins=Math.max(0,(accounts[auth.id].coins||0)+entry.amount); res.json({ok:true,entry,balance:accounts[auth.id]?accounts[auth.id].coins:null}); });
+app.get('/ledger', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?ledger:ledger.filter(e=>e.userId===auth.id); res.json({ok:true,entries:list.slice(-200).reverse()}); });
+app.post('/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const r={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,targetId:String(req.body.targetId||'').slice(0,30),reason:String(req.body.reason||'').slice(0,300),status:'open',at:Date.now()}; reports.push(r); res.json({ok:true,report:r}); });
+app.get('/admin/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,reports:reports.slice().reverse()}); });
+app.post('/admin/reports/:id', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const r=reports.find(x=>x.id===req.params.id); if(r) r.status=String(req.body.status||'closed').slice(0,20); res.json({ok:true,report:r||null}); });
+app.post('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const target=String(req.body.targetId||'').slice(0,30); blocks[auth.id]=blocks[auth.id]||new Set(); if(req.body.unblock) blocks[auth.id].delete(target); else blocks[auth.id].add(target); res.json({ok:true,blocked:[...blocks[auth.id]]}); });
+app.get('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,blocked:[...(blocks[auth.id]||[])]}); });
+app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const toId=String(req.body.toId||'').slice(0,30); const groupId=String(req.body.groupId||'').slice(0,40); const text=String(req.body.text||'').slice(0,1000); if(!text||(!toId&&!groupId)) return res.status(400).json({ok:false,error:'message required'}); const m={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,fromName:auth.name||'',toId:toId||null,groupId:groupId||null,text,at:Date.now()}; messages.push(m); res.json({ok:true,message:m}); });
+app.get('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const withId=String(req.query.with||''); const groupId=String(req.query.groupId||''); const list=messages.filter(m=>groupId?m.groupId===groupId:((m.fromId===auth.id&&m.toId===withId)||(m.fromId===withId&&m.toId===auth.id))); res.json({ok:true,messages:list.slice(-200)}); });
+app.post('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='g'+crypto.randomBytes(6).toString('hex'); groups[id]={id,name,ownerId:auth.id,members:[auth.id],createdAt:Date.now()}; res.json({ok:true,group:groups[id]}); });
+app.get('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,groups:Object.values(groups).filter(g=>g.members.includes(auth.id)||auth.role==='owner')}); });
+app.post('/groups/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const g=groups[req.params.id]; if(!g) return res.status(404).json({ok:false,error:'not found'}); if(!g.members.includes(auth.id)) g.members.push(auth.id); res.json({ok:true,group:g}); });
+app.post('/agencies', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='a'+crypto.randomBytes(6).toString('hex'); agencies[id]={id,name,ownerId:auth.id,members:[{userId:auth.id,role:'owner',points:0}],commissionRate:Math.min(50,Math.max(0,Number(req.body.commissionRate)||10)),createdAt:Date.now()}; res.json({ok:true,agency:agencies[id]}); });
+app.get('/agencies', (req,res)=>{ res.json({ok:true,agencies:Object.values(agencies).map(a=>({...a,memberCount:a.members.length,totalPoints:a.members.reduce((s,m)=>s+(m.points||0),0)}))}); });
+app.post('/agencies/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const a=agencies[req.params.id]; if(!a) return res.status(404).json({ok:false,error:'not found'}); if(!a.members.some(m=>m.userId===auth.id)) a.members.push({userId:auth.id,role:'member',points:0}); res.json({ok:true,agency:a}); });
+app.post('/translate', async (req,res)=>{ const text=String(req.body.text||'').slice(0,500); const from=String(req.body.from||'ar').slice(0,5); const to=String(req.body.to||'de').slice(0,5); if(!text) return res.status(400).json({ok:false,error:'text required'}); try{ const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+encodeURIComponent(from+'|'+to)); const j=await r.json(); res.json({ok:true,translated:(j.responseData&&j.responseData.translatedText)||text}); }catch(e){ res.status(502).json({ok:false,error:'translate unavailable'}); } });
+app.post('/push/subscribe', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; pushSubs.push({userId:auth.id,sub:req.body.subscription||null,at:Date.now()}); res.json({ok:true}); });
+app.get('/admin/backup', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,at:Date.now(),accounts:Object.fromEntries(Object.entries(accounts).map(([id,a])=>[id,{coins:a.coins,name:a.name,updatedAt:a.updatedAt}])),authUsers:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt})),rooms:Object.values(roomRegistry).map(publicRoom),ledger,reports,agencies:Object.values(agencies),groups:Object.values(groups)}); });
+app.get('/admin/status', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,uptime:process.uptime(),rooms:Object.keys(rooms).length,registryRooms:Object.keys(roomRegistry).length,users:Object.keys(authAccounts).length,reports:reports.filter(r=>r.status==='open').length,ledger:ledger.length}); });
+
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] }, maxHttpBufferSize: 1e6 });
 
@@ -184,6 +206,8 @@ io.on('connection', (socket) => {
     io.to(currentRoom).emit('seats', room.seats);
   });
 
+  socket.on('raise-hand', () => { if(!currentRoom) return; io.to(currentRoom).emit('raise-hand',{id:socket.id,name:userName,at:Date.now()}); });
+  socket.on('lower-hand', () => { if(!currentRoom) return; io.to(currentRoom).emit('lower-hand',{id:socket.id,name:userName}); });
   socket.on('leave-mic', () => {
     if (!currentRoom) return;
     const room = getRoom(currentRoom);
