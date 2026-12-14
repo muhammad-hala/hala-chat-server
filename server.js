@@ -88,7 +88,7 @@ app.post('/auth/register', (req,res)=>{
   if(name==='محمد') return res.status(400).json({ok:false,error:'name reserved'});
   if(password.length<6) return res.status(400).json({ok:false,error:'password too short'});
   if(Object.values(authAccounts).some(a=>a.name===name)) return res.status(409).json({ok:false,error:'name taken'});
-  let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(authAccounts[id]||accounts[id]);
+  let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]||Object.values(roomRegistry).some(r=>String(r.roomId)===id));
   const salt=crypto.randomBytes(16).toString('hex');
   authAccounts[id]={name,salt,passHash:hashPass(password,salt),createdAt:Date.now()};
   accounts[id]={coins:12450,name,photo:null,updatedAt:Date.now()};
@@ -103,6 +103,11 @@ app.post('/auth/login', (req,res)=>{
   if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'});
   res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})});
 });
+
+app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
+app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } res.json({ok:true,id:toId}); });
+
+app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner'}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member'}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
 app.get('/rooms', (req,res)=>{ res.json({ok:true,rooms:Object.values(roomRegistry).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
