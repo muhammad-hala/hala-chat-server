@@ -32,7 +32,7 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[];
+let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={};
 function snapshotState(){ return {authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
 function applyState(st){ if(!st) return; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
@@ -97,13 +97,19 @@ app.post('/auth/register', (req,res)=>{
 app.post('/auth/login', (req,res)=>{
   const login=String((req.body&&req.body.login)||'').trim().slice(0,30);
   const password=String((req.body&&req.body.password)||'');
-  const entry=Object.entries(authAccounts).find(([id,a])=>id===login||a.name===login);
+  const entry=Object.entries(authAccounts).find(([id,a])=>id===login||a.name===login||a.phone===login.replace(/[^+0-9]/g,''));
   if(!entry) return res.status(401).json({ok:false,error:'wrong login'});
   const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); const given=Buffer.from(hashPass(password,a.salt)), expected=Buffer.from(a.passHash);
   if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'});
   res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})});
 });
 
+
+app.post('/auth/phone/request',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(!process.env.SMS_PROVIDER_KEY) return res.status(503).json({ok:false,error:'sms_not_configured',message:'خدمة رسائل الهاتف لسا ما تفعّلت'}); const code=String(100000+Math.floor(Math.random()*900000)); phoneCodes[phone]={hash:crypto.createHash('sha256').update(code).digest('hex'),exp:Date.now()+10*60*1000}; res.json({ok:true,sent:true}); });
+app.post('/auth/phone/verify',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const code=String(req.body.code||''); const rec=phoneCodes[phone]; if(!rec||rec.exp<Date.now()||rec.hash!==crypto.createHash('sha256').update(code).digest('hex')) return res.status(401).json({ok:false,error:'wrong code'}); delete phoneCodes[phone]; let entry=Object.entries(authAccounts).find(([id,a])=>a.phone===phone); if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(req.body.name||'مستخدم حلا').slice(0,30); authAccounts[id]={name,phone,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; } const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); });
+app.get('/auth/providers',(req,res)=>res.json({ok:true,google:!!process.env.GOOGLE_CLIENT_ID,facebook:!!process.env.FACEBOOK_APP_ID,phone:!!process.env.SMS_PROVIDER_KEY}));
+
+app.post('/auth/link-phone',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const password=String(req.body.password||''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(password.length<6) return res.status(400).json({ok:false,error:'password too short'}); if(Object.entries(authAccounts).some(([id,a])=>id!==auth.id&&a.phone===phone)) return res.status(409).json({ok:false,error:'phone already linked'}); const a=authAccounts[auth.id]||(authAccounts[auth.id]={name:auth.name||'مستخدم حلا',createdAt:Date.now()}); a.phone=phone; a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); res.json({ok:true,id:auth.id,phone}); });
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } res.json({ok:true,id:toId}); });
 
