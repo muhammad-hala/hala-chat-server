@@ -178,6 +178,7 @@ app.post('/account/state', (req, res) => {
       ? prev.coins
       : Math.max(0, prev.coins + Math.floor(delta));
   }
+  if(typeof prev.coins==='number'&&finalCoins<prev.coins&&prev.coins-finalCoins>1000000)finalCoins=prev.coins;
   accounts[id] = { ...prev, coins: finalCoins, name: String(req.body.name || '').slice(0, 30) || prev.name || null, photo, updatedAt: Number(req.body.updatedAt) || Date.now() };
   if (req.body.social && typeof req.body.social === 'object') accounts[id].social = req.body.social;
   if (req.body.royalBadge && typeof req.body.royalBadge === 'object') accounts[id].royalBadge = req.body.royalBadge;
