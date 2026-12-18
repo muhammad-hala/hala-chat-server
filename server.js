@@ -625,13 +625,13 @@ function glAdvance(t,extra){
 const CARROM_POCKETS=[[4,4],[96,4],[4,96],[96,96]];
 function gameCarromInit(){
   const pieces=[]; let id=0;
-  pieces.push({id:id++,kind:'queen',x:50,y:50,r:1.75,active:true});
+  pieces.push({id:id++,kind:'queen',x:50,y:50,r:3.0,active:true});
   // Inner ring: alternating black/white around the queen.
   for(let i=0;i<6;i++){ const a=i*Math.PI/3;
-    pieces.push({id:id++,kind:i%2?'white':'black',x:50+Math.cos(a)*3.7,y:50+Math.sin(a)*3.7,r:1.75,active:true}); }
+    pieces.push({id:id++,kind:i%2?'white':'black',x:50+Math.cos(a)*6.3,y:50+Math.sin(a)*6.3,r:3.0,active:true}); }
   // Outer ring completes 9 white + 9 black.
   for(let i=0;i<12;i++){ const a=(i+0.5)*Math.PI/6;
-    pieces.push({id:id++,kind:i%2?'black':'white',x:50+Math.cos(a)*7.4,y:50+Math.sin(a)*7.4,r:1.75,active:true}); }
+    pieces.push({id:id++,kind:i%2?'black':'white',x:50+Math.cos(a)*12.1,y:50+Math.sin(a)*12.1,r:3.0,active:true}); }
   return { pieces, scores:[0,0], pocketed:[{white:0,black:0},{white:0,black:0}],
     queen:{state:'board',by:null}, lastShot:null, shotCount:0 };
 }
@@ -652,12 +652,12 @@ function carromReturnPiece(c,kind){
 }
 function carromSimulate(c,seat,strikerX,angleDeg,power){
   const bodies=c.pieces.filter(x=>x.active).map(x=>({id:x.id,kind:x.kind,x:x.x,y:x.y,vx:0,vy:0,r:x.r,m:1,active:true}));
-  const baseY=seat===0?88:12;
+  const baseY=seat===0?84.5:15.5;
   const rad=angleDeg*Math.PI/180;
   const dirY=seat===0?-1:1;
   const speed=28+power*1.15; // power 10..100 -> 39.5..143 units/sec
   const striker={id:-1,kind:'striker',x:strikerX,y:baseY,
-    vx:Math.sin(rad)*speed,vy:dirY*Math.cos(rad)*speed,r:2.25,m:1.8,active:true};
+    vx:Math.sin(rad)*speed,vy:dirY*Math.cos(rad)*speed,r:3.55,m:1.8,active:true};
   bodies.push(striker);
   const frames=[]; const pocketed=[];
   const dt=1/240; let quietSteps=0;
