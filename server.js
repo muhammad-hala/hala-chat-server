@@ -663,15 +663,15 @@ function carromSimulate(c,seat,strikerX,angleDeg,power){
   const dt=1/240; let quietSteps=0;
   const snapshot=()=>frames.push(bodies.map(b=>[b.id,b.active?Math.round(b.x*100)/100:-1,b.active?Math.round(b.y*100)/100:-1]));
   snapshot();
-  for(let step=0;step<240*14;step++){
+  for(let step=0;step<240*8;step++){
     let moving=false;
     for(const b of bodies){
       if(!b.active) continue;
       const sp=Math.hypot(b.vx,b.vy);
-      if(sp>0.7) moving=true;
+      if(sp>1.6) moving=true;
       b.x+=b.vx*dt; b.y+=b.vy*dt;
-      const damp=Math.exp(-0.85*dt); b.vx*=damp; b.vy*=damp;
-      if(Math.hypot(b.vx,b.vy)<0.7){ b.vx=0; b.vy=0; }
+      const damp=Math.exp(-1.35*dt); b.vx*=damp; b.vy*=damp;
+      if(Math.hypot(b.vx,b.vy)<1.6){ b.vx=0; b.vy=0; }
       if(carromPocketedAt(b.x,b.y,b.r)){
         b.active=false; b.vx=0; b.vy=0; pocketed.push(b.kind); continue;
       }
@@ -696,7 +696,7 @@ function carromSimulate(c,seat,strikerX,angleDeg,power){
       b.vx+=impulse*nx/b.m; b.vy+=impulse*ny/b.m;
       moving=true;
     }
-    if(step%10===9) snapshot();
+    if(step%24===23) snapshot();
     quietSteps=moving?0:quietSteps+1;
     if(step>30&&quietSteps>20) break;
   }
@@ -752,7 +752,7 @@ function carromApplyShot(t,seat,strikerX,angle,power){
     }
     note=(note?note+' · ':'')+'فاول: المضرب نزل بالجيب ‎-10‎';
   }
-  c.lastShot={ seat, strikerX, angle, power, frames, pocketed, note, at:Date.now() };
+  c.lastShot={ seat, strikerX, angle, power, frames, pocketed, note, at:Date.now(), shotId:c.shotCount };
   const coinsLeft=c.pieces.filter(x=>x.active&&x.kind!=='queen').length;
   if(coinsLeft===0){
     // A pending queen at the end is not covered, so she scores nothing.
@@ -826,7 +826,7 @@ function attachGameHandlers(socket){
       players:[{id:me.id,name:me.name,seat:0,socketId:socket.id,connected:true}],
       spectators:new Set(), turnSeat:0, winner:null, result:null };
     gameTables.set(id,t); myGameId=id; socket.join('game:'+id);
-    gameBroadcast(t);
+    gameBroadcast(t); socket.emit('game:state', gamePublicState(t));
   });
   socket.on('game:join',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||''));
@@ -840,6 +840,7 @@ function attachGameHandlers(socket){
       if(t.game!=='ludo'&&t.players.length===2){ gameStartTable(t); return; }
     } else t.spectators.add(socket.id);
     gameBroadcast(t);
+    socket.emit('game:state', gamePublicState(t));
   });
   socket.on('game:start',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||'')); if(!t) return;
