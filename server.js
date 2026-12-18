@@ -125,7 +125,7 @@ app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.crede
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } res.json({ok:true,id:toId}); });
 
-app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner'}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member'}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
+app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner'}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,coins:(accounts[id]||{}).coins||0,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member'}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
 app.get('/rooms', (req,res)=>{ res.json({ok:true,rooms:Object.values(roomRegistry).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
@@ -267,7 +267,386 @@ function getRoom(roomId) {
   return rooms[roomId];
 }
 
+
+/* ===== Stage 1 online games: chess + ludo (server-authoritative) =====
+   Tables live in memory on this server instance. Every move/dice roll is
+   validated here; clients only send intentions (from/to, piece index). */
+const gameTables = new Map(); // id -> table
+const GAME_SAFE = new Set([0,8,13,21,26,34,39,47]);
+function gameIdentity(socket, payload={}){
+  const auth = verifyToken(payload.token);
+  const name = String(payload.name || (auth && authAccounts[auth.id] && authAccounts[auth.id].name) || 'لاعب').slice(0,30);
+  if(auth && auth.id) return { id:String(auth.id), name };
+  const gid = String(payload.guestId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+  return { id:'guest:'+(gid||socket.id), name };
+}
+function gameTableSummary(t){
+  return { id:t.id, game:t.game, status:t.status, hostId:t.hostId, maxPlayers:t.maxPlayers,
+    players:t.players.map(p=>({id:p.id,name:p.name,seat:p.seat,connected:p.connected})),
+    spectators:t.spectators.size, winner:t.winner||null, result:t.result||null, createdAt:t.createdAt };
+}
+function gamePublicState(t){
+  const s = gameTableSummary(t);
+  s.turnSeat = t.turnSeat;
+  if(t.game==='chess' && t.chess){
+    const c=t.chess;
+    s.chess={ board:c.board, turn:c.turn, history:c.history.slice(-80), check:c.check,
+      clocks:gameChessClocks(t), legalMoves:(t.status==='playing'?gameChessLegal(c,c.turn).map(m=>({from:m.from,to:m.to,promotion:m.promotion||null})):[]),
+      drawOfferBy:c.drawOfferBy||null };
+  }
+  if(t.game==='ludo' && t.ludo){
+    s.ludo={ pieces:t.ludo.pieces, dice:t.ludo.dice, awaitingMove:t.ludo.awaitingMove,
+      legalPieces:t.ludo.legalPieces, lastRollBy:t.ludo.lastRollBy, turnDeadline:t.turnDeadline||null };
+  }
+  return s;
+}
+function gameBroadcast(t){
+  io.to('game:'+t.id).emit('game:state', gamePublicState(t));
+  io.emit('game:tables', [...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary));
+}
+function gameErr(socket,msg){ socket.emit('game:error',{message:msg}); }
+function gameSeatOf(t,identityId){ return t.players.find(p=>p.id===identityId)||null; }
+function gameFinish(t,winnerId,result){
+  t.status='finished'; t.winner=winnerId||null; t.result=result||'';
+  t.finishedAt=Date.now();
+  setTimeout(()=>{ gameTables.delete(t.id); io.emit('game:tables',[...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary)); }, 10*60*1000).unref?.();
+  gameBroadcast(t);
+}
+/* ---- chess engine ---- */
+function gameChessInit(){
+  const back=['R','N','B','Q','K','B','N','R'];
+  const board=Array(64).fill(null);
+  for(let c=0;c<8;c++){ board[c]='b'+back[c]; board[8+c]='bP'; board[48+c]='wP'; board[56+c]='w'+back[c]; }
+  return { board, turn:'w', castling:{wK:true,wQ:true,bK:true,bQ:true}, ep:null, halfmove:0,
+    history:[], check:false, clocks:{w:600000,b:600000}, lastTick:Date.now(), drawOfferBy:null };
+}
+function gcRC(i){ return [Math.floor(i/8), i%8]; }
+function gcIdx(r,c){ return r*8+c; }
+function gcIn(r,c){ return r>=0&&r<8&&c>=0&&c<8; }
+function gcAttacked(board,sq,by){
+  const [r,c]=gcRC(sq);
+  const pr = by==='w' ? r+1 : r-1; // a pawn attacking sq sits behind it
+  for(const dc of [-1,1]) if(gcIn(pr,c+dc) && board[gcIdx(pr,c+dc)]===by+'P') return true;
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
+    if(gcIn(r+dr,c+dc) && board[gcIdx(r+dr,c+dc)]===by+'N') return true;
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue;
+    if(gcIn(r+dr,c+dc) && board[gcIdx(r+dr,c+dc)]===by+'K') return true; }
+  const rays=[[-1,0,'RQ'],[1,0,'RQ'],[0,-1,'RQ'],[0,1,'RQ'],[-1,-1,'BQ'],[-1,1,'BQ'],[1,-1,'BQ'],[1,1,'BQ']];
+  for(const [dr,dc,kinds] of rays){ let rr=r+dr,cc=c+dc;
+    while(gcIn(rr,cc)){ const p=board[gcIdx(rr,cc)];
+      if(p){ if(p[0]===by && kinds.includes(p[1])) return true; break; }
+      rr+=dr; cc+=dc; } }
+  return false;
+}
+function gcPseudo(c,color){
+  const moves=[]; const board=c.board; const opp=color==='w'?'b':'w';
+  const add=(from,to,extra)=>moves.push(Object.assign({from,to},extra||{}));
+  for(let i=0;i<64;i++){ const p=board[i]; if(!p||p[0]!==color) continue;
+    const [r,col]=gcRC(i); const kind=p[1];
+    if(kind==='P'){
+      const dir=color==='w'?-1:1, startRow=color==='w'?6:1, promoRow=color==='w'?0:7;
+      const one=gcIdx(r+dir,col);
+      if(gcIn(r+dir,col)&&!board[one]){
+        if(r+dir===promoRow) for(const pr of ['Q','R','B','N']) add(i,one,{promotion:pr});
+        else add(i,one);
+        const two=gcIdx(r+2*dir,col);
+        if(r===startRow&&!board[two]) add(i,two,{double:true});
+      }
+      for(const dc of [-1,1]){ if(!gcIn(r+dir,col+dc)) continue; const to=gcIdx(r+dir,col+dc);
+        if(board[to]&&board[to][0]===opp){ if(r+dir===promoRow) for(const pr of ['Q','R','B','N']) add(i,to,{promotion:pr}); else add(i,to); }
+        else if(c.ep===to) add(i,to,{ep:true});
+      }
+    } else if(kind==='N'||kind==='K'){
+      const ds=kind==='N'?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const [dr,dc] of ds){ if(!gcIn(r+dr,col+dc)) continue; const to=gcIdx(r+dr,col+dc);
+        if(!board[to]||board[to][0]===opp) add(i,to); }
+      if(kind==='K'){
+        const home=color==='w'?60:4;
+        if(i===home&&!gcAttacked(board,home,opp)){
+          const sides=[['K',home+3,home+1,home+2,[home+1,home+2]],['Q',home-4,home-1,home-2,[home-1,home-2,home-3]]];
+          for(const [side,rookSq,passSq,toSq,empty] of sides){
+            if(c.castling[color+side]&&board[rookSq]===color+'R'&&empty.every(s=>!board[s])
+              &&!gcAttacked(board,passSq,opp)&&!gcAttacked(board,toSq,opp))
+              add(i,toSq,{castle:side});
+          }
+        }
+      }
+    } else {
+      const ds=kind==='B'?[[-1,-1],[-1,1],[1,-1],[1,1]]
+        :kind==='R'?[[-1,0],[1,0],[0,-1],[0,1]]
+        :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const [dr,dc] of ds){ let rr=r+dr,cc=col+dc;
+        while(gcIn(rr,cc)){ const to=gcIdx(rr,cc);
+          if(!board[to]) add(i,to);
+          else { if(board[to][0]===opp) add(i,to); break; }
+          rr+=dr; cc+=dc; } }
+    }
+  }
+  return moves;
+}
+function gcApply(c,m){
+  const n={ board:c.board.slice(), turn:c.turn==='w'?'b':'w', castling:Object.assign({},c.castling),
+    ep:null, halfmove:c.halfmove+1, history:c.history, check:false,
+    clocks:c.clocks, lastTick:c.lastTick, drawOfferBy:null };
+  const p=n.board[m.from], color=p[0];
+  const captured=m.ep ? n.board[m.to+(color==='w'?8:-8)] : n.board[m.to];
+  if(p[1]==='P'||captured) n.halfmove=0;
+  if(m.ep) n.board[m.to+(color==='w'?8:-8)]=null;
+  n.board[m.to]=m.promotion?color+m.promotion:p;
+  n.board[m.from]=null;
+  if(m.castle){ const home=color==='w'?60:4;
+    if(m.castle==='K'){ n.board[home+1]=color+'R'; n.board[home+3]=null; }
+    else { n.board[home-1]=color+'R'; n.board[home-4]=null; } }
+  if(p===color+'K'){ n.castling[color+'K']=false; n.castling[color+'Q']=false; }
+  const rookHomes={56:'wQ',63:'wK',0:'bQ',7:'bK'};
+  if(rookHomes[m.from]) n.castling[rookHomes[m.from]]=false;
+  if(rookHomes[m.to]) n.castling[rookHomes[m.to]]=false;
+  if(m.double) n.ep=(m.from+m.to)/2;
+  return n;
+}
+function gameChessLegal(c,color){
+  const opp=color==='w'?'b':'w';
+  return gcPseudo(c,color).filter(m=>{
+    const n=gcApply(c,m); const king=n.board.indexOf(color+'K');
+    return king>=0&&!gcAttacked(n.board,king,opp);
+  });
+}
+function gameChessClocks(t){
+  const c=t.chess; if(!c) return null;
+  const out=Object.assign({},c.clocks);
+  if(t.status==='playing') out[c.turn]=Math.max(0,out[c.turn]-(Date.now()-c.lastTick));
+  return out;
+}
+function gcSquareName(i){ return 'abcdefgh'[i%8]+(8-Math.floor(i/8)); }
+/* ---- ludo engine ---- */
+function gameLudoInit(n){ return { pieces:Array.from({length:n},()=>[ -1,-1,-1,-1 ]), dice:null,
+  awaitingMove:false, legalPieces:[], lastRollBy:null, sixStreak:0 }; }
+function glLegal(t,seat,roll){
+  const out=[];
+  t.ludo.pieces[seat].forEach((pos,i)=>{
+    if(pos===56) return;
+    if(pos===-1){ if(roll===6) out.push(i); }
+    else if(pos+roll<=56) out.push(i);
+  });
+  return out;
+}
+function glNextSeat(t,from){
+  for(let k=1;k<=t.players.length;k++){ const s=(from+k)%t.players.length;
+    if(!t.players[s].eliminated) return s; }
+  return from;
+}
+function glAdvance(t,extra){
+  t.ludo.dice=null; t.ludo.awaitingMove=false; t.ludo.legalPieces=[];
+  if(!extra){ t.turnSeat=glNextSeat(t,t.turnSeat); t.ludo.sixStreak=0; }
+  t.turnDeadline=Date.now()+45000;
+}
+function gameStartTable(t){
+  t.status='playing'; t.turnSeat=0; t.startedAt=Date.now();
+  if(t.game==='chess'){ t.chess=gameChessInit(); }
+  else { t.ludo=gameLudoInit(t.players.length); t.turnDeadline=Date.now()+45000; }
+  gameBroadcast(t);
+}
+/* timers: chess clocks, ludo turn deadline, disconnect grace */
+setInterval(()=>{
+  const now=Date.now();
+  for(const t of [...gameTables.values()]){
+    if(t.status!=='playing') continue;
+    if(t.game==='chess'&&t.chess){
+      const clocks=gameChessClocks(t);
+      if(clocks[t.chess.turn]<=0){
+        const winnerSeat=t.chess.turn==='w'?1:0;
+        gameFinish(t,t.players[winnerSeat]&&t.players[winnerSeat].id,'انتهى الوقت ⏰');
+        continue;
+      }
+    }
+    if(t.game==='ludo'&&t.turnDeadline&&now>t.turnDeadline){
+      glAdvance(t,false); gameBroadcast(t); continue;
+    }
+    for(const p of t.players){
+      if(!p.connected&&p.disconnectedAt&&now-p.disconnectedAt>60000&&!p.eliminated){
+        if(t.game==='chess'){
+          const other=t.players.find(x=>x.id!==p.id);
+          gameFinish(t,other&&other.id,'انقطع الخصم أكثر من دقيقة');
+        } else {
+          p.eliminated=true; t.ludo.pieces[p.seat]=[-1,-1,-1,-1];
+          const alive=t.players.filter(x=>!x.eliminated);
+          if(alive.length<=1) gameFinish(t,alive[0]&&alive[0].id,'انقطع باقي اللاعبين');
+          else { if(t.turnSeat===p.seat) glAdvance(t,false); gameBroadcast(t); }
+        }
+        break;
+      }
+    }
+  }
+},1000).unref?.();
+
+function attachGameHandlers(socket){
+  let myGameId=null; // table id this socket is in
+  socket.on('game:list',()=>socket.emit('game:tables',
+    [...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary)));
+  socket.on('game:create',(payload={})=>{
+    const game=payload.game==='ludo'?'ludo':'chess';
+    const me=gameIdentity(socket,payload);
+    for(const t of gameTables.values())
+      if(t.status!=='finished'&&gameSeatOf(t,me.id)) return gameErr(socket,'أنت أصلاً على طاولة لعب — اخرج منها أولاً');
+    let maxPlayers=game==='chess'?2:Math.min(4,Math.max(2,Number(payload.maxPlayers)||4));
+    let id; do{ id=String(Math.floor(100000+Math.random()*900000)); }while(gameTables.has(id));
+    const t={ id, game, status:'waiting', hostId:me.id, maxPlayers, createdAt:Date.now(),
+      players:[{id:me.id,name:me.name,seat:0,socketId:socket.id,connected:true}],
+      spectators:new Set(), turnSeat:0, winner:null, result:null };
+    gameTables.set(id,t); myGameId=id; socket.join('game:'+id);
+    gameBroadcast(t);
+  });
+  socket.on('game:join',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||''));
+    if(!t) return gameErr(socket,'الطاولة ما انوجدت');
+    const me=gameIdentity(socket,payload);
+    const existing=gameSeatOf(t,me.id);
+    myGameId=t.id; socket.join('game:'+t.id);
+    if(existing){ existing.socketId=socket.id; existing.connected=true; existing.disconnectedAt=null; existing.name=me.name; }
+    else if(t.status==='waiting'&&t.players.length<t.maxPlayers){
+      t.players.push({id:me.id,name:me.name,seat:t.players.length,socketId:socket.id,connected:true});
+      if(t.game==='chess'&&t.players.length===2){ gameStartTable(t); return; }
+    } else t.spectators.add(socket.id);
+    gameBroadcast(t);
+  });
+  socket.on('game:start',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||'')); if(!t) return;
+    const me=gameIdentity(socket,payload);
+    if(t.hostId!==me.id) return gameErr(socket,'بس صاحب الطاولة بيبدأ');
+    if(t.status!=='waiting') return;
+    if(t.players.length<2) return gameErr(socket,'بدك لاعب تاني على الأقل');
+    gameStartTable(t);
+  });
+  socket.on('game:leave',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||'')); if(!t) return;
+    const me=gameIdentity(socket,payload);
+    const p=gameSeatOf(t,me.id);
+    socket.leave('game:'+t.id); t.spectators.delete(socket.id);
+    if(myGameId===t.id) myGameId=null;
+    if(!p){ gameBroadcast(t); return; }
+    if(t.status==='waiting'){
+      t.players=t.players.filter(x=>x.id!==me.id);
+      t.players.forEach((x,i)=>x.seat=i);
+      if(!t.players.length){ gameTables.delete(t.id); io.emit('game:tables',[...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary)); return; }
+      if(t.hostId===me.id) t.hostId=t.players[0].id;
+      gameBroadcast(t); return;
+    }
+    if(t.status==='playing'){
+      if(t.game==='chess'){ const other=t.players.find(x=>x.id!==me.id);
+        gameFinish(t,other&&other.id,'انسحب '+p.name); return; }
+      p.eliminated=true; p.connected=false; t.ludo.pieces[p.seat]=[-1,-1,-1,-1];
+      const alive=t.players.filter(x=>!x.eliminated);
+      if(alive.length<=1){ gameFinish(t,alive[0]&&alive[0].id,'انسحب باقي اللاعبين'); return; }
+      if(t.turnSeat===p.seat) glAdvance(t,false);
+      gameBroadcast(t);
+    }
+  });
+  socket.on('chess:move',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||''));
+    if(!t||t.game!=='chess'||t.status!=='playing') return;
+    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const color=p.seat===0?'w':'b'; const c=t.chess;
+    if(c.turn!==color) return gameErr(socket,'مو دورك');
+    const clocks=gameChessClocks(t);
+    if(clocks[color]<=0){ const other=t.players.find(x=>x.id!==me.id);
+      return gameFinish(t,other&&other.id,'انتهى الوقت ⏰'); }
+    const from=Number(payload.from), to=Number(payload.to);
+    const promo=String(payload.promotion||'Q').toUpperCase();
+    const move=gameChessLegal(c,color).find(m=>m.from===from&&m.to===to&&(!m.promotion||m.promotion===promo));
+    if(!move) return gameErr(socket,'حركة غير قانونية');
+    c.clocks=clocks; c.lastTick=Date.now();
+    const piece=c.board[from];
+    const notation=(piece[1]==='P'?'':piece[1])+gcSquareName(from)+(c.board[to]||move.ep?'x':'-')+gcSquareName(to)+(move.promotion?'='+move.promotion:'');
+    const next=gcApply(c,move);
+    next.clocks=c.clocks; next.lastTick=Date.now();
+    next.history=c.history.concat([notation]);
+    const opp=color==='w'?'b':'w';
+    const oppKing=next.board.indexOf(opp+'K');
+    next.check=gcAttacked(next.board,oppKing,color);
+    t.chess=next; t.turnSeat=opp==='w'?0:1;
+    const oppMoves=gameChessLegal(next,opp);
+    if(!oppMoves.length){
+      if(next.check) return gameFinish(t,me.id,'كش ملك ♟️ فاز '+p.name);
+      return gameFinish(t,null,'تعادل — جمود');
+    }
+    if(next.halfmove>=100) return gameFinish(t,null,'تعادل — ٥٠ حركة بدون أكل أو بيدق');
+    gameBroadcast(t);
+  });
+  socket.on('chess:draw',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||''));
+    if(!t||t.game!=='chess'||t.status!=='playing') return;
+    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    if(t.chess.drawOfferBy&&t.chess.drawOfferBy!==me.id) return gameFinish(t,null,'تعادل باتفاق الطرفين 🤝');
+    t.chess.drawOfferBy=me.id; gameBroadcast(t);
+  });
+  socket.on('ludo:roll',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||''));
+    if(!t||t.game!=='ludo'||t.status!=='playing') return;
+    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    if(t.turnSeat!==p.seat) return gameErr(socket,'مو دورك');
+    if(t.ludo.awaitingMove) return gameErr(socket,'حرّك قطعة أولاً');
+    const roll=1+Math.floor(Math.random()*6);
+    t.ludo.dice=roll; t.ludo.lastRollBy=p.seat;
+    t.ludo.sixStreak=roll===6?t.ludo.sixStreak+1:0;
+    if(t.ludo.sixStreak>=3){ glAdvance(t,false); t.ludo.dice=roll; return gameBroadcast(t); }
+    t.ludo.legalPieces=glLegal(t,p.seat,roll);
+    if(!t.ludo.legalPieces.length){ glAdvance(t,false); t.ludo.dice=roll; return gameBroadcast(t); }
+    t.ludo.awaitingMove=true; t.turnDeadline=Date.now()+45000;
+    gameBroadcast(t);
+  });
+  socket.on('ludo:move',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||''));
+    if(!t||t.game!=='ludo'||t.status!=='playing') return;
+    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    if(t.turnSeat!==p.seat||!t.ludo.awaitingMove) return gameErr(socket,'مو دورك أو ما رميت النرد');
+    const piece=Number(payload.piece);
+    if(!t.ludo.legalPieces.includes(piece)) return gameErr(socket,'هالقطعة ما بتتحرك بهالرقم');
+    const roll=t.ludo.dice; const pieces=t.ludo.pieces[p.seat];
+    const from=pieces[piece];
+    pieces[piece]=from===-1?0:from+roll;
+    let captured=false;
+    const pos=pieces[piece];
+    if(pos<51){
+      const global=(p.seat*13+pos)%52;
+      if(!GAME_SAFE.has(global)){
+        t.players.forEach((other,seat)=>{
+          if(seat===p.seat||other.eliminated) return;
+          t.ludo.pieces[seat].forEach((op,i)=>{
+            if(op>=0&&op<51&&(seat*13+op)%52===global){ t.ludo.pieces[seat][i]=-1; captured=true; }
+          });
+        });
+      }
+    }
+    if(pieces.every(x=>x===56)) return gameFinish(t,me.id,'فاز '+p.name+' 🎲🏆');
+    const extra=roll===6||captured||pos===56;
+    glAdvance(t,extra); t.ludo.dice=roll;
+    gameBroadcast(t);
+  });
+  socket.on('disconnect',()=>{
+    if(!myGameId) return;
+    const t=gameTables.get(myGameId); if(!t) return;
+    t.spectators.delete(socket.id);
+    const p=t.players.find(x=>x.socketId===socket.id);
+    if(p&&t.status==='playing'){ p.connected=false; p.disconnectedAt=Date.now(); gameBroadcast(t); }
+    else if(p&&t.status==='waiting'){
+      // keep the seat briefly so a refresh can reclaim it via game:join
+      p.connected=false; p.disconnectedAt=Date.now();
+      setTimeout(()=>{ const tt=gameTables.get(t.id);
+        if(tt&&tt.status==='waiting'){ const pp=tt.players.find(x=>x.id===p.id);
+          if(pp&&!pp.connected){ tt.players=tt.players.filter(x=>x.id!==p.id);
+            tt.players.forEach((x,i)=>x.seat=i);
+            if(!tt.players.length) gameTables.delete(tt.id);
+            else { if(tt.hostId===p.id) tt.hostId=tt.players[0].id; gameBroadcast(tt); } } }
+      },60000).unref?.();
+      gameBroadcast(t);
+    }
+  });
+}
+
+
 io.on('connection', (socket) => {
+  attachGameHandlers(socket);
   let currentRoom = null;
   let userName = 'ضيف';
 
