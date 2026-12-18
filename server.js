@@ -294,6 +294,11 @@ function gamePublicState(t){
       clocks:gameChessClocks(t), legalMoves:(t.status==='playing'?gameChessLegal(c,c.turn).map(m=>({from:m.from,to:m.to,promotion:m.promotion||null})):[]),
       drawOfferBy:c.drawOfferBy||null };
   }
+  if(t.game==='carrom' && t.carrom){
+    const c=t.carrom;
+    s.carrom={ pieces:c.pieces, scores:c.scores, pocketed:c.pocketed, queen:c.queen,
+      lastShot:c.lastShot, shotCount:c.shotCount, turnDeadline:t.turnDeadline||null };
+  }
   if(t.game==='ludo' && t.ludo){
     s.ludo={ pieces:t.ludo.pieces, dice:t.ludo.dice, awaitingMove:t.ludo.awaitingMove,
       legalPieces:t.ludo.legalPieces, lastRollBy:t.ludo.lastRollBy, turnDeadline:t.turnDeadline||null };
@@ -441,9 +446,161 @@ function glAdvance(t,extra){
   if(!extra){ t.turnSeat=glNextSeat(t,t.turnSeat); t.ludo.sixStreak=0; }
   t.turnDeadline=Date.now()+45000;
 }
+
+/* ---- carrom engine (server-authoritative physics) ----
+   Board coordinates are 0..100 on both axes. The client only sends the
+   striker position, angle and power; every collision, pocket and point is
+   simulated here and replayed to both players as animation frames. */
+const CARROM_POCKETS=[[4,4],[96,4],[4,96],[96,96]];
+function gameCarromInit(){
+  const pieces=[]; let id=0;
+  pieces.push({id:id++,kind:'queen',x:50,y:50,r:1.75,active:true});
+  // Inner ring: alternating black/white around the queen.
+  for(let i=0;i<6;i++){ const a=i*Math.PI/3;
+    pieces.push({id:id++,kind:i%2?'white':'black',x:50+Math.cos(a)*3.7,y:50+Math.sin(a)*3.7,r:1.75,active:true}); }
+  // Outer ring completes 9 white + 9 black.
+  for(let i=0;i<12;i++){ const a=(i+0.5)*Math.PI/6;
+    pieces.push({id:id++,kind:i%2?'black':'white',x:50+Math.cos(a)*7.4,y:50+Math.sin(a)*7.4,r:1.75,active:true}); }
+  return { pieces, scores:[0,0], pocketed:[{white:0,black:0},{white:0,black:0}],
+    queen:{state:'board',by:null}, lastShot:null, shotCount:0 };
+}
+function carromPocketedAt(x,y,r){
+  return CARROM_POCKETS.some(([px,py])=>Math.hypot(x-px,y-py)<5.2);
+}
+function carromReturnPiece(c,kind){
+  const piece=c.pieces.find(x=>x.kind===kind&&!x.active);
+  if(!piece) return false;
+  // Return to the centre, or the nearest free spot around it.
+  const spots=[[50,50],[50,44],[50,56],[44,50],[56,50],[44,44],[56,56],[44,56],[56,44]];
+  for(const [x,y] of spots){
+    if(c.pieces.every(o=>!o.active||Math.hypot(o.x-x,o.y-y)>3.8)){
+      piece.x=x; piece.y=y; piece.active=true; return true;
+    }
+  }
+  piece.x=50; piece.y=50; piece.active=true; return true;
+}
+function carromSimulate(c,seat,strikerX,angleDeg,power){
+  const bodies=c.pieces.filter(x=>x.active).map(x=>({id:x.id,kind:x.kind,x:x.x,y:x.y,vx:0,vy:0,r:x.r,m:1,active:true}));
+  const baseY=seat===0?88:12;
+  const rad=angleDeg*Math.PI/180;
+  const dirY=seat===0?-1:1;
+  const speed=28+power*1.15; // power 10..100 -> 39.5..143 units/sec
+  const striker={id:-1,kind:'striker',x:strikerX,y:baseY,
+    vx:Math.sin(rad)*speed,vy:dirY*Math.cos(rad)*speed,r:2.25,m:1.8,active:true};
+  bodies.push(striker);
+  const frames=[]; const pocketed=[];
+  const dt=1/240; let quietSteps=0;
+  const snapshot=()=>frames.push(bodies.map(b=>[b.id,b.active?Math.round(b.x*100)/100:-1,b.active?Math.round(b.y*100)/100:-1]));
+  snapshot();
+  for(let step=0;step<240*14;step++){
+    let moving=false;
+    for(const b of bodies){
+      if(!b.active) continue;
+      const sp=Math.hypot(b.vx,b.vy);
+      if(sp>0.7) moving=true;
+      b.x+=b.vx*dt; b.y+=b.vy*dt;
+      const damp=Math.exp(-0.85*dt); b.vx*=damp; b.vy*=damp;
+      if(Math.hypot(b.vx,b.vy)<0.7){ b.vx=0; b.vy=0; }
+      if(carromPocketedAt(b.x,b.y,b.r)){
+        b.active=false; b.vx=0; b.vy=0; pocketed.push(b.kind); continue;
+      }
+      if(b.x<b.r){ b.x=b.r; b.vx=Math.abs(b.vx)*0.82; }
+      if(b.x>100-b.r){ b.x=100-b.r; b.vx=-Math.abs(b.vx)*0.82; }
+      if(b.y<b.r){ b.y=b.r; b.vy=Math.abs(b.vy)*0.82; }
+      if(b.y>100-b.r){ b.y=100-b.r; b.vy=-Math.abs(b.vy)*0.82; }
+    }
+    // Elastic circle collisions (with slight energy loss).
+    for(let i=0;i<bodies.length;i++) for(let j=i+1;j<bodies.length;j++){
+      const a=bodies[i],b=bodies[j];
+      if(!a.active||!b.active) continue;
+      let dx=b.x-a.x,dy=b.y-a.y; const min=a.r+b.r; let d=Math.hypot(dx,dy);
+      if(d===0){ dx=0.01; dy=0; d=0.01; }
+      if(d>=min) continue;
+      const nx=dx/d,ny=dy/d,overlap=(min-d)/2;
+      a.x-=nx*overlap; a.y-=ny*overlap; b.x+=nx*overlap; b.y+=ny*overlap;
+      const rvx=b.vx-a.vx,rvy=b.vy-a.vy,vel=rvx*nx+rvy*ny;
+      if(vel>=0) continue;
+      const impulse=-(1+0.92)*vel/(1/a.m+1/b.m);
+      a.vx-=impulse*nx/a.m; a.vy-=impulse*ny/a.m;
+      b.vx+=impulse*nx/b.m; b.vy+=impulse*ny/b.m;
+      moving=true;
+    }
+    if(step%10===9) snapshot();
+    quietSteps=moving?0:quietSteps+1;
+    if(step>30&&quietSteps>20) break;
+  }
+  snapshot();
+  // Commit final coin positions; striker never persists on the board.
+  for(const b of bodies){
+    if(b.kind==='striker') continue;
+    const piece=c.pieces.find(x=>x.id===b.id);
+    piece.x=Math.round(b.x*100)/100; piece.y=Math.round(b.y*100)/100; piece.active=b.active;
+  }
+  return { frames, pocketed };
+}
+function carromApplyShot(t,seat,strikerX,angle,power){
+  const c=t.carrom;
+  const ownKind=seat===0?'white':'black';
+  const otherKind=seat===0?'black':'white';
+  const queenWasPending=c.queen.state==='pending'&&c.queen.by===seat;
+  const {frames,pocketed}=carromSimulate(c,seat,strikerX,angle,power);
+  c.shotCount++;
+  const ownPocketed=pocketed.filter(k=>k===ownKind).length;
+  const otherPocketed=pocketed.filter(k=>k===otherKind).length;
+  const queenPocketed=pocketed.includes('queen');
+  const strikerPocketed=pocketed.includes('striker');
+  c.pocketed[seat][ownKind]+=ownPocketed;
+  c.pocketed[1-seat][otherKind]+=otherPocketed;
+  c.scores[seat]+=ownPocketed*10;
+  c.scores[1-seat]+=otherPocketed*10;
+  let note='';
+  // Queen: pocketing her must be covered by pocketing an own coin on the
+  // same or the next shot, otherwise she returns to the centre.
+  if(queenPocketed){
+    if(ownPocketed>0&&!strikerPocketed){
+      c.queen={state:'covered',by:seat}; c.scores[seat]+=50; note='الملكة انغطت 👑 +50';
+    } else {
+      c.queen={state:'pending',by:seat}; note='نزّلت الملكة 👑 — غطّيها بقطعة من لونك بالضربة الجاية';
+    }
+  } else if(queenWasPending){
+    if(ownPocketed>0&&!strikerPocketed){
+      c.queen={state:'covered',by:seat}; c.scores[seat]+=50; note='غطيت الملكة 👑 +50';
+    } else {
+      carromReturnPiece(c,'queen'); c.queen={state:'board',by:null};
+      note='ما تغطت الملكة، رجعت للوسط';
+    }
+  }
+  if(strikerPocketed){
+    c.scores[seat]-=10;
+    // Foul: one own pocketed coin returns, if there is one.
+    if(c.pocketed[seat][ownKind]>0){
+      c.pocketed[seat][ownKind]--; c.scores[seat]-=10; carromReturnPiece(c,ownKind);
+    }
+    if(c.queen.state==='pending'&&c.queen.by===seat){
+      carromReturnPiece(c,'queen'); c.queen={state:'board',by:null};
+    }
+    note=(note?note+' · ':'')+'فاول: المضرب نزل بالجيب ‎-10‎';
+  }
+  c.lastShot={ seat, strikerX, angle, power, frames, pocketed, note, at:Date.now() };
+  const coinsLeft=c.pieces.filter(x=>x.active&&x.kind!=='queen').length;
+  if(coinsLeft===0){
+    // A pending queen at the end is not covered, so she scores nothing.
+    if(c.queen.state==='pending') c.queen={state:'board',by:null};
+    if(c.scores[0]===c.scores[1]) return gameFinish(t,null,'تعادل بالكيرم '+c.scores[0]+' - '+c.scores[1]+' 🤝');
+    const winnerSeat=c.scores[0]>c.scores[1]?0:1;
+    return gameFinish(t,t.players[winnerSeat].id,
+      'فاز '+t.players[winnerSeat].name+' بالكيرم 🏆 '+c.scores[winnerSeat]+' - '+c.scores[1-winnerSeat]);
+  }
+  const keepTurn=ownPocketed>0&&!strikerPocketed;
+  if(!keepTurn) t.turnSeat=1-seat;
+  t.turnDeadline=Date.now()+60000;
+  gameBroadcast(t);
+}
+
 function gameStartTable(t){
   t.status='playing'; t.turnSeat=0; t.startedAt=Date.now();
   if(t.game==='chess'){ t.chess=gameChessInit(); }
+  else if(t.game==='carrom'){ t.carrom=gameCarromInit(); t.turnDeadline=Date.now()+60000; }
   else { t.ludo=gameLudoInit(t.players.length); t.turnDeadline=Date.now()+45000; }
   gameBroadcast(t);
 }
@@ -463,9 +620,12 @@ setInterval(()=>{
     if(t.game==='ludo'&&t.turnDeadline&&now>t.turnDeadline){
       glAdvance(t,false); gameBroadcast(t); continue;
     }
+    if(t.game==='carrom'&&t.turnDeadline&&now>t.turnDeadline){
+      t.turnSeat=1-t.turnSeat; t.turnDeadline=now+60000; gameBroadcast(t); continue;
+    }
     for(const p of t.players){
       if(!p.connected&&p.disconnectedAt&&now-p.disconnectedAt>60000&&!p.eliminated){
-        if(t.game==='chess'){
+        if(t.game==='chess'||t.game==='carrom'){
           const other=t.players.find(x=>x.id!==p.id);
           gameFinish(t,other&&other.id,'انقطع الخصم أكثر من دقيقة');
         } else {
@@ -485,11 +645,11 @@ function attachGameHandlers(socket){
   socket.on('game:list',()=>socket.emit('game:tables',
     [...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary)));
   socket.on('game:create',(payload={})=>{
-    const game=payload.game==='ludo'?'ludo':'chess';
+    const game=['ludo','carrom'].includes(payload.game)?payload.game:'chess';
     const me=gameIdentity(socket,payload);
     for(const t of gameTables.values())
       if(t.status!=='finished'&&gameSeatOf(t,me.id)) return gameErr(socket,'أنت أصلاً على طاولة لعب — اخرج منها أولاً');
-    let maxPlayers=game==='chess'?2:Math.min(4,Math.max(2,Number(payload.maxPlayers)||4));
+    let maxPlayers=game==='ludo'?Math.min(4,Math.max(2,Number(payload.maxPlayers)||4)):2;
     let id; do{ id=String(Math.floor(100000+Math.random()*900000)); }while(gameTables.has(id));
     const t={ id, game, status:'waiting', hostId:me.id, maxPlayers, createdAt:Date.now(),
       players:[{id:me.id,name:me.name,seat:0,socketId:socket.id,connected:true}],
@@ -506,7 +666,7 @@ function attachGameHandlers(socket){
     if(existing){ existing.socketId=socket.id; existing.connected=true; existing.disconnectedAt=null; existing.name=me.name; }
     else if(t.status==='waiting'&&t.players.length<t.maxPlayers){
       t.players.push({id:me.id,name:me.name,seat:t.players.length,socketId:socket.id,connected:true});
-      if(t.game==='chess'&&t.players.length===2){ gameStartTable(t); return; }
+      if(t.game!=='ludo'&&t.players.length===2){ gameStartTable(t); return; }
     } else t.spectators.add(socket.id);
     gameBroadcast(t);
   });
@@ -533,7 +693,7 @@ function attachGameHandlers(socket){
       gameBroadcast(t); return;
     }
     if(t.status==='playing'){
-      if(t.game==='chess'){ const other=t.players.find(x=>x.id!==me.id);
+      if(t.game==='chess'||t.game==='carrom'){ const other=t.players.find(x=>x.id!==me.id);
         gameFinish(t,other&&other.id,'انسحب '+p.name); return; }
       p.eliminated=true; p.connected=false; t.ludo.pieces[p.seat]=[-1,-1,-1,-1];
       const alive=t.players.filter(x=>!x.eliminated);
@@ -579,6 +739,18 @@ function attachGameHandlers(socket){
     const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.chess.drawOfferBy&&t.chess.drawOfferBy!==me.id) return gameFinish(t,null,'تعادل باتفاق الطرفين 🤝');
     t.chess.drawOfferBy=me.id; gameBroadcast(t);
+  });
+
+  socket.on('carrom:shot',(payload={})=>{
+    const t=gameTables.get(String(payload.tableId||myGameId||''));
+    if(!t||t.game!=='carrom'||t.status!=='playing') return;
+    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    if(t.turnSeat!==p.seat) return gameErr(socket,'مو دورك');
+    const strikerX=Number(payload.strikerX), angle=Number(payload.angle), power=Number(payload.power);
+    if(!Number.isFinite(strikerX)||strikerX<20||strikerX>80) return gameErr(socket,'مكان المضرب غير صحيح');
+    if(!Number.isFinite(angle)||angle<-82||angle>82) return gameErr(socket,'زاوية الضربة غير صحيحة');
+    if(!Number.isFinite(power)||power<10||power>100) return gameErr(socket,'قوة الضربة غير صحيحة');
+    carromApplyShot(t,p.seat,strikerX,angle,power);
   });
   socket.on('ludo:roll',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
