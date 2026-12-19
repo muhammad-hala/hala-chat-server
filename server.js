@@ -417,7 +417,7 @@ app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)re
 app.get('/admin/casino/log',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const limit=Math.min(1000,Math.max(1,Number(req.query.limit)||200));res.json({ok:true,stats:casinoStats(),log:casinoLog.slice(-limit).reverse()});});
 
 // ---- Games on/off control (owner panel) ----
-const GAME_CATALOG=['classic-wheel','classic-slot','classic-fishing','classic-roulette','classic-football','classic-pinata','classic-dj','classic-gems','classic-cards','classic-fruit','classic-dice','classic-treasure','online-chess','online-ludo','online-carrom'];
+const GAME_CATALOG=['classic-wheel','classic-slot','classic-fishing','classic-roulette','classic-football','classic-pinata','classic-dj','classic-gems','classic-cards','classic-fruit','classic-dice','classic-treasure','classic-lamp','online-chess','online-ludo','online-carrom'];
 function gamesCfg(){if(!gamesConfig||typeof gamesConfig!=='object')gamesConfig={};for(const g of GAME_CATALOG)if(typeof gamesConfig[g]!=='boolean')gamesConfig[g]=true;return gamesConfig;}
 function gamesPublicCfg(){const out={...gamesCfg()};const c=casinoPublicCfg();for(const g of CASINO_GAMES)out['coin-'+g]=!!c[g].enabled;return out;}
 function gameEnabled(id){return gamesCfg()[id]!==false;}
