@@ -32,9 +32,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let gamesConfig=null;
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,gamesConfig,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; gamesConfig=st.gamesConfig||null; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // Save after every mutating API request.
@@ -415,6 +415,20 @@ app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)re
     c.games[g]={enabled:x.enabled!==false,minBet,maxBet,edge};}
   audit('casino-config',JSON.stringify(c.games));res.json({ok:true,games:casinoPublicCfg()});});
 app.get('/admin/casino/log',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const limit=Math.min(1000,Math.max(1,Number(req.query.limit)||200));res.json({ok:true,stats:casinoStats(),log:casinoLog.slice(-limit).reverse()});});
+
+// ---- Games on/off control (owner panel) ----
+const GAME_CATALOG=['classic-wheel','classic-slot','classic-fishing','classic-roulette','classic-football','classic-pinata','classic-dj','classic-gems','classic-cards','classic-fruit','classic-dice','classic-treasure','online-chess','online-ludo','online-carrom'];
+function gamesCfg(){if(!gamesConfig||typeof gamesConfig!=='object')gamesConfig={};for(const g of GAME_CATALOG)if(typeof gamesConfig[g]!=='boolean')gamesConfig[g]=true;return gamesConfig;}
+function gamesPublicCfg(){const out={...gamesCfg()};const c=casinoPublicCfg();for(const g of CASINO_GAMES)out['coin-'+g]=!!c[g].enabled;return out;}
+function gameEnabled(id){return gamesCfg()[id]!==false;}
+app.get('/games/config',(req,res)=>{res.json({ok:true,games:gamesPublicCfg()});});
+app.get('/admin/games',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,games:gamesPublicCfg()});});
+app.post('/admin/games',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  const incoming=(req.body&&req.body.games)||{};const cfg=gamesCfg();
+  for(const g of GAME_CATALOG)if(typeof incoming[g]==='boolean')cfg[g]=incoming[g];
+  const c=casinoCfg();for(const g of CASINO_GAMES)if(typeof incoming['coin-'+g]==='boolean')c.games[g].enabled=incoming['coin-'+g];
+  audit('games-config',JSON.stringify(gamesPublicCfg()));res.json({ok:true,games:gamesPublicCfg()});});
+
 
 app.post('/admin/room-id',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'room-id'))return res.status(403).json({ok:false,error:'ما عندك صلاحية تغيير آيدي الغرفة'});const fromId=String(req.body.fromId||'').trim(),toId=String(req.body.toId||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));if(!roomRegistry[fromId])return res.status(404).json({ok:false,error:'الغرفة مو موجودة'});if((fromId==='1'||fromId==='2')&&auth.role!=='owner')return res.status(403).json({ok:false,error:'غرفة 1 و2 بس المالك بيغير آيديها'});if(!/^[0-9]{1,10}$/.test(toId))return res.status(400).json({ok:false,error:'الآيدي الجديد لازم أرقام بس'});if(roomRegistry[toId]||((authAccounts[toId]||accounts[toId]||toId==='1'||toId==='2')&&!(auth.role==='owner'&&(toId==='1'||toId==='2'))))return res.status(409).json({ok:false,error:'الآيدي مستخدم، اختار غيره'});roomRegistry[toId]={...roomRegistry[fromId],roomId:toId,updatedAt:Date.now()};delete roomRegistry[fromId];audit('room-id',fromId+'->'+toId);res.json({ok:true,id:toId})});
 app.post('/admin/room-delete',(req,res)=>{const auth=requireAuth(req,res);if(!hasPerm(auth,'room-delete'))return res.status(403).json({ok:false});const id=String(req.body.id||'');if(id==='1'&&auth.role!=='owner')return res.status(403).json({ok:false,error:'غرفة المالك محمية'});delete roomRegistry[id];audit('room-delete',id);res.json({ok:true})});
@@ -817,6 +831,7 @@ function attachGameHandlers(socket){
     [...gameTables.values()].filter(x=>x.status!=='finished').map(gameTableSummary)));
   socket.on('game:create',(payload={})=>{
     const game=['ludo','carrom'].includes(payload.game)?payload.game:'chess';
+    if(!gameEnabled('online-'+game)) return gameErr(socket,'هاللعبة موقوفة حالياً من الإدارة');
     const me=gameIdentity(socket,payload);
     for(const t of gameTables.values())
       if(t.status!=='finished'&&gameSeatOf(t,me.id)) return gameErr(socket,'أنت أصلاً على طاولة لعب — اخرج منها أولاً');
@@ -835,6 +850,7 @@ function attachGameHandlers(socket){
     const existing=gameSeatOf(t,me.id);
     myGameId=t.id; socket.join('game:'+t.id);
     if(existing){ existing.socketId=socket.id; existing.connected=true; existing.disconnectedAt=null; existing.name=me.name; }
+    else if(!gameEnabled('online-'+t.game)){ myGameId=null; socket.leave('game:'+t.id); return gameErr(socket,'هاللعبة موقوفة حالياً من الإدارة'); }
     else if(t.status==='waiting'&&t.players.length<t.maxPlayers){
       t.players.push({id:me.id,name:me.name,seat:t.players.length,socketId:socket.id,connected:true});
       if(t.game!=='ludo'&&t.players.length===2){ gameStartTable(t); return; }
