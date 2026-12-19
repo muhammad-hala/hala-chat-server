@@ -289,7 +289,7 @@ function slotSpin(){const total=SLOT_SYMBOLS.reduce((a,x)=>a+x[1],0);const pick=
 function slotVariant(kind){const tables={slots777:[['7️⃣',18,777],['💎',16,100],['⭐',20,30],['🔔',22,15],['🍒',24,8]],'slots777-fruit':[['🍒',30,5],['🍋',26,8],['🍇',20,15],['🍉',14,30],['7️⃣',10,100]],'royal-jackpot':[['👑',6,500],['💎',14,80],['⭐',22,25],['🪙',28,10],['🍒',30,5]]};const t=tables[kind];const total=t.reduce((a,x)=>a+x[1],0);const pick=()=>{let r=rnd(total);for(const x of t){if(r<x[1])return x;r-=x[1];}return t[0];};return[pick(),pick(),pick()];}
 function teenRank(hand){const vals=hand.map(c=>c.rank==='A'?14:['K','Q','J'].includes(c.rank)?['J','Q','K'].indexOf(c.rank)+11:Number(c.rank)).sort((a,b)=>b-a);const flush=hand.every(c=>c.suit===hand[0].suit);const straight=vals[0]-vals[2]===2&&new Set(vals).size===3||JSON.stringify(vals)==='[14,3,2]';let cat=0;if(vals[0]===vals[2])cat=5;else if(straight&&flush)cat=4;else if(straight)cat=3;else if(flush)cat=2;else if(vals[0]===vals[1]||vals[1]===vals[2])cat=1;return{cat,vals,score:cat*1000000+vals[0]*10000+vals[1]*100+vals[2],label:['ورقة عالية','زوج','فلاش','ستريت','ستريت فلاش','ثلاثية'][cat]};}
 /* roulette: european 0-36 */
-const ROULETTE_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const ROULETTE_RED=new Set([1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35]); /* sequential wheel: odd red, even black, 0 green */
 /* cards */
 function newDeck(){const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];const d=[];for(const s of suits)for(const r of ranks)d.push({rank:r,suit:s});for(let i=d.length-1;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
 function bjValue(hand){let v=0,aces=0;for(const c of hand){if(c.rank==='A'){v+=11;aces++;}else if(['K','Q','J'].includes(c.rank))v+=10;else v+=Number(c.rank);}while(v>21&&aces){v-=10;aces--;}return v;}
@@ -326,7 +326,7 @@ app.post('/casino/play',(req,res)=>{
     else if(choice.startsWith('num:')){const n=Number(choice.slice(4));if(!Number.isInteger(n)||n<0||n>36)return res.status(400).json({ok:false,error:'invalid number'});mult=num===n?36:0;}
     else return res.status(400).json({ok:false,error:'invalid choice'});
     payout=mult?Math.floor(bet*mult*edgeMul):0;
-    result='الرقم '+num+' ('+(color==='red'?'أحمر':color==='black'?'أسود':'أخضر')+')';
+    result='وقفت على '+num+' ('+(color==='red'?'أحمر':color==='black'?'أسود':'أخضر')+')';
   }else if(game==='baccarat'){
     const choice=String(req.body.choice||'player');
     if(!['player','banker','tie'].includes(choice))return res.status(400).json({ok:false,error:'invalid choice'});
@@ -355,7 +355,7 @@ app.post('/casino/play',(req,res)=>{
     if(game==='royal-roulette'){
       const ch=choice||'red';const num=rnd(37);const color=num===0?'green':ROULETTE_RED.has(num)?'red':'black';detail={number:num,color,choice:ch,visual:(color==='red'?'🔴':color==='black'?'⚫':'🟢')+' '+num};
       let mult=0;if(ch==='red'||ch==='black')mult=color===ch?2:0;else if(ch==='green')mult=num===0?14:0;else if(ch==='even')mult=num!==0&&num%2===0?2:0;else if(ch==='odd')mult=num%2===1?2:0;else if(ch.startsWith('dozen'))mult=num>=1&&Math.ceil(num/12)===Number(ch.slice(5))?3:0;else if(ch.startsWith('num:')){const n=Number(ch.slice(4));if(!Number.isInteger(n)||n<0||n>36)return res.status(400).json({ok:false,error:'invalid number'});mult=num===n?36:0;}else return res.status(400).json({ok:false,error:'invalid choice'});
-      payout=mult?Math.floor(bet*mult*edgeMul):0;result='روليت الملكي: الرقم '+num+' ('+(color==='red'?'أحمر':color==='black'?'أسود':'أخضر')+')';
+      payout=mult?Math.floor(bet*mult*edgeMul):0;result='وقفت على '+num+' ('+(color==='red'?'أحمر':color==='black'?'أسود':'أخضر')+')';
     }else if(game==='slots777'||game==='slots777-fruit'||game==='royal-jackpot'){
       const reels=slotVariant(game);detail={reels:reels.map(r=>r[0]),visual:reels.map(r=>r[0]).join(' ')};
       if(reels[0][0]===reels[1][0]&&reels[1][0]===reels[2][0]){payout=Math.floor(bet*reels[0][2]*edgeMul);result='ثلاثة '+reels[0][0]+' ×'+reels[0][2]+(game==='royal-jackpot'?' 👑 جاك بوت!':'');}
