@@ -32,9 +32,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let gamesConfig=null;
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,gamesConfig,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; gamesConfig=st.gamesConfig||null; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let gamesConfig=null;
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,gamesConfig,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; gamesConfig=st.gamesConfig||null; blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // Save after every mutating API request.
@@ -303,6 +303,7 @@ app.post('/casino/play',(req,res)=>{
   const game=String(req.body.game||'');const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
   const dup=casinoDup(auth.id,reqId);
   if(dup)return res.json({ok:true,duplicate:true,game:dup.game,bet:dup.bet,payout:dup.payout,net:dup.net,result:dup.result,detail:dup.detail,balance:(accounts[auth.id]||{}).coins||0,entryId:dup.id});
+  if(game==='mines')return res.status(400).json({ok:false,error:'mines session required'});
   const v=casinoValidateBet(auth,game,req.body.bet);
   if(v.error)return res.status(400).json({ok:false,error:v.error});
   const{bet,cfg}=v;const edgeMul=1-Math.min(50,Math.max(0,Number(cfg.edge)||0))/100;
@@ -412,6 +413,61 @@ app.post('/casino/play',(req,res)=>{
   }
   return res.json(casinoSettle(auth,game,bet,payout,result,detail,reqId));
 });
+
+/* mines: server-authoritative session (5 mines, sequential reveals, cashout) */
+function minesMult(gems,edge){ if(gems<=0)return 1; let prob=1; for(let i=0;i<gems;i++)prob*=(20-i)/(25-i); const e=1-Math.min(50,Math.max(0,Number(edge)||0))/100; return Math.floor((e/prob)*100)/100; }
+function minesPublic(sess){ if(!sess)return null; const done=sess.status==='done'; const gems=sess.revealed.length;
+  return {status:sess.status,bet:sess.bet,minesCount:5,revealed:sess.revealed.slice(),gems,
+    multiplier:minesMult(gems,sess.edge),nextMultiplier:gems<20?minesMult(gems+1,sess.edge):null,
+    cashout:gems>0?Math.floor(sess.bet*minesMult(gems,sess.edge)):0,
+    mines:done?sess.mines.slice():null,hitTile:sess.hitTile==null?null:sess.hitTile,
+    outcome:sess.outcome||null,payout:sess.payout==null?null:sess.payout}; }
+function minesSettle(auth,sess,payout,result){
+  sess.status='done'; sess.payout=payout; sess.outcome=payout>0?'cashout':'mine';
+  accounts[auth.id].coins+=sess.bet; // un-escrow; settle records bet+payout atomically
+  const detail={mines:sess.mines.slice(),revealed:sess.revealed.slice(),gems:sess.revealed.length,hitTile:sess.hitTile==null?null:sess.hitTile,multiplier:minesMult(sess.revealed.length,sess.edge),visual:payout>0?'💎 سحبت':'💣 بووم! لغّم'};
+  const out=casinoSettle(auth,'mines',sess.bet,payout,result,detail,sess.reqId);
+  out.session=minesPublic(sess); return out; }
+app.get('/casino/mines/state',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,session:minesPublic(minesSessions[auth.id]),balance:(accounts[auth.id]||{}).coins||0});});
+app.post('/casino/mines/start',(req,res)=>{
+  const auth=requireAuth(req,res);if(!auth)return;
+  const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
+  const existing=minesSessions[auth.id];
+  if(existing&&existing.status==='playing'){
+    if(reqId&&existing.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:minesPublic(existing)});
+    return res.status(409).json({ok:false,error:'mines round in progress',session:minesPublic(existing)}); }
+  const dup=casinoDup(auth.id,reqId);
+  if(dup&&dup.game==='mines')return res.json({ok:true,duplicate:true,balance:(accounts[auth.id]||{}).coins||0,session:minesPublic(existing)});
+  const v=casinoValidateBet(auth,'mines',req.body.bet);
+  if(v.error)return res.status(400).json({ok:false,error:v.error});
+  const mines=new Set(); while(mines.size<5)mines.add(rnd(25));
+  const sess={bet:v.bet,mines:[...mines],revealed:[],status:'playing',edge:v.cfg.edge,reqId,hitTile:null,outcome:null,payout:null,at:Date.now()};
+  minesSessions[auth.id]=sess;
+  accounts[auth.id].coins-=v.bet; // escrow stake atomically (sync, no await)
+  notifyBalance(auth.id,-v.bet,'casino-mines-bet');
+  scheduleSave();
+  res.json({ok:true,balance:accounts[auth.id].coins,session:minesPublic(sess)});});
+app.post('/casino/mines/reveal',(req,res)=>{
+  const auth=requireAuth(req,res);if(!auth)return;
+  const sess=minesSessions[auth.id];
+  if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'no active mines round',session:minesPublic(sess)});
+  const tile=Number(req.body.tile);
+  if(!Number.isInteger(tile)||tile<0||tile>24)return res.status(400).json({ok:false,error:'invalid tile'});
+  if(sess.revealed.includes(tile))return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:minesPublic(sess)});
+  if(sess.mines.includes(tile)){ sess.hitTile=tile;
+    return res.json(minesSettle(auth,sess,0,'ضربت لغم 💣 بعد '+sess.revealed.length+' جوهرة')); }
+  sess.revealed.push(tile); scheduleSave();
+  if(sess.revealed.length>=20){ const pay=Math.floor(sess.bet*minesMult(20,sess.edge));
+    return res.json(minesSettle(auth,sess,pay,'كشفت كل الجواهر 💎 ×'+minesMult(20,sess.edge))); }
+  res.json({ok:true,balance:accounts[auth.id].coins,session:minesPublic(sess)});});
+app.post('/casino/mines/cashout',(req,res)=>{
+  const auth=requireAuth(req,res);if(!auth)return;
+  const sess=minesSessions[auth.id];
+  if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'no active mines round',session:minesPublic(sess)});
+  if(sess.revealed.length<1)return res.status(400).json({ok:false,error:'reveal a gem first',session:minesPublic(sess)});
+  const mult=minesMult(sess.revealed.length,sess.edge);
+  const pay=Math.floor(sess.bet*mult);
+  res.json(minesSettle(auth,sess,pay,'سحبت بعد '+sess.revealed.length+' جوهرة 💎 ×'+mult));});
 app.get('/casino/blackjack/state',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,hand:bjPublic(casinoSessions[auth.id]),balance:(accounts[auth.id]||{}).coins||0});});
 app.post('/casino/blackjack/action',(req,res)=>{
   const auth=requireAuth(req,res);if(!auth)return;
