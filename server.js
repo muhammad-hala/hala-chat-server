@@ -251,8 +251,8 @@ app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!au
    Balance mutation is synchronous check+debit+credit with no await in
    between, so a bet can never overdraw or double-spend on this instance.
    clientRequestId makes retries idempotent (same result, no second debit). */
-const CASINO_GAMES=['slots','roulette','blackjack','baccarat'];
-function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});return{games:{slots:g(),roulette:g(),blackjack:g(),baccarat:g()}};}
+const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti'];
+function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();return{games};}
 function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={enabled:!!c.games[g].enabled,minBet:c.games[g].minBet,maxBet:c.games[g].maxBet,edge:c.games[g].edge};return out;}
 function casinoStats(){const st={};for(const g of CASINO_GAMES)st[g]={plays:0,wagered:0,paidOut:0,houseProfit:0};for(const e of casinoLog){const x=st[e.game];if(!x)continue;x.plays++;x.wagered+=e.bet;x.paidOut+=e.payout;x.houseProfit+=e.bet-e.payout;}return st;}
@@ -286,6 +286,8 @@ const rnd=n=>crypto.randomInt(n);
 /* slots: 3 reels, weighted symbols */
 const SLOT_SYMBOLS=[['🍒',30,3],['🍋',25,4],['🍇',18,6],['🔔',12,10],['⭐',8,20],['💎',5,50],['7️⃣',2,100]];
 function slotSpin(){const total=SLOT_SYMBOLS.reduce((a,x)=>a+x[1],0);const pick=()=>{let r=rnd(total);for(const x of SLOT_SYMBOLS){if(r<x[1])return x;r-=x[1];}return SLOT_SYMBOLS[0];};return[pick(),pick(),pick()];}
+function slotVariant(kind){const tables={slots777:[['7️⃣',18,777],['💎',16,100],['⭐',20,30],['🔔',22,15],['🍒',24,8]],'slots777-fruit':[['🍒',30,5],['🍋',26,8],['🍇',20,15],['🍉',14,30],['7️⃣',10,100]],'royal-jackpot':[['👑',6,500],['💎',14,80],['⭐',22,25],['🪙',28,10],['🍒',30,5]]};const t=tables[kind];const total=t.reduce((a,x)=>a+x[1],0);const pick=()=>{let r=rnd(total);for(const x of t){if(r<x[1])return x;r-=x[1];}return t[0];};return[pick(),pick(),pick()];}
+function teenRank(hand){const vals=hand.map(c=>c.rank==='A'?14:['K','Q','J'].includes(c.rank)?['J','Q','K'].indexOf(c.rank)+11:Number(c.rank)).sort((a,b)=>b-a);const flush=hand.every(c=>c.suit===hand[0].suit);const straight=vals[0]-vals[2]===2&&new Set(vals).size===3||JSON.stringify(vals)==='[14,3,2]';let cat=0;if(vals[0]===vals[2])cat=5;else if(straight&&flush)cat=4;else if(straight)cat=3;else if(flush)cat=2;else if(vals[0]===vals[1]||vals[1]===vals[2])cat=1;return{cat,vals,score:cat*1000000+vals[0]*10000+vals[1]*100+vals[2],label:['ورقة عالية','زوج','فلاش','ستريت','ستريت فلاش','ثلاثية'][cat]};}
 /* roulette: european 0-36 */
 const ROULETTE_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 /* cards */
@@ -347,6 +349,45 @@ app.post('/casino/play',(req,res)=>{
     if(choice===winner)payout=Math.floor(bet*(winner==='tie'?9:winner==='banker'?1.95:2)*edgeMul);
     else if(winner==='tie')payout=bet; // push on player/banker bets
     result=(winner==='tie'?'تعادل':winner==='player'?'فاز اللاعب':'فاز البنكر')+' '+pv+'-'+bv;
+  }else if(['royal-roulette','slots777','slots777-fruit','royal-jackpot','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti'].includes(game)){
+    const choice=String(req.body.choice||'');
+    if(game==='royal-roulette'){
+      const ch=choice||'red';const num=rnd(37);const color=num===0?'green':ROULETTE_RED.has(num)?'red':'black';detail={number:num,color,choice:ch,visual:(color==='red'?'🔴':color==='black'?'⚫':'🟢')+' '+num};
+      let mult=0;if(ch==='red'||ch==='black')mult=color===ch?2:0;else if(ch==='green')mult=num===0?14:0;else if(ch==='even')mult=num!==0&&num%2===0?2:0;else if(ch==='odd')mult=num%2===1?2:0;else if(ch.startsWith('dozen'))mult=num>=1&&Math.ceil(num/12)===Number(ch.slice(5))?3:0;else if(ch.startsWith('num:')){const n=Number(ch.slice(4));if(!Number.isInteger(n)||n<0||n>36)return res.status(400).json({ok:false,error:'invalid number'});mult=num===n?36:0;}else return res.status(400).json({ok:false,error:'invalid choice'});
+      payout=mult?Math.floor(bet*mult*edgeMul):0;result='روليت الملكي: الرقم '+num+' ('+(color==='red'?'أحمر':color==='black'?'أسود':'أخضر')+')';
+    }else if(game==='slots777'||game==='slots777-fruit'||game==='royal-jackpot'){
+      const reels=slotVariant(game);detail={reels:reels.map(r=>r[0]),visual:reels.map(r=>r[0]).join(' ')};
+      if(reels[0][0]===reels[1][0]&&reels[1][0]===reels[2][0]){payout=Math.floor(bet*reels[0][2]*edgeMul);result='ثلاثة '+reels[0][0]+' ×'+reels[0][2]+(game==='royal-jackpot'?' 👑 جاك بوت!':'');}
+      else if(reels[0][0]===reels[1][0]||reels[1][0]===reels[2][0]||reels[0][0]===reels[2][0]){payout=Math.floor(bet*1.5*edgeMul);result='زوج متطابق ×1.5';}
+      else result='لا تطابق';
+    }else if(game==='dice-luck'){
+      const d1=1+rnd(6),d2=1+rnd(6),sum=d1+d2;detail={dice:[d1,d2],sum,visual:'🎲 '+d1+' + '+d2+' = '+sum};
+      const mult=sum===12?6:sum>=9?2:sum>=7?1:0;payout=mult?Math.floor(bet*mult*edgeMul):0;result='مجموع النرد '+sum+(mult?' ×'+mult:'');
+    }else if(game==='crash'){
+      const target=[1.5,2,3,5,10].includes(Number(choice))?Number(choice):2;
+      const crashAt=Math.max(1,Math.floor((0.95/(1-(rnd(10000)/10000)))*100)/100);const shown=Math.min(crashAt,50);
+      detail={crashAt:shown,target,visual:'🚀 انفجر عند ×'+shown.toFixed(2)};
+      if(crashAt>=target){payout=Math.floor(bet*target*edgeMul);result='سحبت عند ×'+target+' قبل الانفجار ×'+shown.toFixed(2);}else result='انفجر الصاروخ عند ×'+shown.toFixed(2)+' قبل ×'+target;
+    }else if(game==='mines'){
+      const pickTile=/^\d+$/.test(choice)?Math.min(24,Number(choice)):12;const mines=new Set();while(mines.size<5)mines.add(rnd(25));
+      const hit=mines.has(pickTile);detail={pick:pickTile,mines:[...mines],hit,visual:hit?'💣 بووم! لغّم':'💎 كنز آمن'};
+      if(!hit){payout=Math.floor(bet*1.2*edgeMul);result='خانة آمنة، لقيت كنز ×1.2';}else result='ضربت لغم 💣';
+    }else if(game==='plinko'){
+      const mults=[10,3,1.5,0.5,0.2,0.5,1.5,3,10];let slot=0;for(let i=0;i<8;i++)if(rnd(2))slot++;
+      detail={slot,mult:mults[slot],visual:'🔵 نزلت بخانة ×'+mults[slot]};
+      payout=Math.floor(bet*mults[slot]*edgeMul);result='بلينكو ×'+mults[slot];
+    }else if(game==='casino'){
+      const deck=newDeck();const mine=deck.pop(),dealer=deck.pop();const val=c=>c.rank==='A'?14:['K','Q','J'].includes(c.rank)?['J','Q','K'].indexOf(c.rank)+11:Number(c.rank);
+      detail={player:[mine],dealer:[dealer],visual:mine.rank+mine.suit+' ضد '+dealer.rank+dealer.suit};
+      if(val(mine)>val(dealer)){payout=Math.floor(bet*(val(mine)===14?3:2)*edgeMul);result='ورقتك أعلى 🎉';}else if(val(mine)===val(dealer)){payout=bet;result='تعادل، رجع رهانك';}else result='ورقة الديار أعلى';
+    }else if(game==='fairy-wheel'){
+      const segs=[0,0,0,0,0,1,1,2,3,5,10,0];const idx=rnd(segs.length);const mult=segs[idx];
+      detail={segment:idx,mult,visual:'🧚🎡 وقفت على ×'+mult};payout=mult?Math.floor(bet*mult*edgeMul):0;result='عجلة فيري ×'+mult;
+    }else if(game==='teenpatti'){
+      const deck=newDeck();const player=[deck.pop(),deck.pop(),deck.pop()],dealer=[deck.pop(),deck.pop(),deck.pop()];
+      const pr=teenRank(player),dr=teenRank(dealer);detail={player,dealer,playerLabel:pr.label,dealerLabel:dr.label,visual:player.map(c=>c.rank+c.suit).join(' ')+' ضد '+dealer.map(c=>c.rank+c.suit).join(' ')};
+      if(pr.score>dr.score){const mult=[2,3,4,6,8,10][pr.cat];payout=Math.floor(bet*mult*edgeMul);result='فزت بـ'+pr.label+' ×'+mult+' 🎉';}else if(pr.score===dr.score){payout=bet;result='تعادل، رجع رهانك';}else result='الديار فاز بـ'+dr.label;
+    }
   }else if(game==='blackjack'){
     const existing=casinoSessions[auth.id];
     if(existing&&existing.status==='playing'&&reqId&&existing.reqId===reqId)return res.json({ok:true,duplicate:true,game,bet:existing.bet,balance:accounts[auth.id].coins,hand:bjPublic(existing)});
