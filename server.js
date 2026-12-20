@@ -56,9 +56,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let migrations={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={};
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // One-time owner-ordered grant (2026-12-20): +1,000,000,000 coins to ID 2.
@@ -272,7 +272,7 @@ app.get('/ledger', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) retur
 
 const GIFT_POLICY={hostShare:60,agencyShare:20,appShare:20,totalShare:100,agencyCommission:20,hostRewardType:'Gifts',targetPeriod:'Weekly',hostTransfer:'Admin Approval',agencyTransfer:'Admin Approval',giftCalculation:'Server Side'};
 app.get('/policy/gifts',(req,res)=>res.json({ok:true,policy:GIFT_POLICY}));
-app.post('/gifts/send',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const amount=Math.floor(Number(req.body.amount)); const toId=String(req.body.toId||'').slice(0,30); if(!toId||!Number.isFinite(amount)||amount<=0||amount>1e9) return res.status(400).json({ok:false,error:'invalid gift'}); const sender=accounts[auth.id]; if(sender && (sender.coins||0)<amount) return res.status(400).json({ok:false,error:'insufficient balance'}); const host=Math.floor(amount*0.60); let agencyShare=Math.floor(amount*0.20); let appShare=amount-host-agencyShare; const agencyId=String(req.body.agencyId||'').slice(0,40); const agency=agencyId?agencies[agencyId]:Object.values(agencies).find(a=>a.members&&a.members.some(m=>m.userId===toId)); if(!agency){ appShare+=agencyShare; agencyShare=0; } const giftId=crypto.randomBytes(8).toString('hex'); const at=Date.now(); if(sender) sender.coins-=amount; accounts[toId]=accounts[toId]||{coins:0}; accounts[toId].coins=(accounts[toId].coins||0)+host; if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>m.userId===toId); if(mem) mem.points=(mem.points||0)+host; } ledger.push({id:giftId+'-send',userId:auth.id,amount:-amount,type:'gift-send',note:String(req.body.giftName||'gift').slice(0,60),at}); ledger.push({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at}); if(agency&&agencyShare) ledger.push({id:giftId+'-agency',userId:agency.ownerId,amount:agencyShare,type:'gift-agency-20',note:agency.name,at}); ledger.push({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at}); notifyBalance(toId, host, 'gift-host-60'); if(sender) notifyBalance(auth.id, -amount, 'gift-send'); res.json({ok:true,giftId,amount,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender?sender.coins:null}); });
+app.post('/gifts/send',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const amount=Math.floor(Number(req.body.amount)); const toId=String(req.body.toId||'').slice(0,30); if(!toId||!Number.isFinite(amount)||amount<=0||amount>1e9) return res.status(400).json({ok:false,error:'invalid gift'}); const sender=accounts[auth.id]; if(sender && (sender.coins||0)<amount) return res.status(400).json({ok:false,error:'insufficient balance'}); const host=Math.floor(amount*0.60); let agencyShare=Math.floor(amount*0.20); let appShare=amount-host-agencyShare; const agencyId=String(req.body.agencyId||'').slice(0,40); const agency=agencyId?agencies[agencyId]:Object.values(agencies).find(a=>a.members&&a.members.some(m=>m.userId===toId)); if(!agency){ appShare+=agencyShare; agencyShare=0; } const giftId=crypto.randomBytes(8).toString('hex'); const at=Date.now(); if(sender){sender.coins-=amount;addSupportPoints(auth.id,amount);} accounts[toId]=accounts[toId]||{coins:0}; accounts[toId].coins=(accounts[toId].coins||0)+host;addAttractionPoints(toId,amount); if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>m.userId===toId); if(mem) mem.points=(mem.points||0)+host; } ledger.push({id:giftId+'-send',userId:auth.id,amount:-amount,type:'gift-send',note:String(req.body.giftName||'gift').slice(0,60),at}); ledger.push({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at}); if(agency&&agencyShare) ledger.push({id:giftId+'-agency',userId:agency.ownerId,amount:agencyShare,type:'gift-agency-20',note:agency.name,at}); ledger.push({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at}); notifyBalance(toId, host, 'gift-host-60'); if(sender) notifyBalance(auth.id, -amount, 'gift-send'); res.json({ok:true,giftId,amount,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender?sender.coins:null}); });
 
 app.post('/topup/request',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const coins=Math.floor(Number(req.body.coins)); if(!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid coins'}); const r={id:'TOP-'+crypto.randomBytes(6).toString('hex').toUpperCase(),userId:auth.id,name:auth.name||'',coins,price:String(req.body.price||'').slice(0,30),method:String(req.body.method||'agent').slice(0,30),status:'pending',at:Date.now()}; topupRequests.push(r); res.json({ok:true,request:r}); });
 app.get('/topup/requests',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?topupRequests:topupRequests.filter(r=>r.userId===auth.id); res.json({ok:true,requests:list.slice(-200).reverse()}); });
@@ -902,6 +902,95 @@ const GAME_CATALOG=['classic-wheel','classic-slot','classic-fishing','classic-ro
 function gamesCfg(){if(!gamesConfig||typeof gamesConfig!=='object')gamesConfig={};for(const g of GAME_CATALOG)if(typeof gamesConfig[g]!=='boolean')gamesConfig[g]=true;return gamesConfig;}
 function gamesPublicCfg(){const out={...gamesCfg()};const c=casinoPublicCfg();for(const g of CASINO_GAMES)out['coin-'+g]=!!c[g].enabled;return out;}
 function gameEnabled(id){return gamesCfg()[id]!==false;}
+
+/* ===== Support level + Wealth level (fixed/pinned, admin-controlled) =====
+   Support points = coins a user spent supporting (gifts/store), tracked
+   server-side in accounts[id].supportPoints and never decreased.
+   Wealth points = current balance + support points.
+   Admin sets thresholds for both ladders and can grant/pin a wealth
+   level (or support level) to a specific account; a pinned level is
+   a floor that never drops. Config + pins persist in the snapshot. */
+const LEVEL_DEFAULTS={
+ supportThresholds:[0,1000,5000,15000,40000,100000,250000,600000,1500000,4000000],
+ wealthThresholds:[0,5000,20000,60000,150000,400000,1000000,3000000,10000000,50000000],
+ supportNames:['داعم جديد','داعم نشيط','داعم ذهبي','داعم ماسي','نجم الدعم','أسطورة الدعم','ملك الدعم','إمبراطور الدعم','أسطورة حلا','عرش الدعم'],
+ attractionThresholds:[0,1000,5000,15000,40000,100000,250000,600000,1500000,4000000],
+ attractionNames:['جاذبية جديدة','جاذبية صاعدة','نجم الجاذبية','جاذبية ذهبية','جاذبية ماسية','أسطورة الجاذبية','ملك الجاذبية','إمبراطور الجاذبية','أسطورة حلا','عرش الجاذبية'],
+ wealthNames:['بداية الثروة','ثروة صاعدة','ثري ذهبي','ثري ماسي','نجم الثروة','أسطورة الثروة','ملك الثروة','إمبراطور الثروة','أسطورة حلا','عرش الثروة']};
+function levelCfg(){
+ if(!wealthLevelConfig||typeof wealthLevelConfig!=='object')wealthLevelConfig={};
+ const c=wealthLevelConfig;
+ for(const k of ['supportThresholds','wealthThresholds','attractionThresholds']){
+  if(!Array.isArray(c[k])||c[k].length!==10||c[k].some(x=>!Number.isFinite(Number(x))||Number(x)<0))c[k]=LEVEL_DEFAULTS[k].slice();
+  c[k]=c[k].map(x=>Math.floor(Number(x)));c[k][0]=0;
+  for(let i=1;i<10;i++)if(c[k][i]<=c[k][i-1])c[k][i]=c[k][i-1]+1;}
+ for(const k of ['supportNames','wealthNames','attractionNames']){
+  if(!Array.isArray(c[k])||c[k].length!==10)c[k]=LEVEL_DEFAULTS[k].slice();
+  c[k]=c[k].map((x,i)=>String(x||LEVEL_DEFAULTS[k][i]).slice(0,40));}
+ if(!c.pins||typeof c.pins!=='object')c.pins={};
+ return c;}
+function levelFromPoints(points,thresholds){
+ let lvl=1;for(let i=0;i<thresholds.length;i++)if(points>=thresholds[i])lvl=i+1;
+ const cur=thresholds[lvl-1],next=lvl<thresholds.length?thresholds[lvl]:null;
+ return {level:lvl,points:Math.floor(points),currentAt:cur,nextAt:next,
+  progress:next?Math.min(100,Math.floor((points-cur)/(next-cur)*100)):100,
+  remaining:next?Math.max(0,next-Math.floor(points)):0};}
+function userLevels(id){
+ const c=levelCfg();id=String(id);
+ const a=accounts[id]||{};
+ if(a.supportPoints===undefined&&accounts[id]){accounts[id].supportPoints=ledger.filter(e=>String(e.userId)===id&&e.type==='gift-send').reduce((t,e)=>t+Math.abs(Number(e.amount)||0),0);}
+ const supportPoints=Math.max(0,Math.floor(Number((accounts[id]||{}).supportPoints)||0));
+ if(a.attractionPoints===undefined&&accounts[id]){const sent={};for(const e of ledger)if(e.type==='gift-send')sent[String(e.id).replace(/-send$/,'')]=Math.abs(Number(e.amount)||0);accounts[id].attractionPoints=ledger.filter(e=>String(e.userId)===id&&e.type==='gift-host-60').reduce((t,e)=>t+(sent[String(e.id).replace(/-host$/,'')]||Math.round(Math.abs(Number(e.amount)||0)/0.6)),0);}
+ const attractionPoints=Math.max(0,Math.floor(Number((accounts[id]||{}).attractionPoints)||0));
+ const balance=Math.max(0,Math.floor(Number(a.coins)||0));
+ const wealthPoints=balance+supportPoints;
+ const pin=c.pins[id]||{};
+ const sup=levelFromPoints(supportPoints,c.supportThresholds);
+ const wea=levelFromPoints(wealthPoints,c.wealthThresholds);
+ const att=levelFromPoints(attractionPoints,c.attractionThresholds);
+ if(pin.support)sup.level=Math.max(sup.level,Math.min(10,Math.floor(pin.support)||1));
+ if(pin.wealth)wea.level=Math.max(wea.level,Math.min(10,Math.floor(pin.wealth)||1));
+ if(pin.attraction)att.level=Math.max(att.level,Math.min(10,Math.floor(pin.attraction)||1));
+ sup.name=c.supportNames[sup.level-1];sup.pinned=!!pin.support;
+ wea.name=c.wealthNames[wea.level-1];wea.pinned=!!pin.wealth;wea.balance=balance;
+ att.name=c.attractionNames[att.level-1];att.pinned=!!pin.attraction;
+ return {support:sup,wealth:wea,attraction:att};}
+function addSupportPoints(id,amount){
+ amount=Math.floor(Number(amount)||0);if(amount<=0||!id)return;
+ accounts[String(id)]=accounts[String(id)]||{coins:0};
+ accounts[String(id)].supportPoints=Math.max(0,Math.floor(Number(accounts[String(id)].supportPoints)||0))+amount;}
+function addAttractionPoints(id,amount){
+ amount=Math.floor(Number(amount)||0);if(amount<=0||!id)return;
+ accounts[String(id)]=accounts[String(id)]||{coins:0};
+ accounts[String(id)].attractionPoints=Math.max(0,Math.floor(Number(accounts[String(id)].attractionPoints)||0))+amount;}
+app.get('/levels/config',(req,res)=>{const c=levelCfg();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames});});
+app.get('/levels/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,id:String(auth.id),levels:userLevels(auth.id)});});
+app.get('/admin/wealth-level',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+ const c=levelCfg();const pins=Object.entries(c.pins).map(([id,p])=>({id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||'',support:p.support||0,wealth:p.wealth||0,attraction:p.attraction||0,levels:userLevels(id)}));
+ res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames,pins});});
+app.post('/admin/wealth-level',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+ const c=levelCfg();const b=req.body||{};
+ for(const k of ['supportThresholds','wealthThresholds','attractionThresholds']){
+  if(b[k]!==undefined){
+   if(!Array.isArray(b[k])||b[k].length!==10||b[k].some(x=>!Number.isFinite(Number(x))||Number(x)<0))return res.status(400).json({ok:false,error:'العتبات لازم 10 أرقام موجبة'});
+   const arr=b[k].map(x=>Math.floor(Number(x)));arr[0]=0;
+   for(let i=1;i<10;i++)if(arr[i]<=arr[i-1])return res.status(400).json({ok:false,error:'كل عتبة لازم أكبر من اللي قبلها'});
+   c[k]=arr;}}
+ for(const k of ['supportNames','wealthNames','attractionNames']){
+  if(Array.isArray(b[k])&&b[k].length===10)c[k]=b[k].map((x,i)=>String(x||LEVEL_DEFAULTS[k][i]).slice(0,40));}
+ if(b.pin&&b.pin.id!==undefined){
+  const id=String(b.pin.id).trim();
+  if(b.pin.revoke){delete c.pins[id];}
+  else{
+   if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'الآيدي مو موجود'});
+   const prev=c.pins[id]||{};
+   const sup=(b.pin.support===undefined||b.pin.support===null||b.pin.support==='')?(prev.support||0):Math.min(10,Math.max(0,Math.floor(Number(b.pin.support)||0)));
+   const wea=(b.pin.wealth===undefined||b.pin.wealth===null||b.pin.wealth==='')?(prev.wealth||0):Math.min(10,Math.max(0,Math.floor(Number(b.pin.wealth)||0)));
+   const att=(b.pin.attraction===undefined||b.pin.attraction===null||b.pin.attraction==='')?(prev.attraction||0):Math.min(10,Math.max(0,Math.floor(Number(b.pin.attraction)||0)));
+   if(!sup&&!wea&&!att)delete c.pins[id];else c.pins[id]={support:sup,wealth:wea,attraction:att};}}
+ audit('wealth-level-config',JSON.stringify({supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,pins:c.pins}));
+ scheduleSave();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames,pins:c.pins});});
+
 app.get('/games/config',(req,res)=>{res.json({ok:true,games:gamesPublicCfg()});});
 app.get('/admin/games',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,games:gamesPublicCfg()});});
 app.post('/admin/games',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});

@@ -30232,11 +30232,11 @@
 .plinko-slots{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px}
 .plinko-slots span{flex:1;background:#14532d;border:1px solid #4ade80;border-radius:7px;padding:7px 1px;font-size:11.5px;font-weight:900;color:#fff;text-align:center}
 .plinko-slots span.on{background:#f59e0b;color:#111;animation:hcgPop .45s ease;box-shadow:0 0 16px #f59e0b}
-.fw-wrap{position:relative;width:min(66vw,33dvh,260px);height:min(66vw,33dvh,260px);flex:none}
-.fw-pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #facc15;filter:drop-shadow(0 2px 3px #000)}
-.fw-wheel{position:absolute;inset:0;border-radius:50%;border:8px solid #f9a8d4;box-shadow:0 12px 34px #000;transition:transform 1.9s cubic-bezier(.12,.8,.16,1)}
-.fw-num{position:absolute;left:50%;top:50%;font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;transform-origin:0 0}
-.fw-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:32%;height:32%;border-radius:50%;background:radial-gradient(circle,#fdf4ff,#f9a8d4 65%,#be185d);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 6px 18px #000a}
+.fw-wrap{--fw-size:min(90vw,50dvh,430px);position:relative;width:var(--fw-size);height:var(--fw-size);flex:none;margin:auto}
+.fw-pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #facc15;filter:drop-shadow(0 2px 3px #000)}
+.fw-wheel{position:absolute;inset:0;border-radius:50%;border:10px solid #f9a8d4;box-sizing:border-box;box-shadow:0 12px 34px #000,inset 0 0 0 4px #ffffff55;transition:transform 1.9s cubic-bezier(.12,.8,.16,1)}
+.fw-num{position:absolute;left:50%;top:50%;width:52px;height:34px;margin:-17px 0 0 -26px;display:flex;align-items:center;justify-content:center;font-size:clamp(17px,5.2vw,24px);line-height:1;font-weight:900;color:#fff;text-shadow:0 2px 4px #000,0 0 6px #0009;transform-origin:50% 50%;pointer-events:none}
+.fw-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:27%;height:27%;border-radius:50%;background:radial-gradient(circle,#fdf4ff,#f9a8d4 65%,#be185d);display:flex;align-items:center;justify-content:center;font-size:clamp(34px,10vw,52px);font-weight:900;color:#831843;box-shadow:0 6px 18px #000a}
 .hcg-tile.reveal-anim{animation:hcgPop .38s ease both}
 .hcg-tile.pulse{animation:hcgPulse .5s ease-in-out infinite alternate}
 .hcg-tile{position:relative}
@@ -30359,10 +30359,11 @@ var THEME={"royal-roulette":"roulette",roulette:"roulette",slots777:"slots",slot
     var cols=["#ec4899","#38bdf8","#f59e0b","#a855f7"], seg=30;
     var grad=FW_SEGS.map(function(m,i){return cols[i%4]+" "+(i*seg)+"deg "+((i+1)*seg)+"deg";}).join(",");
     var nums=FW_SEGS.map(function(m,i){
-      return '<span class="fw-num" style="transform:rotate('+((i+.5)*seg)+'deg) translateY(calc(min(66vw,33dvh,260px)/-2 + 24px)) translateX(-50%)">×'+m+'</span>';
+      var a=i*seg;
+      return '<span class="fw-num" style="transform:rotate('+a+'deg) translateY(calc(var(--fw-size) * -0.36)) rotate(calc('+(-a)+'deg - var(--fw-rot,0deg)))">×'+m+'</span>';
     }).join("");
     return '<div class="fw-wrap"><div class="fw-pointer"></div>'+
-      '<div class="fw-wheel" id="fwWheel" style="background:conic-gradient(from -15deg,'+grad+');transform:rotate('+fwRot+'deg)">'+nums+'</div>'+
+      '<div class="fw-wheel" id="fwWheel" style="--fw-rot:'+fwRot+'deg;background:conic-gradient(from -15deg,'+grad+');transform:rotate('+fwRot+'deg)">'+nums+'</div>'+
       '<div class="fw-center" id="fwCenter">'+center+'</div></div>';
   }
   function reelsHtml(syms,spinning){
@@ -30802,9 +30803,9 @@ var THEME={"royal-roulette":"roulette",roulette:"roulette",slots777:"slots",slot
   function animateFairy(d){
     var idx=(typeof d.detail.segment==="number")?d.detail.segment:FW_SEGS.indexOf(d.detail.mult);
     if(idx<0)idx=0;
-    var target=-(idx*30+15);
+    var target=-(idx*30); /* segment centre lands exactly under the top pointer */
     fwRot=Math.ceil((fwRot+360)/360)*360+target;
-    var w=$("fwWheel"); if(w)w.style.transform="rotate("+fwRot+"deg)";
+    var w=$("fwWheel"); if(w){w.style.setProperty("--fw-rot",fwRot+"deg");w.style.transform="rotate("+fwRot+"deg)";}
     later(function(){
       var c=$("fwCenter"); if(c)c.textContent="×"+d.detail.mult;
       later(function(){finishPlay(d,null);},380);
@@ -32034,4 +32035,34 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
 })();
 </script>
 
+
+<script id="hala-levels">
+(function(){
+ var API="https://hala-chat-server-production.up.railway.app";
+ function token(){try{var j=JSON.parse(localStorage.getItem("hala-chat-identity-v2")||"null");return j&&j.token;}catch(e){return null;}}
+ function fmt(n){return Number(n||0).toLocaleString("en");}
+ function cardHTML(){return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
+  +'<div style="flex:1;min-width:150px;background:linear-gradient(135deg,#312e81,#b45309);border:1px solid #fbbf24;border-radius:16px;padding:12px;color:#fff"><div style="font-weight:900">💎 لفل الثروة <span data-hl="wealthLvl">Lv.1</span></div><div data-hl="wealthName" style="font-size:13px;opacity:.92">—</div><div style="height:8px;background:#0006;border-radius:99px;margin:8px 0"><i data-hl="wealthBar" style="display:block;height:100%;width:0%;background:#fbbf24;border-radius:99px"></i></div><small data-hl="wealthSub">عم ينجاب من الخادم…</small></div>'
+  +'<div style="flex:1;min-width:150px;background:linear-gradient(135deg,#831843,#dc2626);border:1px solid #fda4af;border-radius:16px;padding:12px;color:#fff"><div style="font-weight:900">❤️ لفل الدعم <span data-hl="supportLvl">Lv.1</span></div><div data-hl="supportName" style="font-size:13px;opacity:.92">—</div><div style="height:8px;background:#0006;border-radius:99px;margin:8px 0"><i data-hl="supportBar" style="display:block;height:100%;width:0%;background:#fda4af;border-radius:99px"></i></div><small data-hl="supportSub">عم ينجاب من الخادم…</small></div>'
+  +'<div style="flex:1;min-width:150px;background:linear-gradient(135deg,#581c87,#db2777);border:1px solid #f0abfc;border-radius:16px;padding:12px;color:#fff"><div style="font-weight:900">✨ لفل الجاذبية <span data-hl="attractionLvl">Lv.1</span></div><div data-hl="attractionName" style="font-size:13px;opacity:.92">—</div><div style="height:8px;background:#0006;border-radius:99px;margin:8px 0"><i data-hl="attractionBar" style="display:block;height:100%;width:0%;background:#f0abfc;border-radius:99px"></i></div><small data-hl="attractionSub">عم ينجاب من الخادم…</small></div></div>';}
+ function ensure(){
+  var lvl=document.querySelector(".lvl-wrap");
+  if(lvl&&!document.getElementById("halaLevelsCard")){var d=document.createElement("div");d.id="halaLevelsCard";d.innerHTML=cardHTML();lvl.parentNode.insertBefore(d,lvl.nextSibling);}
+  var view=document.getElementById("viewLevel");
+  if(view&&!document.getElementById("halaLevelsCard2")){var d2=document.createElement("div");d2.id="halaLevelsCard2";d2.innerHTML=cardHTML();var head=view.querySelector("h2");if(head&&head.parentNode)head.parentNode.insertBefore(d2,head.nextSibling);else view.appendChild(d2);}
+ }
+ function paint(levels){
+  ["wealth","support","attraction"].forEach(function(k){var x=levels[k];if(!x)return;
+   document.querySelectorAll('[data-hl="'+k+'Lvl"]').forEach(function(e){e.textContent="Lv."+x.level+(x.pinned?" 📌":"");});
+   document.querySelectorAll('[data-hl="'+k+'Name"]').forEach(function(e){e.textContent=x.name||"";});
+   document.querySelectorAll('[data-hl="'+k+'Bar"]').forEach(function(e){e.style.width=(x.progress||0)+"%";});
+   document.querySelectorAll('[data-hl="'+k+'Sub"]').forEach(function(e){e.textContent=fmt(x.points)+" نقطة"+(x.nextAt?" · باقي "+fmt(x.remaining)+" للفل "+(x.level+1):" · أعلى لفل 👑");});
+  });}
+ function load(){ensure();var t=token();if(!t)return;
+  fetch(API+"/levels/me",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)paint(j.levels);}).catch(function(){});}
+ ensure();load();setInterval(load,15000);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)load();});
+ window.HALA_LEVELS={refresh:load};
+})();
+</script>
 </html>
