@@ -72,7 +72,7 @@ async function deleteCollection(sec,id){if(!confirm('حذف هالعنصر نه�
 <div style="display:flex;gap:8px"><button style="flex:1" onclick="setAllGames(true)">تشغيل الكل</button><button style="flex:1" onclick="setAllGames(false)">إيقاف الكل</button></div>
 <p id="gamesControlMsg" class="muted"></p></div>
 <script>
-const GAME_GROUPS=[['🎮 الألعاب الـ١٣',[['coin-royal-roulette','👑 روليت الملكي'],['coin-slots777','7️⃣ سلوتس 777'],['coin-slots777-fruit','🍒 سلوتس 777 فواكه'],['coin-royal-jackpot','💎 الجاك بوت الملكي'],['coin-blackjack','🃏 بلاك جاك'],['coin-baccarat','🎴 باكارات'],['coin-dice-luck','🎲 نرد الحظ'],['coin-crash','🚀 صاروخ كراش'],['coin-mines','💣 ألغام الكنز'],['coin-plinko','🔵 بلينكو'],['coin-casino','🎰 كازينو'],['coin-fairy-wheel','🧚 عجلة فيري'],['coin-teenpatti','🂡 تينباتي']]],
+const GAME_GROUPS=[['🎮 الألعاب الـ١٣',[['coin-royal-roulette','👑 روليت الملكي'],['coin-slots777','7️⃣ سلوتس 777'],['coin-slots777-fruit','🍒 سلوتس 777 فواكه'],['coin-royal-jackpot','💎 الجاك بوت الملكي'],['coin-blackjack','🃏 بلاك جاك'],['coin-baccarat','🎴 باكارات'],['coin-dice-luck','🎲 نرد الحظ'],['coin-crash','🚀 صاروخ كراش'],['coin-mines','💣 ألغام الكنز'],['coin-plinko','🔵 بلينكو'],['coin-casino','🎰 كازينو'],['coin-fairy-wheel','🧚 عجلة فيري'],['coin-teenpatti','🂡 تينباتي'],['coin-gift-rain','🌧️ مطر الهدايا'],['coin-jewels','💎 جواهر'],['coin-royal-tower','🏰 برج حلا الملكي'],['coin-eagle-race','🦅 سباق نسور حلا']]],
 ['♟️ أونلاين مع لاعبين حقيقيين',[['online-chess','♟️ شطرنج'],['online-ludo','🎲 لودو'],['online-carrom','🎯 كيرم']]],
 ['🪙 ألعاب عملات إضافية',[['coin-slots','🎰 سلوتس'],['coin-roulette','🎡 روليت']]]];
 async function loadGamesControl(){const j=await api('/admin/games');
@@ -82,24 +82,26 @@ async function saveGamesControl(){const games={};for(const [,list] of GAME_GROUP
  try{await api('/admin/games',{method:'POST',body:JSON.stringify({games})});$('gamesControlMsg').textContent='✅ انحفظ تفعيل/إيقاف الألعاب على الخادم';await loadGamesControl();if(typeof loadCasino==='function')loadCasino().catch(()=>{})}catch(e){$('gamesControlMsg').textContent='❌ ما انحفظ: '+e.message}}
 </script>
 <div class="card" id="sec-casino"><h2>🎰 ألعاب العملات</h2>
-<p class="muted">تفعيل/إيقاف كل لعبة، حد أدنى وأقصى للرهان، ونسبة ربح البرنامج %. النتائج والرصيد يُحسمان في الخادم.</p>
+<p class="muted">تفعيل/إيقاف كل لعبة، حد أدنى وأقصى للرهان، ونسبة ربح البرنامج %. النتائج والرصيد يُحسمان في الخادم. الافتراضي للأربع: مطر الهدايا فوز 35–55% وسقف ×3 ورهان 1,000–100,000، جواهر فوز 10–25% وسقف ×100، برج حلا الملكي فوز 20–35% وسقف ×50، سباق نسور حلا فوز 15–30% وسقف ×10.</p>
 <div id="casinoRows" class="muted">سجّل دخول واضغط تحديث.</div>
 <button style="width:100%" onclick="saveCasino()">حفظ إعدادات الألعاب</button>
 <p id="casinoMsg" class="muted"></p>
 <h3>الإحصائيات</h3><div id="casinoStats" class="muted">—</div>
 <h3>سجل الرهانات</h3><div id="casinoLog" class="muted">—</div></div>
 <script>
-const CASINO_NAMES={slots:'🎰 سلوتس',roulette:'🎡 روليت','royal-roulette':'👑 روليت الملكي','slots777':'7️⃣ سلوتس 777','slots777-fruit':'🍒 سلوتس 777 فواكه','royal-jackpot':'💎 الجاك بوت الملكي','blackjack':'🃏 بلاك جاك','baccarat':'🎴 باكارات','dice-luck':'🎲 نرد الحظ','crash':'🚀 صاروخ كراش','mines':'💣 ألغام الكنز','plinko':'🔵 بلينكو','casino':'🎰 كازينو','fairy-wheel':'🧚 عجلة فيري',teenpatti:'🂡 تينباتي'};
+const CASINO_NAMES={slots:'🎰 سلوتس',roulette:'🎡 روليت','royal-roulette':'👑 روليت الملكي','slots777':'7️⃣ سلوتس 777','slots777-fruit':'🍒 سلوتس 777 فواكه','royal-jackpot':'💎 الجاك بوت الملكي','blackjack':'🃏 بلاك جاك','baccarat':'🎴 باكارات','dice-luck':'🎲 نرد الحظ','crash':'🚀 صاروخ كراش','mines':'💣 ألغام الكنز','plinko':'🔵 بلينكو','casino':'🎰 كازينو','fairy-wheel':'🧚 عجلة فيري',teenpatti:'🂡 تينباتي','gift-rain':'🌧️ مطر الهدايا',jewels:'💎 جواهر','royal-tower':'🏰 برج حلا الملكي','eagle-race':'🦅 سباق نسور حلا'};
 async function loadCasino(){const j=await api('/admin/casino');
  $('casinoRows').innerHTML=Object.keys(CASINO_NAMES).map(g=>{const c=j.games[g];return '<div class="row" style="flex-wrap:wrap;gap:6px"><span style="min-width:110px">'+CASINO_NAMES[g]+'</span>'
  +'<label><input type="checkbox" id="cs-'+g+'-on" '+(c.enabled?'checked':'')+'> مفعّلة</label>'
  +'<input id="cs-'+g+'-min" inputmode="numeric" style="width:110px" value="'+c.minBet+'" placeholder="حد أدنى">'
  +'<input id="cs-'+g+'-max" inputmode="numeric" style="width:130px" value="'+c.maxBet+'" placeholder="حد أقصى">'
  +'<input id="cs-'+g+'-edge" inputmode="decimal" style="width:90px" value="'+c.edge+'" placeholder="ربح %">'
+ +(['gift-rain','jewels','royal-tower','eagle-race'].includes(g)?[['winRateMin','نسبة فوز من %',{'gift-rain':35,jewels:10,'royal-tower':20,'eagle-race':15}[g]],['winRateMax','نسبة فوز إلى %',{'gift-rain':55,jewels:25,'royal-tower':35,'eagle-race':30}[g]],['maxWin','مضاعف الفوز الأقصى ×',{'gift-rain':3,jewels:100,'royal-tower':50,'eagle-race':10}[g]]].map(f=>'<label>'+f[1]+' <input id="cs-'+g+'-'+f[0]+'" inputmode="decimal" style="width:90px" value="'+(c[f[0]]??f[2])+'"></label>').join(''):'')
  +'</div>'}).join('');
  $('casinoStats').innerHTML=Object.keys(CASINO_NAMES).map(g=>{const x=j.stats[g];return '<div class="row"><span>'+CASINO_NAMES[g]+'</span><span>'+fmt(x.plays)+' لعبة · رهان '+fmt(x.wagered)+' · دفع '+fmt(x.paidOut)+' · ربح البرنامج '+fmt(x.houseProfit)+'</span></div>'}).join('');
  $('casinoLog').innerHTML=j.log.length?j.log.slice(0,50).map(e=>'<div class="row"><span>'+esc(CASINO_NAMES[e.game]||e.game)+' · آيدي '+esc(e.userId)+' · '+esc(e.result)+'</span><span>رهان '+fmt(e.bet)+' · دفع '+fmt(e.payout)+'</span></div>').join(''):'لا رهانات بعد.'}
 async function saveCasino(){const games={};const J=id=>{try{return JSON.parse($(id).value)}catch(e){return undefined}};for(const g of Object.keys(CASINO_NAMES)){games[g]={enabled:$('cs-'+g+'-on').checked,minBet:Number(norm($('cs-'+g+'-min').value))||0,maxBet:Number(norm($('cs-'+g+'-max').value))||0,edge:Number($('cs-'+g+'-edge').value)||0};
+  if(['gift-rain','jewels','royal-tower','eagle-race'].includes(g))for(const f of['winRateMin','winRateMax','maxWin'])games[g][f]=Number($('cs-'+g+'-'+f).value);
  }
  try{await api('/admin/casino',{method:'POST',body:JSON.stringify({games})});$('casinoMsg').textContent='✅ انحفظت الإعدادات على الخادم';await loadCasino()}catch(e){$('casinoMsg').textContent='❌ ما انحفظت: '+e.message}}
 </script>

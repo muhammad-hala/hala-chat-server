@@ -56,9 +56,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let gamesConfig=null; let migrations={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,gamesConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; gamesConfig=st.gamesConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let gamesConfig=null; let migrations={};
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,gamesConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; gamesConfig=st.gamesConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // One-time owner-ordered grant (2026-12-20): +1,000,000,000 coins to ID 2.
@@ -92,6 +92,7 @@ function runId2CoinGrant(){
 // casinoLog/ledger history is deliberately preserved.
 const REMOVED_GAMES_KEY='removed-gift-rain-jewels-20261220';
 function runRemovedGamesCleanup(){
+  if(migrations[REMOVED_GAMES_KEY])return; // games re-added 2026-12-20 (four games)
   let changed=false;
   if(casinoConfig&&casinoConfig.games){for(const g of ['gift-rain','jewels'])if(casinoConfig.games[g]){delete casinoConfig.games[g];changed=true;}}
   for(const [uid,sess] of Object.entries(giftRainSessions||{})){
@@ -329,9 +330,18 @@ app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!au
    Balance mutation is synchronous check+debit+credit with no await in
    between, so a bet can never overdraw or double-spend on this instance.
    clientRequestId makes retries idempotent (same result, no second debit). */
-const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti'];
-function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();return{games};}
-function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();delete casinoConfig.games['gift-rain'];delete casinoConfig.games['jewels'];for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
+const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti','gift-rain','jewels','royal-tower','eagle-race'];
+const FOUR_GAMES=['gift-rain','jewels','royal-tower','eagle-race'];
+function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();
+games['gift-rain']={enabled:true,minBet:1000,maxBet:100000,edge:0,winRateMin:35,winRateMax:55,maxWin:3,duration:20,pieces:30};
+games['jewels']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:10,winRateMax:25,maxWin:100};
+games['royal-tower']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:20,winRateMax:35,maxWin:50,floors:20,doors:3};
+games['eagle-race']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:15,winRateMax:30,maxWin:10};
+return{games,fourSpecVersion:2};}
+function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();
+ if(casinoConfig.fourSpecVersion!==2){const d=casinoDefaults();for(const g of FOUR_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.fourSpecVersion=2;}
+ for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
+function drawWin(cfg){const lo=Math.min(100,Math.max(0,Number(cfg.winRateMin)||0)),hi=Math.min(100,Math.max(lo,Number(cfg.winRateMax)||lo));const rate=lo+(hi-lo)*(crypto.randomInt(10001)/10000);return{rate:Math.round(rate*10)/10,win:crypto.randomInt(10000)<rate*100};}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={...c.games[g],enabled:!!c.games[g].enabled};return out;}
 function casinoStats(){const st={};for(const g of CASINO_GAMES)st[g]={plays:0,wagered:0,paidOut:0,houseProfit:0};for(const e of casinoLog){const x=st[e.game];if(!x)continue;x.plays++;x.wagered+=e.bet;x.paidOut+=e.payout;x.houseProfit+=e.bet-e.payout;}return st;}
 function casinoRecord(e){casinoLog.push(e);if(casinoLog.length>5000)casinoLog=casinoLog.slice(-5000);
@@ -378,10 +388,10 @@ app.get('/casino/config',(req,res)=>{res.json({ok:true,games:casinoPublicCfg()})
 app.get('/casino/history',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,entries:casinoLog.filter(e=>e.userId===auth.id).slice(-100).reverse(),balance:(accounts[auth.id]||{}).coins||0});});
 app.post('/casino/play',(req,res)=>{
   const auth=requireAuth(req,res);if(!auth)return;
-  const game=String(req.body.game||'');const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
+  const game=String(req.body.game||'');const choice=String(req.body.choice||'');const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
   const dup=casinoDup(auth.id,reqId);
   if(dup)return res.json({ok:true,duplicate:true,game:dup.game,bet:dup.bet,payout:dup.payout,net:dup.net,result:dup.result,detail:dup.detail,balance:(accounts[auth.id]||{}).coins||0,entryId:dup.id});
-  if(game==='mines')return res.status(400).json({ok:false,error:'mines session required'});
+  if(game==='mines'||game==='gift-rain'||game==='royal-tower')return res.status(400).json({ok:false,error:'session required'});
   const v=casinoValidateBet(auth,game,req.body.bet);
   if(v.error)return res.status(400).json({ok:false,error:v.error});
   const{bet,cfg}=v;const edgeMul=1-Math.min(50,Math.max(0,Number(cfg.edge)||0))/100;
@@ -429,7 +439,6 @@ app.post('/casino/play',(req,res)=>{
     else if(winner==='tie')payout=bet; // push on player/banker bets
     result=(winner==='tie'?'تعادل':winner==='player'?'فاز اللاعب':'فاز البنكر')+' '+pv+'-'+bv;
   }else if(['royal-roulette','slots777','slots777-fruit','royal-jackpot','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti'].includes(game)){
-    const choice=String(req.body.choice||'');
     if(game==='royal-roulette'){
       const ch=choice||'red';const num=rnd(37);const color=num===0?'green':ROULETTE_RED.has(num)?'red':'black';detail={number:num,color,choice:ch,visual:(color==='red'?'🔴':color==='black'?'⚫':'🟢')+' '+num};
       let mult=0;if(ch==='red'||ch==='black')mult=color===ch?2:0;else if(ch==='green')mult=num===0?14:0;else if(ch==='even')mult=num!==0&&num%2===0?2:0;else if(ch==='odd')mult=num%2===1?2:0;else if(ch.startsWith('dozen'))mult=num>=1&&Math.ceil(num/12)===Number(ch.slice(5))?3:0;else if(ch.startsWith('num:')){const n=Number(ch.slice(4));if(!Number.isInteger(n)||n<0||n>36)return res.status(400).json({ok:false,error:'invalid number'});mult=num===n?36:0;}else return res.status(400).json({ok:false,error:'invalid choice'});
@@ -466,6 +475,54 @@ app.post('/casino/play',(req,res)=>{
       const deck=newDeck();const player=[deck.pop(),deck.pop(),deck.pop()],dealer=[deck.pop(),deck.pop(),deck.pop()];
       const pr=teenRank(player),dr=teenRank(dealer);detail={player,dealer,playerLabel:pr.label,dealerLabel:dr.label,visual:player.map(c=>c.rank+c.suit).join(' ')+' ضد '+dealer.map(c=>c.rank+c.suit).join(' ')};
       if(pr.score>dr.score){const mult=[2,3,4,6,8,10][pr.cat];payout=Math.floor(bet*mult*edgeMul);result='فزت بـ'+pr.label+' ×'+mult+' 🎉';}else if(pr.score===dr.score){payout=bet;result='تعادل، رجع رهانك';}else result='الديار فاز بـ'+dr.label;
+    }
+  }else if(game==='jewels'||game==='eagle-race'){
+    const drawn=drawWin(cfg),forceWin=drawn.win;
+    const capPay=Math.floor(bet*(Number(cfg.maxWin)||100));
+    if(game==='jewels'){
+      const PAY={diamond:50,red:15,green:10,purple:8,blue:5,A:4,K:3,Q:2,J:1};
+      const W=[['J',24],['Q',21],['K',18],['A',15],['blue',9],['purple',6],['green',4],['red',2],['diamond',1],['wild',2]];
+      const tot=W.reduce((a,x)=>a+x[1],0);
+      const pickSym=()=>{let r=rnd(tot);for(const x of W){if(r<x[1])return x[0];r-=x[1];}return 'J';};
+      const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const evalGrid=grid=>{const lines=[];for(const cells of LINES){const syms=cells.map(i=>grid[i]);const non=syms.filter(x=>x!=='wild');const sym=non.length?non[0]:'diamond';if(syms.every(x=>x===sym||x==='wild'))lines.push({cells,symbol:sym,pay:PAY[sym]});}return lines;};
+      let grid=null,lines=[];
+      for(let t=0;t<1200;t++){grid=Array.from({length:9},pickSym);lines=evalGrid(grid);if(forceWin?lines.length>0:lines.length===0)break;}
+      if(forceWin&&!lines.length){const sym=['J','Q','K','A','blue'][rnd(5)];grid[0]=sym;grid[1]='wild';grid[2]=sym;lines=evalGrid(grid);}
+      if(!forceWin&&lines.length){grid=['J','Q','K','A','blue','green','purple','red','J'];lines=evalGrid(grid);}
+      const multRoll=rnd(100);const multiplier=multRoll<75?1:multRoll<95?2:10;
+      const lineTotal=lines.reduce((a,l)=>a+l.pay,0);
+      payout=Math.min(capPay,Math.floor(bet*lineTotal*multiplier));
+      detail={grid,lines,multiplier,multipliers:[1,2,10],paytable:PAY,winRate:drawn.rate,visual:grid.join(' ')};
+      result=lines.length?('فزت بـ'+lines.length+' خط ×'+multiplier+' 💎'):'بلا خط فوز';
+    }else{
+      const EAGLES=[{name:'النسر الذهبي',trait:'نسرك ★',color:'#f6c453',emoji:'🦅'},{name:'نسر البنفسج',trait:'سيد الغيوم',color:'#a855f7',emoji:'🦅'},{name:'النسر الوردي',trait:'رشيق الريح',color:'#f43f5e',emoji:'🦅'},{name:'نسر الليل',trait:'صامت وخاطف',color:'#818cf8',emoji:'🦅'},{name:'النسر الفيروزي',trait:'نور السماء',color:'#2dd4bf',emoji:'🦅'}];
+      const TYPES={winner:{label:'الفائز',mult:4},top2:{label:'ضمن أول اثنين',mult:2},top3:{label:'ضمن أول ثلاثة',mult:1.5},exact:{label:'الترتيب الدقيق',mult:10}};
+      let pick=0,betType='winner',second=1;
+      try{const c=JSON.parse(choice);pick=Number(c.pick);betType=String(c.type||'winner');second=Number(c.second);}catch(e){pick=Number(choice);}
+      if(!Number.isInteger(pick)||pick<0||pick>4)pick=0;
+      if(!TYPES[betType])betType='winner';
+      if(!Number.isInteger(second)||second<0||second>4||second===pick)second=(pick+1)%5;
+      const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+      const others=shuffle([0,1,2,3,4].filter(i=>i!==pick));
+      let order;
+      if(forceWin){
+        if(betType==='winner')order=[pick,...others];
+        else if(betType==='exact')order=[pick,second,...shuffle([0,1,2,3,4].filter(i=>i!==pick&&i!==second))];
+        else if(betType==='top2'){const pos=rnd(100)<45?0:1;order=others.slice();order.splice(pos,0,pick);}
+        else{const r=rnd(100),pos=r<25?0:r<60?1:2;order=others.slice();order.splice(pos,0,pick);}
+      }else{
+        if(betType==='winner')order=[others[0],pick,...others.slice(1)];
+        else if(betType==='exact'){order=shuffle([0,1,2,3,4]);if(order[0]===pick&&order[1]===second)[order[1],order[2]]=[order[2],order[1]];}
+        else if(betType==='top2')order=[...others.slice(0,2),pick,...others.slice(2)];
+        else order=[...others.slice(0,3),pick,others[3]];
+      }
+      const winner=order[0],pickPosition=order.indexOf(pick)+1;
+      const won=betType==='winner'?pickPosition===1:betType==='top2'?pickPosition<=2:betType==='top3'?pickPosition<=3:(order[0]===pick&&order[1]===second);
+      const mult=TYPES[betType].mult;
+      if(won)payout=Math.min(capPay,Math.floor(bet*mult));
+      detail={pick,second,betType,betTypeLabel:TYPES[betType].label,multiplier:mult,winner,order,pickPosition,eagles:EAGLES,winRate:drawn.rate,visual:'🦅 فاز '+EAGLES[winner].name};
+      result=won?('تحقق «'+TYPES[betType].label+'» ×'+mult+' 🏆'):('فاز '+EAGLES[winner].name+'، و'+EAGLES[pick].name+' بالمركز '+pickPosition);
     }
   }else if(game==='blackjack'){
     const existing=casinoSessions[auth.id];
@@ -579,6 +636,110 @@ app.post('/casino/blackjack/action',(req,res)=>{
   accounts[auth.id].coins+=sess.bet;
   return res.json(casinoSettle(auth,'blackjack',sess.bet,pay,res2,{hand:bjPublic(sess)},sess.reqId));
 });
+
+/* ===== Four games sessions: gift rain + royal tower ===== */
+function rainCap(sess){return Math.floor(sess.bet*(Number(sess.maxWin)||((Number(sess.maxRecovery)||65)/100)));}
+function rainPublic(sess){if(!sess)return null;const cap=rainCap(sess);
+ return{status:sess.status,bet:sess.bet,duration:sess.duration,maxWin:Number(sess.maxWin)||null,cap,
+ collected:Math.min(cap,sess.collected),count:sess.tapped.filter(id=>{const pc=sess.pieces.find(x=>x.id===id);return pc&&pc.type!=='bomb';}).length,
+ bombs:sess.bombs||0,startedAt:sess.startedAt,endsAt:sess.startedAt+sess.duration*1000,
+ pieces:sess.pieces.map(x=>({id:x.id,type:x.type,name:x.name||null,emoji:x.emoji,value:x.value,pct:x.pct||null,delay:x.delay,x:x.x,fall:x.fall,tapped:sess.tapped.includes(x.id)})),
+ tapped:sess.tapped.slice(),payout:sess.payout==null?null:sess.payout};}
+function rainSettle(auth,sess){if(sess.status==='done')return{ok:true,balance:(accounts[auth.id]||{}).coins||0,session:rainPublic(sess)};
+ sess.status='done';const cap=rainCap(sess);const pay=Math.min(cap,sess.collected);sess.payout=pay;
+ accounts[auth.id].coins+=sess.bet;
+ const out=casinoSettle(auth,'gift-rain',sess.bet,pay,'جمعت '+pay+' من مطر الهدايا 🎁',{collected:pay,pieces:rainPublic(sess).count,visual:'🎁 '+pay},sess.reqId);
+ out.session=rainPublic(sess);return out;}
+app.get('/casino/gift-rain/state',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;let sess=giftRainSessions[auth.id];
+ if(sess&&sess.status==='playing'&&Date.now()>sess.startedAt+sess.duration*1000+2000)return res.json(rainSettle(auth,sess));
+ res.json({ok:true,session:rainPublic(sess),balance:(accounts[auth.id]||{}).coins||0});});
+app.post('/casino/gift-rain/start',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;let ex=giftRainSessions[auth.id];
+ if(ex&&ex.status==='playing'&&Date.now()>ex.startedAt+ex.duration*1000+2000){rainSettle(auth,ex);ex=giftRainSessions[auth.id];}
+ if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:rainPublic(ex)});
+  return res.status(409).json({ok:false,error:'عندك جولة مطر هدايا شغالة، كمّلها أول',session:rainPublic(ex)});}
+ const v=casinoValidateBet(auth,'gift-rain',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const cfg=v.cfg,duration=20,drawn=drawWin(cfg),scale=drawn.win?1.5:0.5;
+ const TYPES=[['small-coin','عملة ذهبية صغيرة','✦',14,3],['big-coin','عملة ذهبية كبيرة','★',9,6],['gift','هدية','🎁',5,10],['diamond','ماسة','◆',1,20],['crown','تاج','♛',1,35]];
+ const bag=[];for(const t of TYPES)for(let i=0;i<t[3];i++)bag.push(t);
+ for(let i=bag.length-1;i>0;i--){const j=rnd(i+1);[bag[i],bag[j]]=[bag[j],bag[i]];}
+ const pieces=bag.map((t,i)=>{const pct=Math.round(t[4]*scale*10)/10;
+  return{id:i,type:t[0],name:t[1],emoji:t[2],pct,value:Math.max(1,Math.floor(v.bet*pct/100)),
+   delay:Math.floor(i*(duration*1000/30)+rnd(350)),x:4+rnd(88),
+   fall:drawn.win?3600+rnd(1600):2200+rnd(1000)};});
+ const sess={version:2,bet:v.bet,pieces,tapped:[],collected:0,bombs:0,status:'playing',duration,maxWin:Number(cfg.maxWin)||3,winRate:drawn.rate,lucky:drawn.win,reqId,startedAt:Date.now(),payout:null};
+ giftRainSessions[auth.id]=sess;accounts[auth.id].coins-=v.bet;notifyBalance(auth.id,-v.bet,'casino-gift-rain-bet');scheduleSave();
+ res.json({ok:true,balance:accounts[auth.id].coins,session:rainPublic(sess)});});
+app.post('/casino/gift-rain/tap',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const sess=giftRainSessions[auth.id];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في جولة مطر هدايا شغالة',session:rainPublic(sess)});
+ const now=Date.now();if(now>sess.startedAt+sess.duration*1000+500)return res.json(rainSettle(auth,sess));
+ const piece=sess.pieces.find(x=>x.id===Number(req.body.pieceId));
+ if(!piece)return res.status(400).json({ok:false,error:'قطعة غير صحيحة'});
+ if(sess.tapped.includes(piece.id))return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:rainPublic(sess)});
+ const spawn=sess.startedAt+piece.delay;
+ if(now<spawn-400||now>spawn+piece.fall+700)return res.status(400).json({ok:false,error:'القطعة مو بمتناول الضغط هلأ',session:rainPublic(sess)});
+ sess.tapped.push(piece.id);let gained=0;
+ if(piece.type==='bomb'){sess.bombs=(sess.bombs||0)+1;const cut=Math.floor(sess.collected*20/100);sess.collected=Math.max(0,sess.collected-cut);gained=-cut;}
+ else{const cap=rainCap(sess);gained=Math.min(piece.value,Math.max(0,cap-sess.collected));sess.collected+=gained;}
+ scheduleSave();res.json({ok:true,gained,bomb:piece.type==='bomb',balance:accounts[auth.id].coins,session:rainPublic(sess)});});
+app.post('/casino/gift-rain/finish',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const sess=giftRainSessions[auth.id];
+ if(!sess)return res.status(400).json({ok:false,error:'ما في جولة مطر هدايا'});
+ if(sess.status==='playing'&&Date.now()<sess.startedAt+sess.duration*1000-500)return res.status(400).json({ok:false,error:'الجولة لسا ما خلصت',session:rainPublic(sess)});
+ res.json(rainSettle(auth,sess));});
+
+const TOWER_FLOORS=[{name:'مدخل القصر',emoji:'🚪',mult:1.2},{name:'بهو الورد',emoji:'🌹',mult:1.5},{name:'درج المرايا',emoji:'🪞',mult:1.9},{name:'شرفة الياسمين',emoji:'🌼',mult:2.4},{name:'قاعة الشموع',emoji:'🕯️',mult:3},{name:'ممر النجوم',emoji:'⭐',mult:3.8},{name:'حديقة معلقة',emoji:'🌿',mult:4.8},{name:'برج الحمام',emoji:'🕊️',mult:6},{name:'قاعة العرش',emoji:'👑',mult:7.5},{name:'شرفة القمر',emoji:'🌙',mult:9.5},{name:'خزنة الجواهر',emoji:'💎',mult:12},{name:'مرصد السماء',emoji:'🔭',mult:15},{name:'جناح الملكة',emoji:'👸',mult:19},{name:'قاعة التيجان',emoji:'👑',mult:24},{name:'سلم الغيوم',emoji:'☁️',mult:30},{name:'برج الريح',emoji:'🌬️',mult:38},{name:'قبة النور',emoji:'✨',mult:48},{name:'عرش النجوم',emoji:'🌟',mult:60},{name:'تاج السماء',emoji:'👑',mult:75},{name:'قمة حلا',emoji:'🏆',mult:95}];
+const TOWER_DOORS=[{name:'باب الورد',emoji:'🌹'},{name:'باب البنفسج',emoji:'🪻'},{name:'باب الذهب',emoji:'⭐'}];
+function towerMult(floor,cap){if(floor<=0)return 1;return Math.min(Number(cap)||50,TOWER_FLOORS[Math.min(20,floor)-1].mult);}
+function towerPublic(sess){if(!sess)return null;const done=sess.status==='done';
+ return{status:sess.status,bet:sess.bet,floor:sess.floor,floors:20,doors:TOWER_DOORS,floorList:TOWER_FLOORS,
+ floorName:sess.floor>0?TOWER_FLOORS[sess.floor-1].name:'المدخل',
+ nextFloorName:sess.floor<20?TOWER_FLOORS[sess.floor].name:null,
+ multiplier:towerMult(sess.floor,sess.maxWin),
+ nextMultiplier:sess.floor<20?towerMult(sess.floor+1,sess.maxWin):null,
+ cashout:Math.floor(sess.bet*towerMult(sess.floor,sess.maxWin)),
+ picks:sess.picks.slice(),traps:done?sess.traps.slice():null,hitDoor:sess.hitDoor==null?null:sess.hitDoor,
+ payout:sess.payout==null?null:sess.payout};}
+function towerSettle(auth,sess,pay,result){sess.status='done';sess.payout=pay;accounts[auth.id].coins+=sess.bet;
+ const out=casinoSettle(auth,'royal-tower',sess.bet,pay,result,{floor:sess.floor,floorName:sess.floor>0?TOWER_FLOORS[sess.floor-1].name:'المدخل',multiplier:towerMult(sess.floor,sess.maxWin),visual:'🏰 '+(sess.floor>0?TOWER_FLOORS[sess.floor-1].name:'المدخل')},sess.reqId);
+ out.session=towerPublic(sess);return out;}
+function towerOldRefund(auth){const sess=towerSessions[auth.id];
+ if(sess&&sess.status==='playing'&&sess.version!==3)return towerSettle(auth,sess,sess.bet,'رجع رهانك كاملاً بعد تحديث برج حلا الملكي');return null;}
+app.get('/casino/royal-tower/state',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const old=towerOldRefund(auth);if(old)return res.json(old);
+ res.json({ok:true,session:towerPublic(towerSessions[auth.id]),balance:(accounts[auth.id]||{}).coins||0});});
+app.post('/casino/royal-tower/start',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;towerOldRefund(auth);
+ const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;const ex=towerSessions[auth.id];
+ if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:towerPublic(ex)});
+  return res.status(409).json({ok:false,error:'عندك صعود برج شغال، كمّله أول',session:towerPublic(ex)});}
+ const v=casinoValidateBet(auth,'royal-tower',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const drawn=drawWin(v.cfg);
+ const sess={version:3,bet:v.bet,floor:0,picks:[],traps:Array.from({length:20},()=>rnd(3)),status:'playing',maxWin:Number(v.cfg.maxWin)||50,winRate:drawn.rate,lucky:drawn.win,reqId,hitDoor:null,payout:null,at:Date.now()};
+ towerSessions[auth.id]=sess;accounts[auth.id].coins-=v.bet;notifyBalance(auth.id,-v.bet,'casino-royal-tower-bet');scheduleSave();
+ res.json({ok:true,balance:accounts[auth.id].coins,session:towerPublic(sess)});});
+app.post('/casino/royal-tower/pick',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const old=towerOldRefund(auth);if(old)return res.json(old);
+ const sess=towerSessions[auth.id];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في صعود برج شغال',session:towerPublic(sess)});
+ const door=Number(req.body.door);if(!Number.isInteger(door)||door<0||door>2)return res.status(400).json({ok:false,error:'باب غير صحيح'});
+ if(sess.lucky&&sess.floor<2&&sess.traps[sess.floor]===door)sess.traps[sess.floor]=(door+1+rnd(2))%3;
+ sess.picks.push(door);
+ if(sess.traps[sess.floor]===door){sess.hitDoor=door;return res.json(towerSettle(auth,sess,0,'فتحت باب الصمت 🔇 بالطابق '+(sess.floor+1)+' «'+TOWER_FLOORS[sess.floor].name+'»'));}
+ sess.floor++;scheduleSave();
+ if(sess.floor>=20){const pay=Math.floor(sess.bet*towerMult(20,sess.maxWin));return res.json(towerSettle(auth,sess,pay,'وصلت لقمة حلا 🏆 ×'+towerMult(20,sess.maxWin)));}
+ res.json({ok:true,balance:accounts[auth.id].coins,session:towerPublic(sess)});});
+app.post('/casino/royal-tower/cashout',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const old=towerOldRefund(auth);if(old)return res.json(old);
+ const sess=towerSessions[auth.id];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في صعود برج شغال',session:towerPublic(sess)});
+ const pay=Math.floor(sess.bet*towerMult(sess.floor,sess.maxWin));
+ const where=sess.floor>0?('الطابق '+sess.floor+' «'+TOWER_FLOORS[sess.floor-1].name+'»'):'المدخل';
+ res.json(towerSettle(auth,sess,pay,'خرجت بالكنز من '+where+' 🏰 ×'+towerMult(sess.floor,sess.maxWin)));});
+app.get('/casino/:game/leaderboard',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ if(!FOUR_GAMES.includes(req.params.game))return res.status(404).json({ok:false,error:'unknown game'});
+ const agg=since=>{const m={};for(const e of casinoLog){if(e.game!==req.params.game||e.at<since)continue;
+  const x=m[e.userId]=m[e.userId]||{userId:e.userId,name:(authAccounts[e.userId]&&authAccounts[e.userId].name)||(accounts[e.userId]&&accounts[e.userId].name)||('آيدي '+e.userId),totalWin:0,plays:0,biggest:0};
+  x.plays++;x.totalWin+=e.payout;x.biggest=Math.max(x.biggest,e.payout);}
+  return Object.values(m).sort((a,b)=>b.totalWin-a.totalWin).slice(0,20);};
+ const day=new Date();day.setHours(0,0,0,0);
+ res.json({ok:true,daily:agg(day.getTime()),weekly:agg(Date.now()-7*864e5)});});
+
 /* admin: limits / edge / enable / log / stats (owner only) */
 app.get('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,games:casinoPublicCfg(),stats:casinoStats(),log:casinoLog.slice(-200).reverse()});});
 app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
@@ -588,6 +749,9 @@ app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)re
     if(!Number.isFinite(minBet)||minBet<1||!Number.isFinite(maxBet)||maxBet<minBet||maxBet>1e9)return res.status(400).json({ok:false,error:'invalid limits for '+g});
     if(!Number.isFinite(edge)||edge<0||edge>50)return res.status(400).json({ok:false,error:'invalid edge for '+g});
     const extra={};const num=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number(v??d)||d));
+    if(FOUR_GAMES.includes(g)){const cur=c.games[g]||{};extra.winRateMin=num(x.winRateMin,cur.winRateMin??10,0,100);extra.winRateMax=Math.max(extra.winRateMin,num(x.winRateMax,cur.winRateMax??25,0,100));extra.maxWin=num(x.maxWin,cur.maxWin??100,1,10000);
+      if(g==='gift-rain'){extra.duration=20;extra.pieces=30;}
+      if(g==='royal-tower'){extra.floors=20;extra.doors=3;}}
     c.games[g]={enabled:x.enabled!==false,minBet,maxBet,edge,...extra};}
   audit('casino-config',JSON.stringify(c.games));res.json({ok:true,games:casinoPublicCfg()});});
 app.get('/admin/casino/log',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const limit=Math.min(1000,Math.max(1,Number(req.query.limit)||200));res.json({ok:true,stats:casinoStats(),log:casinoLog.slice(-limit).reverse()});});

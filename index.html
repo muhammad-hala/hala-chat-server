@@ -31162,5 +31162,376 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
 #statCoins,#sheetCoins,#shopCoins{white-space:normal;overflow-wrap:anywhere}
 </style>
 
+<!-- ===== Four games 2026-12-20: rain / jewels / royal tower / eagle race. Separate cards+pages, no tabs. ===== -->
+<style>
+#halaFour{position:fixed;inset:0;z-index:140;display:none;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0,#241056,#0c0722 55%,#07031a);color:#fff;font-family:inherit}
+#halaFour.open{display:block}
+#halaFour .hf-wrap{max-width:880px;margin:0 auto;padding:14px 14px 40px}
+#halaFour .hf-card{background:linear-gradient(180deg,#1b123d,#160e2f);border:1px solid #3b2a72;border-radius:20px;box-shadow:0 14px 38px #000a;padding:18px;margin-bottom:14px}
+#halaFour .hf-top{display:flex;align-items:center;gap:10px}
+#halaFour .hf-back{background:#24105e;border:1.5px solid #d4a017;color:#ffe9a8;border-radius:999px;padding:9px 18px;font-weight:900;cursor:pointer}
+#halaFour .hf-title{flex:1;text-align:center;font-size:clamp(24px,6vw,36px);font-weight:900;color:#f6c453;text-shadow:0 2px 0 #7c5a00,0 5px 14px #000}
+#halaFour .hf-icon{width:44px;height:44px;border-radius:50%;border:2px solid #f6c453;background:radial-gradient(circle at 35% 30%,#3b2a72,#160e2f);color:#ffe9a8;font-size:20px;font-weight:900;cursor:pointer;flex:none}
+#halaFour .hf-desc{text-align:center;color:#d8ccff;font-weight:700;line-height:1.8;margin:10px 0 0}
+#halaFour .hf-bal{display:flex;justify-content:space-between;align-items:center;background:#150338;border:1.5px solid #4c2a96;border-radius:14px;padding:11px 16px;font-weight:900;margin-bottom:14px}
+#halaFour .hf-bal b{color:#ffe9a8;font-size:20px}
+#halaFour .hf-stage{position:relative;border:2px solid #d4a017;border-radius:18px;background:linear-gradient(180deg,#1d0750,#120338);box-shadow:0 0 0 1px #7c5a00,0 10px 30px #0009;overflow:hidden;min-height:300px}
+#halaFour .hf-ind{display:flex;gap:9px;margin-top:12px}
+#halaFour .hf-ind>div{flex:1;background:#1a0648;border:1.5px solid #4c2a96;border-radius:14px;padding:9px 4px;text-align:center}
+#halaFour .hf-ind .k{color:#d8ccff;font-size:12.5px;font-weight:800}
+#halaFour .hf-ind .v{color:#ffe9a8;font-size:clamp(16px,5vw,22px);font-weight:900}
+#halaFour .hf-betlbl{font-size:15px;color:#e9e2ff;font-weight:900;margin:14px 2px 8px}
+#halaFour .hf-stepper{display:flex;gap:10px;align-items:stretch}
+#halaFour .hf-stepper button{width:64px;border-radius:14px;background:#24105e;border:1.5px solid #d4a017;color:#ffe9a8;font-size:26px;font-weight:900;cursor:pointer}
+#halaFour .hf-stepper .bv{flex:1;background:#150338;border:1.5px solid #4c2a96;border-radius:14px;padding:7px;font-size:25px;font-weight:900;color:#fff;text-align:center}
+#halaFour .hf-stepper .bv small{display:block;font-size:11.5px;color:#c4b5fd;font-weight:800}
+#halaFour .hf-bets{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#halaFour .hf-bets button{background:#150338;border:1.5px solid #4c2a96;color:#e9e2ff;border-radius:999px;padding:7px 11px;font-size:13px;font-weight:900;cursor:pointer}
+#halaFour .hf-bets button.sel{background:linear-gradient(180deg,#ffe08a,#f2b544);color:#451a03;border-color:#ffe08a}
+#halaFour .hf-actions{display:flex;gap:10px;margin-top:14px}
+#halaFour .hf-play{flex:1;border:0;border-radius:16px;padding:17px;font-size:21px;font-weight:900;color:#451a03;background:linear-gradient(180deg,#ffe9a8,#f6c453 55%,#e89b2e);cursor:pointer;box-shadow:0 10px 24px #e89b2e55}
+#halaFour .hf-play:disabled{opacity:.55}
+#halaFour .hf-fast{background:#1a0648;border:1.5px solid #4c2a96;border-radius:16px;padding:8px 14px;color:#e9e2ff;font-weight:900;cursor:pointer}
+#halaFour .hf-fast.on{border-color:#f6c453;color:#ffe9a8;box-shadow:0 0 14px #f6c45366}
+#halaFour .hf-cash{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:2px solid #bbf7d0;border-radius:16px;padding:14px 20px;font-size:18px;font-weight:900;cursor:pointer}
+#halaFour .hf-cash:disabled{opacity:.45}
+#halaFour .hf-msg{text-align:center;font-weight:900;min-height:28px;margin-top:12px;color:#ffe9a8;line-height:1.7}
+#halaFour .hf-hist h3{margin:0 0 8px;color:#f6c453}
+#halaFour .hf-hist .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #4c2a96;font-weight:800;font-size:13.5px}
+#halaFour .pos{color:#4ade80}#halaFour .neg{color:#f87171}
+#halaFour .hf-modal{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;background:#000a;padding:16px}
+#halaFour .hf-modal.open{display:flex}
+#halaFour .hf-modal-box{background:#1b123d;border:2px solid #d4a017;border-radius:20px;max-width:560px;width:100%;max-height:85dvh;overflow:auto;padding:20px;line-height:1.9;font-weight:700}
+#halaFour .hf-modal-box h3{color:#f6c453;margin-top:0}
+#halaFour .hf-modal-box button{width:100%;margin-top:14px;border:0;border-radius:14px;padding:13px;font-weight:900;background:linear-gradient(180deg,#ffe9a8,#f2b544);color:#451a03;cursor:pointer}
+/* rain */
+#halaFour .rain-arena{height:min(52dvh,430px);background:radial-gradient(2px 2px at 15% 18%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 80% 12%,#fde68a 50%,transparent 51%),linear-gradient(180deg,#1e1b4b,#312e81 60%,#4c1d95)}
+#halaFour .rain-progress{position:absolute;top:0;left:0;right:0;height:9px;background:#0006;z-index:5}
+#halaFour .rain-progress i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ec4899,#f59e0b);transition:width .2s linear}
+#halaFour .rain-ground{position:absolute;left:0;right:0;bottom:0;height:44px;background:linear-gradient(180deg,#78350f,#451a03);border-top:3px dashed #f6c453;display:flex;align-items:center;justify-content:space-around;font-size:22px;z-index:2}
+#halaFour .rain-piece{position:absolute;top:-56px;z-index:4;background:none;border:0;font-size:42px;line-height:1;cursor:pointer;filter:drop-shadow(0 6px 8px #000a);padding:4px;will-change:transform}
+#halaFour .rain-piece.hit{opacity:0;transform:scale(1.7)!important;transition:opacity .25s}
+#halaFour .rain-ready{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:20px;line-height:1.9;padding:20px;z-index:3}
+/* jewels */
+#halaFour .jwrap{display:flex;gap:12px;padding:14px;align-items:stretch}
+#halaFour .jballs{display:flex;flex-direction:column;gap:10px;justify-content:space-between;flex:none}
+#halaFour .jball{width:clamp(52px,15vw,76px);height:clamp(52px,15vw,76px);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:clamp(16px,5vw,22px);color:#fff;border:2px solid #ffffff55;position:relative;text-shadow:0 2px 4px #000}
+#halaFour .jball small{display:none;font-size:10px;background:#f6c453;color:#451a03;border-radius:999px;padding:1px 7px}
+#halaFour .jball.on{border:4px solid #f6c453;box-shadow:0 0 24px #f6c453}
+#halaFour .jball.on small{display:block}
+#halaFour .jgrid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#halaFour .jcell{background:radial-gradient(120% 120% at 50% 30%,#2a1470,#180845);border:1.5px solid #5b3ea8;border-radius:14px;display:flex;align-items:center;justify-content:center;aspect-ratio:1;overflow:hidden}
+#halaFour .jcell svg{width:74%;height:74%}
+#halaFour .jcell .ltr{font-family:Georgia,serif;font-size:clamp(34px,10vw,54px);font-weight:900;color:#f6c453;text-shadow:0 2px 0 #7c5a00,0 4px 10px #000}
+#halaFour .jcell .wild{font-size:clamp(30px,9vw,48px);filter:drop-shadow(0 0 12px #f6c453)}
+#halaFour .jcell.win{background:radial-gradient(120% 120% at 50% 30%,#6b4e00,#3a2a00);border:2.5px solid #f6c453;box-shadow:0 0 18px #f6c45388;animation:hfPop .45s ease}
+@keyframes hfPop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+/* tower */
+#halaFour .tower{padding:14px;display:flex;flex-direction:column-reverse;gap:5px;max-height:min(56dvh,520px);overflow-y:auto}
+#halaFour .floor{display:flex;align-items:center;gap:8px;background:#150338;border:1px solid #4c2a96;border-radius:12px;padding:6px 10px;opacity:.55}
+#halaFour .floor.done{opacity:1;border-color:#22c55e;background:#052e16}
+#halaFour .floor.cur{opacity:1;border:2px solid #f6c453;box-shadow:0 0 16px #f6c45366}
+#halaFour .floor .fl{font-weight:900;color:#ffe9a8;min-width:74px;font-size:13px}
+#halaFour .floor .fm{margin-inline-start:auto;font-weight:900;color:#f6c453;font-size:13px}
+#halaFour .door{flex:1;background:linear-gradient(180deg,#7c2d12,#451a03);border:2px solid #d4a017;border-radius:10px 10px 4px 4px;color:#ffe9a8;font-size:24px;padding:9px 0;cursor:pointer}
+#halaFour .door:disabled{cursor:default;opacity:.8}
+#halaFour .door.safe{background:linear-gradient(180deg,#22c55e,#14532d)}
+#halaFour .door.trap{background:linear-gradient(180deg,#dc2626,#450a0a);animation:hfShake .4s}
+@keyframes hfShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* eagles */
+#halaFour .race{padding:16px 12px;background:linear-gradient(180deg,#082f49,#0c4a6e 55%,#14532d)}
+#halaFour .lane{position:relative;height:58px;border-bottom:2px dashed #ffffff55;display:flex;align-items:center}
+#halaFour .lane .lname{position:absolute;inset-inline-start:4px;top:2px;font-size:11.5px;font-weight:900;color:#e0f2fe;text-shadow:0 1px 3px #000;z-index:2}
+#halaFour .lane .odds{position:absolute;inset-inline-end:4px;top:2px;font-size:11.5px;font-weight:900;color:#fde047;z-index:2}
+#halaFour .eagle{position:absolute;left:86%;font-size:38px;line-height:1;filter:drop-shadow(0 5px 7px #000a);transition:left 3.4s cubic-bezier(.25,.7,.3,1);z-index:3}
+#halaFour .finish{position:absolute;top:0;bottom:0;left:7%;width:12px;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/12px 12px;opacity:.85}
+#halaFour .pickrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#halaFour .pickrow button{flex:1;min-width:100px;background:#150338;border:1.5px solid #4c2a96;color:#e9e2ff;border-radius:14px;padding:10px 6px;font-weight:900;cursor:pointer}
+#halaFour .pickrow button.sel{background:linear-gradient(180deg,#ffe08a,#f2b544);color:#451a03;border-color:#ffe08a}
+#halaFour .pickrow button small{display:block;opacity:.8;margin-top:3px}
+#halaFour .tower-doors{display:flex;gap:10px;padding:14px}
+#halaFour .tower-doors .door{min-height:118px;border-radius:70px 70px 14px 14px;font-size:15px;line-height:1.7}
+#halaFour .tower-doors .door b{display:block;font-size:34px}
+#halaFour .floor .fname{flex:1;font-weight:900}
+</style>
+<div id="halaFour" dir="rtl" aria-hidden="true"><div class="hf-wrap">
+ <div class="hf-card">
+  <div class="hf-top"><button class="hf-back" id="hfBack" type="button">› رجوع</button><div class="hf-title" id="hfTitle"></div>
+  <button class="hf-icon" id="hfTrophy" type="button" aria-label="الكأس">🏆</button><button class="hf-icon" id="hfHelp" type="button" aria-label="الشرح">؟</button></div>
+  <p class="hf-desc" id="hfDesc"></p>
+ </div>
+ <div class="hf-bal"><span>🪙 رصيدك (كونزات)</span><b id="hfBal">—</b></div>
+ <div class="hf-card">
+  <div class="hf-stage" id="hfStage"></div>
+  <div class="hf-ind" id="hfInd"></div>
+  <div id="hfPick"></div>
+  <div class="hf-betlbl">قيمة الرهان (كونزات)</div>
+  <div class="hf-stepper"><button id="hfMinus" type="button">−</button><div class="bv"><span id="hfBetVal">1,000</span><small>كونز</small></div><button id="hfPlus" type="button">+</button></div>
+  <div class="hf-bets" id="hfBets"></div>
+  <div class="hf-actions"><button class="hf-play" id="hfPlay" type="button"></button><button class="hf-fast" id="hfFast" type="button">دوران سريع ⚡</button><button class="hf-cash" id="hfCash" type="button" style="display:none">اسحب 💰</button></div>
+  <div class="hf-msg" id="hfMsg"></div>
+ </div>
+ <div class="hf-card hf-hist"><h3>سجل آخر الجولات</h3><div id="hfHist">لسا ما لعبت ولا جولة. العب أول جولة وبيظهر سجلها هون.</div></div>
+</div>
+<div class="hf-modal" id="hfModal"><div class="hf-modal-box"><div id="hfModalBody"></div><button id="hfModalClose" type="button">تمام</button></div></div>
+</div>
+<script>
+(function(){
+ var SERVER="https://hala-chat-server-production.up.railway.app";
+ var BETS=[100,500,1000,2500,5000,10000,25000,50000,100000];
+ var INFO={
+  "gift-rain":{icon:"🌧️",name:"مطر الهدايا",desc:"ادفع رهان الدخول، و٣٠ قطعة بتنزل خلال ٢٠ ثانية — اضغط كل قطعة قبل ما توصل للأرض واجمع قيمتها.",play:"ابدأ المطر 🌧️",bet:5000,bets:[1000,5000,10000,25000,50000,100000],grad:"linear-gradient(160deg,#831843,#db2777 55%,#f59e0b)",
+   help:"<h3>🌧️ مطر الهدايا — الشرح</h3>رهان الدخول بينخصم فوراً. لمدة ٢٠ ثانية تسقط ٣٠ قطعة، اضغط القطعة لتجمعها وكل قطعة مرة وحدة، واللي يوصل للأرض يختفي.<br>✦ عملة ذهبية صغيرة ×١٤، قيمة كل وحدة ٣٪ من رهان الدخول<br>★ عملة ذهبية كبيرة ×٩، قيمة كل وحدة ٦٪<br>🎁 هدية ×٥، قيمة كل وحدة ١٠٪<br>◆ ماسة ×١، قيمتها ٢٠٪<br>♛ تاج ×١، قيمته ٣٥٪<br>النسب هي القيم الأساسية. بجولات الفوز ترتفع قيمة القطع وتبطأ، وبجولات الخسارة تنخفض وتسرع. أقصى ما يمكن جمعه = رهان الدخول × مضاعف الفوز الأقصى (افتراضياً ×3). القيمة الظاهرة على القطعة هي اللي تنضاف فعلياً ما لم توصل سقف الربح. النتيجة والرصيد بينحسما بالخادم."},
+  "jewels":{icon:"💎",name:"جواهر",desc:"دوّر بكرات الجواهر والحروف وطابِق ٣ رموز على خط من ٨ خطوط. النجمة ⭐ وايلد، والمضاعف الفعّال ×1 أو ×2 أو ×10 بيضرب مجموع ربح الخطوط.",play:"دوّر 💎",bet:1000,bets:[100,500,1000,2500,5000,10000,25000,50000,100000],grad:"linear-gradient(160deg,#082f49,#0369a1 55%,#7c3aed)",
+   help:"<h3>💎 جواهر — الشرح</h3>الرهان بينخصم فوراً عند «دوّر». الشبكة ٣×٣ وفيها ٨ خطوط فوز: الصفوف الثلاثة والأعمدة الثلاثة والقطرين. ثلاثة رموز متطابقة على خط تربح، ويمكن الربح من أكثر من خط وتتجمع الأرباح وخط الفوز يضاء. النجمة ⭐ وايلد تبدّل أي رمز.<br>جدول الربح لثلاثة رموز على خط: 💎 ماسة ×50 · ياقوت أحمر ×15 · زمرد أخضر ×10 · جمشت بنفسجي ×8 · ياقوت أزرق ×5 · A ×4 · K ×3 · Q ×2 · J ×1 من رهانك الكلي.<br>عمود المضاعفات على الطرف يدور مع البكرات، والمضاعف الأوسط الموسوم «الفعّال» يضرب مجموع ربح الخطوط: ×1 بنسبة ٧٥٪، ×2 بنسبة ٢٠٪، ×10 بنسبة ٥٪. سقف مضاعف الفوز افتراضياً ×100. بلا خط فوز تخسر الرهان. النتيجة والرصيد بينحسما بالخادم."},
+  "royal-tower":{icon:"🏰",name:"برج حلا الملكي",desc:"اصعد ٢٠ طابقاً: بكل طابق ٣ أبواب غرف ملكية، بابان آمنان وباب واحد هو «باب الصمت» 🔇. كل طابق آمن يكبّر مضاعفك، واخرج بالكنز إيمت ما بدك.",play:"ابدأ الصعود 🏰",bet:1000,bets:[100,500,1000,2500,5000,10000,25000,50000,100000],grad:"linear-gradient(160deg,#451a03,#b45309 55%,#7c2d12)",
+   help:"<h3>🏰 برج حلا الملكي — الشرح</h3>اختر رهانك واضغط «ابدأ الصعود»، بينخصم فوراً وبتصير عند مدخل البرج بمضاعف ×1. بكل طابق من الطوابق العشرين ٣ أبواب: باب الورد 🌹 وباب البنفسج 🪻 وباب الذهب ⭐؛ بابان آمنان يصعّدوك للطابق اللي بعده ويكبّروا مضاعفك، وباب واحد هو «باب الصمت» 🔇 يخسّرك رهانك وينهي الجولة وينكشف بعد اختيارك.<br>١ 🚪 مدخل القصر ×1.2<br>٢ 🌹 بهو الورد ×1.5<br>٣ 🪞 درج المرايا ×1.9<br>٤ 🌼 شرفة الياسمين ×2.4<br>٥ 🕯️ قاعة الشموع ×3<br>٦ ⭐ ممر النجوم ×3.8<br>٧ 🌿 حديقة معلقة ×4.8<br>٨ 🕊️ برج الحمام ×6<br>٩ 👑 قاعة العرش ×7.5<br>١٠ 🌙 شرفة القمر ×9.5<br>١١ 💎 خزنة الجواهر ×12<br>١٢ 🔭 مرصد السماء ×15<br>١٣ 👸 جناح الملكة ×19<br>١٤ 👑 قاعة التيجان ×24<br>١٥ ☁️ سلم الغيوم ×30<br>١٦ 🌬️ برج الريح ×38<br>١٧ ✨ قبة النور ×48<br>١٨ 🌟 عرش النجوم ×60<br>١٩ 👑 تاج السماء ×75<br>٢٠ 🏆 قمة حلا ×95<br>سقف مضاعف الفوز ×50، فالطوابق فوقه تنحسب بسقف ×50.<br>بأي وقت اضغط «اخرج بالكنز» وتأخذ رهانك مضروباً بمضاعف الطابق اللي وصلته؛ من المدخل قبل الصعود تسترجع رهانك كاملاً ×1. وإذا وصلت الطابق العشرين «قمة حلا» يطلع كنزك تلقائياً بسقف ×50. بالجولة المحظوظة أول طابقين آمنان حتماً مهما كان الباب اللي تختاره، وباب الصمت يكون بأحد البابين الآخرين؛ من الطابق الثالث يرجع باب الصمت عشوائياً بين الأبواب الثلاثة. النتيجة والرصيد بينحسما بالخادم."},
+  "eagle-race":{icon:"🦅",name:"سباق نسور حلا",desc:"خمسة نسور ملكية تتسابق فوق سماء الغرف الليلية: الذهبي والبنفسج والوردي والليل والفيروزي. اختر نسرك ونوع رهانك ومضاعفه.",play:"ابدأ السباق 🦅",bet:1000,bets:[100,500,1000,2500,5000,10000,25000,50000,100000],grad:"linear-gradient(160deg,#082f49,#0284c7 55%,#16a34a)",
+   help:"<h3>🦅 سباق نسور حلا — الشرح</h3>اختر نسرك: ١ النسر الذهبي ★ · ٢ نسر البنفسج، سيد الغيوم · ٣ النسر الوردي، رشيق الريح · ٤ نسر الليل، صامت وخاطف · ٥ النسر الفيروزي، نور السماء.<br>اختر نوعاً واحداً من الرهان: «الفائز» ×4 إذا نسرك ينهي أولاً؛ «ضمن أول اثنين» ×2 إذا ينهي أولاً أو ثانياً؛ «ضمن أول ثلاثة» ×1.5 إذا ينهي أولاً أو ثانياً أو ثالثاً؛ «الترتيب الدقيق» ×10 إذا نسرك أول والنسر اللي تختاره ثانياً بالترتيب.<br>الرهان ينخصم فور بدء السباق، والربح ينحسب حسب الخيار اللي اخترته فقط وينضاف عند خط النهاية، بسقف مضاعف فوز افتراضي ×10. النتيجة والرصيد بينحسما بالخادم."}
+ };
+ var EAGLES=[["النسر الذهبي","نسرك ★","#f6c453"],["نسر البنفسج","سيد الغيوم","#a855f7"],["النسر الوردي","رشيق الريح","#f43f5e"],["نسر الليل","صامت وخاطف","#818cf8"],["النسر الفيروزي","نور السماء","#2dd4bf"]];
+ var BET_TYPES=[["winner","الفائز",4,"نسرك ينهي السباق في المركز الأول"],["top2","ضمن أول اثنين",2,"نسرك ينهي أولاً أو ثانياً"],["top3","ضمن أول ثلاثة",1.5,"نسرك ينهي أولاً أو ثانياً أو ثالثاً"],["exact","الترتيب الدقيق",10,"نسرك أول ونسر تختاره ثانياً بالترتيب"]];
+ var FLOORS=[["مدخل القصر","🚪",1.2],["بهو الورد","🌹",1.5],["درج المرايا","🪞",1.9],["شرفة الياسمين","🌼",2.4],["قاعة الشموع","🕯️",3],["ممر النجوم","⭐",3.8],["حديقة معلقة","🌿",4.8],["برج الحمام","🕊️",6],["قاعة العرش","👑",7.5],["شرفة القمر","🌙",9.5],["خزنة الجواهر","💎",12],["مرصد السماء","🔭",15],["جناح الملكة","👸",19],["قاعة التيجان","👑",24],["سلم الغيوم","☁️",30],["برج الريح","🌬️",38],["قبة النور","✨",48],["عرش النجوم","🌟",60],["تاج السماء","👑",75],["قمة حلا","🏆",95]];
+ var DOORS=[["باب الورد","🌹"],["باب البنفسج","🪻"],["باب الذهب","⭐"]];
+ var cur=null,bet=1000,busy=false,fast=false,pick=0,secondPick=1,betType="winner",lastWin=0,timers=[],rainSess=null,towerSess=null;
+ function $(id){return document.getElementById(id);}
+ function fmt(n){return Number(n||0).toLocaleString("en-US");}
+ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+ function token(){try{return (JSON.parse(localStorage.getItem("hala-chat-identity-v2")||"{}")).token||null;}catch(e){return null;}}
+ function api(path,body){var h={"Content-Type":"application/json"};var t=token();if(t)h.Authorization="Bearer "+t;
+  return fetch(SERVER+path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined})
+   .then(function(r){return r.json().catch(function(){return{ok:false,error:"الخادم مو متاح"};});});}
+ function adopt(b){if(typeof b==="number"&&isFinite(b)){$("hfBal").textContent=fmt(b);
+  if(window.HALA_BALANCE&&window.HALA_BALANCE.adopt)window.HALA_BALANCE.adopt(b);}}
+ function msg(t){$("hfMsg").textContent=t||"";}
+ function later(fn,ms){timers.push(setTimeout(fn,ms));}
+ function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+ function reqId(p){return p+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
+ function ind(items){$("hfInd").innerHTML=items.map(function(x){return '<div><div class="k">'+x[0]+'</div><div class="v" id="'+(x[2]||"")+'">'+x[1]+'</div></div>';}).join("");}
+ function curBets(){return (INFO[cur]&&INFO[cur].bets)||BETS;}
+ function renderBets(){$("hfBetVal").textContent=fmt(bet);
+  $("hfBets").innerHTML=curBets().map(function(b){return '<button type="button" data-hf-bet="'+b+'" class="'+(b===bet?"sel":"")+'">'+fmt(b)+'</button>';}).join("");
+  document.querySelectorAll("[data-hf-bet]").forEach(function(el){el.onclick=function(){if(!busy){bet=Number(el.getAttribute("data-hf-bet"));renderBets();syncInd();if(cur==="eagle-race")stage();}};});}
+ function syncInd(){var e=$("hfIndBet");if(e)e.textContent=fmt(bet);}
+ function loadHist(){api("/casino/history").then(function(d){if(!d.ok)return;adopt(d.balance);
+   var es=(d.entries||[]).filter(function(e){return e.game===cur;}).slice(0,8);
+   $("hfHist").innerHTML=es.length?es.map(function(e){
+     return '<div class="row"><span>'+esc(INFO[cur].name)+' — رهان '+fmt(e.bet)+' — '+esc(e.result||"")+'</span><span class="'+(e.net>=0?"pos":"neg")+'">'+(e.net>=0?"+":"")+fmt(e.net)+'</span></div>';}).join("")
+    :"لسا ما لعبت ولا جولة. العب أول جولة وبيظهر سجلها هون.";}).catch(function(){});}
+ function modal(html){$("hfModalBody").innerHTML=html;$("hfModal").classList.add("open");}
+ /* ---- jewels art ---- */
+ function gem(color){var c={diamond:["#ffffff","#67e8f9","#0369a1"],red:["#fca5a5","#dc2626","#7f1d1d"],purple:["#d8b4fe","#9333ea","#581c87"],green:["#86efac","#16a34a","#14532d"],blue:["#93c5fd","#2563eb","#1e3a8a"]}[color];
+  return '<svg viewBox="0 0 100 100"><defs><linearGradient id="g'+color+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset=".55" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient></defs>'
+  +'<polygon points="50,6 88,34 50,94 12,34" fill="url(#g'+color+')"/>'
+  +'<polygon points="50,6 88,34 12,34" fill="#ffffff" opacity=".28"/>'
+  +'<polygon points="50,94 88,34 62,34" fill="#000000" opacity=".18"/>'
+  +'<ellipse cx="36" cy="26" rx="11" ry="6" fill="#fff" opacity=".65" transform="rotate(-24 36 26)"/></svg>';}
+ function symHtml(s){if(s==="wild")return '<span class="wild">⭐</span>';
+  if(["diamond","red","purple","green","blue"].indexOf(s)>=0)return gem(s);
+  return '<span class="ltr">'+s+'</span>';}
+ function jewelsStage(grid,winCells,mult){
+  var balls=[1,2,10].map(function(m){var col=m===1?"radial-gradient(circle at 35% 30%,#93c5fd,#2563eb)":m===2?"radial-gradient(circle at 35% 30%,#86efac,#16a34a)":"radial-gradient(circle at 35% 30%,#d8b4fe,#9333ea)";
+   return '<div class="jball'+(m===mult?" on":"")+'" style="background:'+col+'">×'+m+'<small>الفعّال</small></div>';}).join("");
+  var cells=grid.map(function(s,i){return '<div class="jcell'+(winCells.indexOf(i)>=0?" win":"")+'">'+symHtml(s)+'</div>';}).join("");
+  $("hfStage").innerHTML='<div class="jwrap"><div class="jballs">'+balls+'</div><div class="jgrid">'+cells+'</div></div>';}
+ /* ---- stages ---- */
+ function stage(){
+  $("hfPick").innerHTML="";$("hfCash").style.display="none";$("hfFast").style.display=cur==="jewels"?"":"none";
+  if(cur==="gift-rain"){
+   $("hfStage").innerHTML='<div class="rain-arena" style="position:relative;height:100%"><div class="rain-progress"><i id="rainBar"></i></div>'
+    +'<div class="rain-ready">🌧️ جاهز للمطر؟<br><small>٣٠ قطعة ستسقط خلال ٢٠ ثانية، اضغط عليها لجمعها قبل وصولها للأرض.</small></div>'
+    +'<div class="rain-ground"><span>✦</span><span>★</span><span>🎁</span><span>◆</span><span>♛</span></div></div>';
+   ind([["الوقت المتبقي","20.0","hfIndTime"],["جمعت حتى الآن","0","hfIndGot"],["قطع جمعتها","0","hfIndCount"]]);
+  }else if(cur==="jewels"){
+   jewelsStage(["diamond","A","blue","K","wild","green","Q","purple","J"],[],1);
+   ind([["الرصيد","—","hfIndBal"],["الرهان الكلي",fmt(bet),"hfIndBet"],["آخر ربح",fmt(lastWin),"hfIndWin"]]);
+  }else if(cur==="royal-tower"){
+   towerStage(null);
+   ind([["الطابق الحالي","المدخل","hfIndFloor"],["المضاعف الحالي","×1","hfIndMult"],["المضاعف التالي","×1.2","hfIndNext"],["الخروج بالكنز الآن","—","hfIndCash"]]);
+  }else{
+   raceStage(null);
+   var type=BET_TYPES.filter(function(x){return x[0]===betType;})[0]||BET_TYPES[0];
+   $("hfPick").innerHTML='<div class="hf-betlbl">١ — اختر نسرك 🦅</div><div class="pickrow">'
+    +EAGLES.map(function(e,i){return '<button type="button" data-hf-pick="'+i+'" class="'+(i===pick?"sel":"")+'" style="border-color:'+e[2]+'">🦅 '+(i+1)+' '+e[0]+'<small>'+e[1]+'</small></button>';}).join("")+'</div>'
+    +'<div class="hf-betlbl">٢ — نوع الرهان والمضاعف</div><div class="pickrow">'
+    +BET_TYPES.map(function(t){return '<button type="button" data-hf-type="'+t[0]+'" class="'+(t[0]===betType?"sel":"")+'">'+t[1]+' ×'+t[2]+'<small>'+t[3]+'</small></button>';}).join("")+'</div>'
+    +(betType==="exact"?'<div class="hf-betlbl">ومن يأتي ثانياً خلف نسرك بالترتيب؟</div><div class="pickrow">'
+      +EAGLES.map(function(e,i){return i===pick?"":'<button type="button" data-hf-second="'+i+'" class="'+(i===secondPick?"sel":"")+'">'+e[0]+' — الثاني</button>';}).join("")+'</div>':"")
+    +'<div class="hf-msg">إذا تحقق «'+type[1]+'»'+(betType==="exact"?' لـ'+EAGLES[pick][0]+' أولاً و'+EAGLES[secondPick][0]+' ثانياً':' لـ'+EAGLES[pick][0])+': تربح '+fmt(Math.floor(bet*type[2]))+' كونز</div>';
+   document.querySelectorAll("[data-hf-pick]").forEach(function(el){el.onclick=function(){if(!busy){pick=Number(el.getAttribute("data-hf-pick"));if(secondPick===pick)secondPick=(pick+1)%5;stage();}};});
+   document.querySelectorAll("[data-hf-type]").forEach(function(el){el.onclick=function(){if(!busy){betType=el.getAttribute("data-hf-type");stage();}};});
+   document.querySelectorAll("[data-hf-second]").forEach(function(el){el.onclick=function(){if(!busy){secondPick=Number(el.getAttribute("data-hf-second"));stage();}};});
+   ind([["نسرك",EAGLES[pick][0],"hfIndPick"],["الرهان الكلي",fmt(bet),"hfIndBet"],["آخر ربح",fmt(lastWin),"hfIndWin"]]);
+  }
+ }
+ function towerStage(sess,hit){
+  var floor=sess?sess.floor:0;
+  var doors='<div class="tower-doors">'+DOORS.map(function(d,i){
+    var dc="",label=d[1];
+    if(hit&&sess&&sess.hitDoor===i){dc=" trap";label="🔇";}
+    else if(sess&&sess.status==="playing"&&sess.picks[floor-1]===i&&floor>0)dc="";
+    return '<button type="button" class="door'+dc+'" data-hf-door="'+i+'" '+((sess&&sess.status==="playing"&&!busy)?"":"disabled")+'><b>'+label+'</b>'+d[0]+'</button>';
+  }).join("")+'</div>';
+  var html=doors+'<div class="tower" id="towerBox">';
+  for(var f=1;f<=20;f++){
+   var cls=f<=floor?"done":(sess&&sess.status==="playing"&&f===floor+1?"cur":"");
+   html+='<div class="floor '+cls+'"><span class="fl">'+f+'</span><span class="fname">'+FLOORS[f-1][1]+' '+FLOORS[f-1][0]+'</span><span class="fm">×'+FLOORS[f-1][2]+'</span></div>';
+  }
+  $("hfStage").innerHTML=html+"</div>";
+  document.querySelectorAll("[data-hf-door]").forEach(function(el){el.onclick=function(){pickDoor(Number(el.getAttribute("data-hf-door")));};});
+ }
+ function raceStage(order){
+  var html='<div class="race"><div style="position:relative"><div class="finish"></div>';
+  EAGLES.forEach(function(e,i){
+   html+='<div class="lane"><span class="lname" style="color:'+e[2]+'">'+(i+1)+' 🦅 '+e[0]+'</span><span class="odds">'+e[1]+'</span>'
+    +'<span class="eagle" id="eagle'+i+'">🦅</span></div>';});
+  $("hfStage").innerHTML=html+"</div></div>";
+ }
+ /* ---- plays ---- */
+ function setBusy(b){busy=b;$("hfPlay").disabled=b;}
+ function playJewels(){setBusy(true);msg("💎 عم تدور البكرات…");
+  var syms=["diamond","red","purple","green","blue","A","K","Q","J","wild"];
+  var shuf=setInterval(function(){jewelsStage(Array.from({length:9},function(){return syms[Math.floor(Math.random()*syms.length)];}),[],[1,2,10][Math.floor(Math.random()*3)]);},110);
+  api("/casino/play",{game:"jewels",bet:bet,clientRequestId:reqId("jew")}).then(function(d){
+   later(function(){clearInterval(shuf);setBusy(false);
+    if(!d.ok){msg("❌ "+(d.error||"صار خطأ"));stage();return;}
+    var winCells=[];(d.detail.lines||[]).forEach(function(l){l.cells.forEach(function(c){if(winCells.indexOf(c)<0)winCells.push(c);});});
+    jewelsStage(d.detail.grid,winCells,d.detail.multiplier);
+    lastWin=d.payout;adopt(d.balance);
+    if($("hfIndBal"))$("hfIndBal").textContent=fmt(d.balance);
+    if($("hfIndWin"))$("hfIndWin").textContent=fmt(d.payout);
+    msg(d.payout>0?("🎉 "+d.result+" — ربحت "+fmt(d.payout)+" كونز"):"بلا خط فوز، جرّب مرة تانية 💎");
+    loadHist();
+   },fast?250:1100);
+  }).catch(function(){clearInterval(shuf);setBusy(false);msg("❌ الخادم مو متاح");});}
+ function playEagles(){setBusy(true);msg("🦅 انطلق السباق…");raceStage(null);
+  api("/casino/play",{game:"eagle-race",bet:bet,choice:JSON.stringify({pick:pick,type:betType,second:secondPick}),clientRequestId:reqId("eagle")}).then(function(d){
+   if(!d.ok){setBusy(false);msg("❌ "+(d.error||"صار خطأ"));return;}
+   var order=d.detail.order||[d.detail.winner];
+   requestAnimationFrame(function(){order.forEach(function(idx,pos){
+     var el=$("eagle"+idx);if(!el)return;
+     el.style.transitionDuration=(2.6+pos*0.45)+"s";
+     el.style.left=(4+pos*9)+"%";});});
+   later(function(){setBusy(false);lastWin=d.payout;adopt(d.balance);
+    if($("hfIndWin"))$("hfIndWin").textContent=fmt(d.payout);
+    msg(d.payout>0?("🏆 "+d.result+" — ربحت "+fmt(d.payout)+" كونز"):("🦅 "+d.result));
+    loadHist();},fast?900:4300);
+  }).catch(function(){setBusy(false);msg("❌ الخادم مو متاح");});}
+ function playRain(){setBusy(true);msg("🌧️ عم يبدأ المطر…");
+  api("/casino/gift-rain/start",{bet:bet,clientRequestId:reqId("rain")}).then(function(d){
+   if(!d.ok){setBusy(false);msg("❌ "+(d.error||"صار خطأ"));return;}
+   rainSess=d.session;adopt(d.balance);msg("🌧️ اضغط القطع النازلة!");
+   var arena=$("hfStage").querySelector(".rain-arena");
+   var ready=arena.querySelector(".rain-ready");if(ready)ready.remove();
+   var startAt=Date.now(),dur=rainSess.duration*1000;
+   rainSess.pieces.forEach(function(pc){
+    later(function(){
+     var b=document.createElement("button");b.type="button";b.className="rain-piece";b.textContent=pc.emoji;
+     b.style.left=pc.x+"%";arena.appendChild(b);
+     var h=arena.clientHeight-90;
+     b.animate([{transform:"translateY(0) rotate(-8deg)"},{transform:"translateY("+h+"px) rotate(10deg)"}],
+       {duration:pc.fall,easing:"linear",fill:"forwards"});
+     b.onclick=function(){if(b.classList.contains("hit"))return;b.classList.add("hit");
+      api("/casino/gift-rain/tap",{pieceId:pc.id}).then(function(t){
+       if(t.ok&&t.session){rainSess=t.session;
+        if($("hfIndGot"))$("hfIndGot").textContent=fmt(t.session.collected);
+        if($("hfIndCount"))$("hfIndCount").textContent=t.session.count;
+        msg("+"+fmt(t.gained)+" 🪙");}});};
+     later(function(){b.remove();},pc.fall+80);
+    },pc.delay);
+   });
+   var tick=setInterval(function(){var left=Math.max(0,dur-(Date.now()-startAt));
+    if($("hfIndTime"))$("hfIndTime").textContent=(left/1000).toFixed(1);
+    var bar=$("rainBar");if(bar)bar.style.width=(left/dur*100)+"%";
+    if(left<=0)clearInterval(tick);},100);
+   timers.push(tick);
+   later(function(){
+    api("/casino/gift-rain/finish",{}).then(function(f){setBusy(false);
+     if(f.ok){adopt(f.balance);lastWin=f.payout;
+      msg("🎁 خلص المطر — جمعت "+fmt(f.payout)+" كونز من "+((f.session&&f.session.count)||0)+" قطعة");}
+     else msg("❌ "+(f.error||"صار خطأ"));
+     loadHist();later(stage,600);});
+   },dur+400);
+  }).catch(function(){setBusy(false);msg("❌ الخادم مو متاح");});}
+ function towerInd(sess){
+  if($("hfIndFloor"))$("hfIndFloor").textContent=sess.floor>0?(sess.floor+" · "+sess.floorName):"المدخل";
+  if($("hfIndMult"))$("hfIndMult").textContent="×"+sess.multiplier;
+  if($("hfIndNext"))$("hfIndNext").textContent=sess.nextMultiplier?("×"+sess.nextMultiplier):"—";
+  if($("hfIndCash"))$("hfIndCash").textContent=fmt(sess.cashout);
+  var cash=$("hfCash");cash.style.display=sess.status==="playing"?"":"none";
+  cash.disabled=sess.status!=="playing";
+  cash.textContent="اخرج بالكنز "+fmt(sess.cashout)+" 💰";}
+ function playTower(){setBusy(true);msg("🏰 عم تبدأ الصعود…");
+  api("/casino/royal-tower/start",{bet:bet,clientRequestId:reqId("tower")}).then(function(d){
+   setBusy(false);
+   if(!d.ok){msg("❌ "+(d.error||"صار خطأ"));if(d.session){towerSess=d.session;towerStage(towerSess);towerInd(towerSess);}return;}
+   towerSess=d.session;adopt(d.balance);towerStage(towerSess);towerInd(towerSess);
+   msg("🏰 اختر باباً للصعود للطابق الأول «مدخل القصر» — باب واحد هو باب الصمت 🔇، أو اخرج بالكنز وسترجع رهانك كاملاً");loadHist();
+  }).catch(function(){setBusy(false);msg("❌ الخادم مو متاح");});}
+ function pickDoor(door){if(busy||!towerSess||towerSess.status!=="playing")return;setBusy(true);
+  api("/casino/royal-tower/pick",{door:door}).then(function(d){setBusy(false);
+   if(!d.ok){msg("❌ "+(d.error||"صار خطأ"));return;}
+   towerSess=d.session;
+   if(towerSess.status==="done"){towerStage(towerSess,d.payout===0);towerInd(towerSess);adopt(d.balance);lastWin=d.payout;
+    msg(d.payout>0?("👑 "+d.result+" — وصلك "+fmt(d.payout)+" كونز"):("🔇 "+d.result+" — خسرت الرهان"));loadHist();}
+   else{towerStage(towerSess);towerInd(towerSess);
+    msg("✅ باب آمن! وصلت للطابق "+towerSess.floor+" «"+towerSess.floorName+"» ×"+towerSess.multiplier+" — كمّل أو اخرج بالكنز "+fmt(towerSess.cashout));}
+  }).catch(function(){setBusy(false);msg("❌ الخادم مو متاح");});}
+ /* ---- open/close ---- */
+ function open(id){cur=id;bet=INFO[id].bet;lastWin=0;busy=false;clearTimers();
+  $("hfTitle").textContent=INFO[id].icon+" "+INFO[id].name;
+  $("hfDesc").textContent=INFO[id].desc;
+  $("hfPlay").textContent=INFO[id].play;
+  renderBets();stage();msg("");
+  $("halaFour").classList.add("open");$("halaFour").setAttribute("aria-hidden","false");
+  $("halaFour").scrollTop=0;loadHist();
+  if(id==="royal-tower")api("/casino/royal-tower/state").then(function(d){
+    if(d.ok&&d.session&&d.session.status==="playing"){towerSess=d.session;towerStage(towerSess);towerInd(towerSess);msg("🏰 عندك صعود شغال بالطابق "+towerSess.floor+"، كمّله أو اسحب");}});
+  if(id==="gift-rain")api("/casino/gift-rain/state").then(function(d){if(d.ok)adopt(d.balance);});
+ }
+ function close(){clearTimers();$("halaFour").classList.remove("open");$("halaFour").setAttribute("aria-hidden","true");}
+ $("hfBack").onclick=close;
+ $("hfHelp").onclick=function(){modal(INFO[cur].help);};
+ $("hfTrophy").onclick=function(){
+  api("/casino/"+cur+"/leaderboard").then(function(d){
+   if(!d.ok){modal("<h3>🏆 الكأس</h3>لسا ما في أرباح مسجلة — العب أول جولة!");return;}
+   var rows=function(list){return list.length?list.map(function(x,i){return (i+1)+". "+esc(x.name)+" — "+fmt(x.totalWin)+" كونز ("+x.plays+" جولة)";}).join("<br>"):"لسا ما في أرباح مسجلة";};
+   modal("<h3>🏆 كأس "+esc(INFO[cur].name)+"</h3><b>اليومي</b><br>"+rows(d.daily)+"<br><br><b>الأسبوعي</b><br>"+rows(d.weekly));
+  }).catch(function(){modal("<h3>🏆 الكأس</h3>الخادم مو متاح هلأ.");});};
+ $("hfModalClose").onclick=function(){$("hfModal").classList.remove("open");};
+ $("hfFast").onclick=function(){fast=!fast;$("hfFast").classList.toggle("on",fast);};
+ $("hfMinus").onclick=function(){if(busy)return;var bs=curBets(),i=bs.indexOf(bet);bet=bs[Math.max(0,(i<0?2:i)-1)];renderBets();syncInd();};
+ $("hfPlus").onclick=function(){if(busy)return;var bs=curBets(),i=bs.indexOf(bet);bet=bs[Math.min(bs.length-1,(i<0?2:i)+1)];renderBets();syncInd();};
+ $("hfPlay").onclick=function(){if(busy)return;
+  if(cur==="jewels")playJewels();else if(cur==="eagle-race")playEagles();
+  else if(cur==="gift-rain")playRain();else playTower();};
+ $("hfCash").onclick=function(){if(busy)return;setBusy(true);
+  api("/casino/royal-tower/cashout",{}).then(function(d){setBusy(false);
+   if(!d.ok){msg("❌ "+(d.error||"صار خطأ"));return;}
+   towerSess=d.session;towerStage(towerSess);towerInd(towerSess);adopt(d.balance);lastWin=d.payout;
+   msg("💰 "+d.result+" — وصلك "+fmt(d.payout)+" كونز");loadHist();});};
+ /* cards: separate, after the 13, no tabs */
+ function addCards(){
+  var grid=$("gamesGrid");if(!grid||grid.querySelector("[data-hf-game]"))return;
+  Object.keys(INFO).forEach(function(id){
+   var b=document.createElement("button");b.type="button";b.className="game-card";
+   b.setAttribute("data-hf-game",id);b.setAttribute("aria-label","العب "+INFO[id].name);
+   b.style.background=INFO[id].grad;
+   b.innerHTML='<span class="gc-art"><span class="gc-emoji">'+INFO[id].icon+'</span></span><span class="gc-name">'+INFO[id].name+'</span>';
+   b.onclick=function(){open(id);};grid.appendChild(b);});
+  var head=$("halaAllGamesHead");
+  if(head)head.innerHTML='🎮 كل ألعاب حلا شات (١٧ لعبة) <small style="font-size:11px;opacity:.75">· تحديث ٢٠-١٢</small>';
+  fetch(SERVER+"/games/config").then(function(r){return r.json();}).then(function(j){
+   Object.keys(INFO).forEach(function(id){
+    var b=grid.querySelector('[data-hf-game="'+id+'"]');
+    if(b&&j.games&&j.games["coin-"+id]===false)b.style.display="none";});}).catch(function(){});
+ }
+ addCards();setTimeout(addCards,1200);setInterval(addCards,4000);
+ var h=(location.hash||"").replace("#",""),q=new URLSearchParams(location.search).get("game");
+ if(INFO[h])open(h);else if(INFO[q])open(q);
+ window.halaOpenFourGame=open;
+})();
+</script>
+
 </body>
 </html>
