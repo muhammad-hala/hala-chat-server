@@ -556,7 +556,15 @@ app.post('/ledger', (req,res)=>{
   notifyBalance(targetId,amount,entry.type);
   const out={ok:true,entry,balance:acct.coins}; rememberProcessed('ledger',auth.id,opId,out); res.json(out);
 });
-app.get('/account/coin-log', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?ledger:ledger.filter(e=>String(e.userId)===String(auth.id)); res.json({ok:true,entries:list.slice(-200).reverse().map(e=>({...e,delta:e.amount,label:e.note||e.type,balance:null}))}); });
+app.get('/account/coin-log', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const uid=String(auth.id); const seen=new Set(); const mine=[];
+  for(const e of ledger){ if(String(e.userId)!==uid||e.clientLog) continue;
+    const k=e.id||(e.operationId?e.operationId+':'+e.type+':'+e.amount:e.at+':'+e.type+':'+e.amount);
+    if(seen.has(k)) continue; seen.add(k); mine.push(e); }
+  let bal=ensureAccount(uid).coins||0; const out=[];
+  for(let i=mine.length-1;i>=0&&out.length<200;i--){ const e=mine[i];
+    out.push({...e,delta:e.amount,label:e.note||e.type,balance:bal}); bal-=Number(e.amount)||0; }
+  res.json({ok:true,entries:out,balance:ensureAccount(uid).coins}); });
 /* Client coin-log posts are display history only ({delta,label,at}):
    they never move money. Deduped by operationId or delta+label+at. */
 app.post('/account/coin-log', (req,res)=>{
@@ -569,8 +577,7 @@ app.post('/account/coin-log', (req,res)=>{
   const entryId=opId?('coinlog:'+auth.id+':'+opId):('coinlog:'+auth.id+':'+at+':'+amount+':'+crypto.createHash('sha256').update(label).digest('hex').slice(0,12));
   const existing=ledger.find(e=>e.id===entryId);
   if(existing) return res.json({ok:true,duplicate:true,entry:existing});
-  const entry=pushLedger({id:entryId,userId:String(auth.id),amount,type:String(req.body.type||'client-log').slice(0,30),note:label,at,operationId:opId,clientLog:true});
-  res.json({ok:true,entry});
+  res.json({ok:true,displayOnly:true}); /* لا قيد دفتر: العملية الحقيقية مسجلة أصلاً */
 });
 app.get('/ledger', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?ledger:ledger.filter(e=>String(e.userId)===String(auth.id)); res.json({ok:true,entries:list.slice(-200).reverse()}); });
 
@@ -584,7 +591,10 @@ app.post('/gifts/send',(req,res)=>{
   const opId=opIdFromReq(req); const dup=processedResult('gift-send',auth.id,opId);
   if(dup) return res.json({...dup,duplicate:true});
   const amount=Math.floor(Number(req.body.amount));
-  const toId=resolveAccountId(String(req.body.toId||'').slice(0,30));
+  let toId=resolveAccountId(String(req.body.toId||'').slice(0,30));
+  if(!toId||(!authAccounts[toId]&&toId!=='1')){ const nm=String(req.body.toName||'').trim().slice(0,30);
+    const hits=Object.entries(authAccounts).filter(([id,a])=>a.name===nm);
+    if(hits.length===1) toId=hits[0][0]; else if(nm==='محمد') toId='1'; }
   if(!toId||!Number.isFinite(amount)||amount<=0||amount>1e9) return res.status(400).json({ok:false,error:'invalid gift'});
   if(toId===String(auth.id)) return res.status(400).json({ok:false,error:'ما فيك تهدي حالك'});
   if(toId!=='1'&&!authAccounts[toId]) return res.status(404).json({ok:false,error:'المستلم مو موجود'});
@@ -616,6 +626,35 @@ app.post('/gifts/send',(req,res)=>{
   notifyBalance(toId,host,'gift-host-60'); notifyBalance(auth.id,-amount,'gift-send');
   const out={ok:true,giftId,amount,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins};
   rememberProcessed('gift-send',auth.id,opId,out); scheduleSave(); res.json(out);
+});
+
+/* Mini room games (dice/lucky): server decides, one debit, payout, net. */
+app.post('/mini/play',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth) return;
+  const opId=opIdFromReq(req); const dup=processedResult('mini-play',auth.id,opId);
+  if(dup) return res.json({...dup,duplicate:true});
+  const game=String(req.body.game||'');
+  const conf={dice:{bet:500,name:'نرد الحظ'},lucky:{bet:400,name:'الرقم المحظوظ'}}[game];
+  if(!conf) return res.status(400).json({ok:false,error:'لعبة غير معروفة'});
+  const acct=ensureAccount(auth.id);
+  if((acct.coins||0)<conf.bet) return res.status(400).json({ok:false,error:'رصيدك ما بيكفي',balance:acct.coins});
+  let payout=0,result='',detail={};
+  if(game==='dice'){ const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b;
+    payout=sum>=9?1500:sum===7?1000:0; result='المجموع '+sum; detail={a,b,sum}; }
+  else { const pick=Math.min(6,Math.max(1,Math.floor(Number(req.body.pick)||1)));
+    const n=1+Math.floor(Math.random()*6);
+    payout=n===pick?2000:Math.abs(n-pick)===1?600:0; result='طلع '+n; detail={n,pick}; }
+  const at=Date.now(); const eid='mini:'+auth.id+':'+(opId||crypto.randomBytes(8).toString('hex'));
+  acct.coins-=conf.bet; pushLedger({id:eid+'-bet',userId:String(auth.id),amount:-conf.bet,type:'mini-'+game+'-bet',note:conf.name,at,operationId:opId});
+  if(payout>0){ acct.coins+=payout; pushLedger({id:eid+'-win',userId:String(auth.id),amount:payout,type:'mini-'+game+'-win',note:result,at,operationId:opId}); }
+  acct.updatedAt=at;
+  const entry={id:eid,userId:String(auth.id),game:'mini-'+game,bet:conf.bet,payout,net:payout-conf.bet,result,detail,clientRequestId:opId||null,at};
+  try{ gameStats(); }catch(e){} /* تهيئة backfill قبل التسجيل حتى ما تنحسب مرتين */
+  casinoLog.push(entry); if(casinoLog.length>2000)casinoLog=casinoLog.slice(-2000);
+  try{ recordGameStat(entry); }catch(e){}
+  notifyBalance(auth.id,payout-conf.bet,'mini-'+game);
+  const out={ok:true,game,bet:conf.bet,payout,net:payout-conf.bet,result,detail,balance:acct.coins};
+  rememberProcessed('mini-play',auth.id,opId,out); scheduleSave(); res.json(out);
 });
 
 /* ===== Store / VIP / frame ownership (server-checked) ===== */

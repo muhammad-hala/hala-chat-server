@@ -5417,7 +5417,18 @@
     #roomView #agencyBanner{ margin-inline:14px; width:calc(100% - 28px); }
   }
 </style>
-<meta property="og:title" content="حلا شات — غرف صوتية مباشرة"><meta property="og:description" content="ادخل أي غرفة، اطلع ع المايك واحكي مع الناس، وابعت هدايا."><meta property="og:image" content="https://muhammad-hala.github.io/hala-chat-live/og-image.jpg"><meta property="og:url" content="https://muhammad-hala.github.io/hala-chat-live/"><meta name="twitter:card" content="summary_large_image"></head>
+<meta property="og:title" content="حلا شات — غرف صوتية مباشرة"><meta property="og:description" content="ادخل أي غرفة، اطلع ع المايك واحكي مع الناس، وابعت هدايا."><meta property="og:image" content="https://muhammad-hala.github.io/hala-chat-live/og-image.jpg"><meta property="og:url" content="https://muhammad-hala.github.io/hala-chat-live/"><meta name="twitter:card" content="summary_large_image"><style id="final-audit-css">
+#viewProfile,#viewVip,#viewSettings,#viewEditProfile,#viewShop{background:linear-gradient(180deg,#12082e,#1b0f3d);color:#fff;min-height:100dvh;padding-bottom:90px}
+#viewProfile .auth-card,#viewSettings .auth-card,#viewVip .auth-card,#viewProfile .me-row,#viewSettings .me-row{background:rgba(255,255,255,.07)!important;color:#fff!important;border-color:rgba(255,255,255,.14)!important}
+#viewProfile input,#viewSettings input,#viewEditProfile input,#viewProfile select,#viewSettings select{background:rgba(255,255,255,.1)!important;color:#fff!important;border-color:rgba(255,255,255,.2)!important}
+#roomView #chat{min-height:150px!important;flex:1 1 auto!important}
+#giftOverlay .sheet{max-height:92dvh;overflow-y:auto;padding-bottom:84px}
+#giftOverlay .gift-grid{max-height:38dvh;overflow-y:auto;padding-bottom:8px}
+#giftOverlay .sheet-actions{position:sticky;bottom:0;z-index:5;background:rgba(24,10,54,.98);padding:10px 0}
+#giftOverlay .recip-row,#giftOverlay .qty-row{position:relative;z-index:2}
+#viewShop #framesGrid,#viewShop #entriesGrid,#viewShop #shopGrid{display:none!important}
+</style>
+</head>
 <body>
 
 <!-- ============ LOBBY ============ -->
@@ -6126,6 +6137,8 @@
     <div class="vx-tabs" role="tablist" aria-label="أقسام ترتيب الثروة">
       <button class="chip on" type="button" id="wealthTabUsers">👑 المستخدمين</button>
       <button class="chip" type="button" id="wealthTabAgencies">🏢 الوكالات</button>
+      <button class="chip" type="button" data-wealth-period="daily">📅 يومي</button>
+      <button class="chip on" type="button" data-wealth-period="monthly">🗓️ شهري</button>
     </div>
     <div id="wealthList"></div>
     <div id="wealthMyBar"></div>
@@ -7406,7 +7419,7 @@
       registerRoomOnServer(r);
     });
   }
-  function mergeRegistryRooms(list){
+  function mergeRegistryRooms(list){ for(var ti = rooms.length - 1; ti >= 0; ti--){ if(rooms[ti] && String(rooms[ti].name || "").trim() === "فحص مؤقت لا تدخل") rooms.splice(ti, 1); }
     if(!Array.isArray(list)) return;
     var seenRoomIds = {};
     list.forEach(function(rec){
@@ -7604,15 +7617,18 @@
   var $ = function(id){ return document.getElementById(id); };
   function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
   /* تأكيد قبل أي خصم عملات: الشراء/الإهداء ما بيتنفذ إلا بموافقة صريحة */
+  var confirmArm = { key:"", at:0 };
   function confirmPurchase(what, price, extra){
     price = Math.max(0, Math.floor(Number(price) || 0));
     if(!price) return true;
-    var msg = "تأكيد الشراء 🪙\n\n" + what + "\nالسعر: " + fmt(price) + " عملة" +
-      (extra ? "\n" + extra : "") +
-      "\nرصيدك الآن: " + fmt(coins) + " عملة" +
-      "\nرصيدك بعد الشراء: " + fmt(Math.max(0, coins - price)) + " عملة" +
-      "\n\nمتأكد بدك تكمل؟";
-    try{ return window.confirm(msg); }catch(e){ return false; }
+    var key = what + "|" + price;
+    if(confirmArm.key === key && Date.now() - confirmArm.at < 6000){
+      confirmArm = { key:"", at:0 }; return true;
+    }
+    confirmArm = { key:key, at:Date.now() };
+    toast("تأكيد: " + what + " بـ" + fmt(price) + " عملة — رصيدك " + fmt(coins) +
+      " وبعده " + fmt(Math.max(0, coins - price)) + ". اضغط نفس الزر مرة تانية للتأكيد ✓");
+    return false;
   }
   function esc(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   /* صورة غرفة جاية من الخادم/مستخدم تاني: بس data:image أو https أو أصول التطبيق،
@@ -8022,10 +8038,12 @@
       });
       if(typeof persistStoreState === "function") persistStoreState();
     }
-    var lvl = Math.floor(Number(data.vip) || 0);
-    if(lvl > 0 && typeof VIP_TIERS !== "undefined"){
+    if(data.vip != null && typeof VIP_TIERS !== "undefined" && typeof vipTier !== "undefined"){
+      var lvl = Math.floor(Number(data.vip) || 0);
       var tier = VIP_TIERS.filter(function(t){ return t.lvl === lvl; })[0];
-      if(tier && (typeof vipLevel !== "function" || vipLevel() < lvl)) vipTier = tier.id;
+      vipTier = tier ? tier.id : (typeof isOwner === "function" && isOwner() ? "royal" : null);
+      if(typeof renderShop === "function") renderShop();
+      if(typeof renderProfileBadges === "function") renderProfileBadges();
     }
   }
   function serverMoney(path, body, opKey, opPrefix){
@@ -8084,6 +8102,9 @@
   function recipientServerId(name){
     if(typeof serverUserIds !== "undefined" && Number(serverUserIds[name]) >= 1)
       return Number(serverUserIds[name]);
+    if(typeof currentRoom !== "undefined" && currentRoom && currentRoom.host &&
+       currentRoom.host.name === name && Number(currentRoom.ownerId) >= 1)
+      return Number(currentRoom.ownerId);
     return 0;
   }
   function serverPurchase(productId, toId){
@@ -8129,10 +8150,10 @@
     updateCoins();
     return Promise.resolve(true);
   }
-  function serverGiftSend(toId, amount, giftName, giftId, qty){
-    var key = "gift:" + serverAccountId() + ":" + toId + ":" + giftId + ":" + qty + ":" + amount;
+  function serverGiftSend(toId, amount, giftName, giftId, qty, toName){
+    var key = "gift:" + serverAccountId() + ":" + (toId || toName) + ":" + giftId + ":" + qty + ":" + amount;
     return serverMoney("/gifts/send",
-      { toId:String(toId), amount:amount, giftName:giftName, giftId:giftId, qty:qty },
+      { toId:String(toId || ""), toName:toName || "", amount:amount, giftName:giftName, giftId:giftId, qty:qty },
       key, "gift");
   }
   function claimServerContest(contestId){
@@ -9257,6 +9278,7 @@
     if(lastGift.id === selGift.id && now - lastGift.t < 3000){ lastGift.combo++; } else { lastGift.combo = 1; }
     lastGift.id = selGift.id; lastGift.t = now;
     giftsSentCount += recipCount;
+    if(typeof addXP === "function") addXP(Math.max(10, Math.round(selGift.price / 10)), "إرسال هدية " + selGift.name);
     if($("statGifts")) $("statGifts").textContent = giftsSentCount;
     giftLog.push("أهديت " + selGift.name + (qty > 1 ? " ×" + qty : "") + " إلى " + toName + (toAll ? " (" + recipCount + " أشخاص)" : "") + (useInventory ? " (من المخزون)" : freeGifts ? " (مجاني — أدمن)" : " (" + fmt(totalPrice) + " عملة)") + (luckReturn > 0 ? " · 🍀 مردود الحظ ×" + luckMult + " رجّعلك " + fmt(luckReturn) + " عملة" : ""));
     if(!useInventory && !freeGifts) totalSpentCoins += totalPrice;
@@ -9345,7 +9367,7 @@
     var recipList = toAll ? recipients : [toPerson];
     var serverRecips = recipList.map(function(person){
       return { person:person, id:recipientServerId(person.name) };
-    }).filter(function(x){ return x.id && x.id !== Number(serverAccountId()); });
+    }).filter(function(x){ return x.person.name !== ME && x.id !== Number(serverAccountId()); });
     if(!useInventory && !freeGifts && myAuthToken && serverRecips.length === recipList.length){
       var giftSendBtn = $("giftSend");
       if(giftSendBtn) giftSendBtn.disabled = true;
@@ -9355,7 +9377,7 @@
       serverRecips.forEach(function(x){
         chain = chain.then(function(failedRes){
           if(failedRes) return failedRes;
-          return serverGiftSend(x.id, perAmount, selGift.name, selGift.id, qty)
+          return serverGiftSend(x.id, perAmount, selGift.name, selGift.id, qty, x.person.name)
             .then(function(res){
               if(!res || !res.data || !res.data.ok) return res || { data:{} };
               paidCount++;
@@ -9378,12 +9400,6 @@
         toast("الخادم ما رد — ما انخصم شي، جرّب مرة تانية"); sndError();
       });
       return;
-    }
-    if(!useInventory && !freeGifts && myAuthToken && currentRoom &&
-       (currentRoom.serverRoom || currentRoom.mine) &&
-       serverRecips.length !== recipList.length){
-      toast("ما قدرنا نعرف حساب المستلم على الخادم — ما انخصم شي");
-      sndError(); return;
     }
     if(!useInventory && !freeGifts) coins -= totalPrice;
     proceedGift();
@@ -9959,7 +9975,7 @@
           if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
             navigator.mediaDevices.getUserMedia({ audio:(typeof rsMicConstraints === "function" ? rsMicConstraints() : true) }).then(function(stream){
               micStream = stream; startMeter(); updateMicBtn(); sndMic();
-            }).catch(function(){ toast("ما قدرنا نشغّل المايك — تأكد من إذن الوصول"); });
+            }).catch(function(){ toast("ما قدرنا نشغّل المايك — تأكد من إذن الوصول، ونزلت من المقعد"); if(mySeat >= 0){ if(currentRoom.seaters[mySeat] && currentRoom.seaters[mySeat].name === ME) currentRoom.seaters[mySeat] = null; mySeat = -1; myMuted = false; renderSeats(); updateMicBtn(); } });
           }
         }));
       }
@@ -11057,6 +11073,7 @@
           function finishEntry(charged){
             totalSpentCoins += charged; ownedEntries[e.id] = true;
             selectedEntry = e.id;
+            if(typeof storeActive !== "undefined" && e.id === "none") storeActive.entry = "none";
             if(typeof storeActive !== "undefined" && e.id.indexOf("st_entry_") === 0){
               storeOwned[e.id] = true; storeActive.entry = e.id;
             }
@@ -11770,7 +11787,7 @@
     { coins:100000, price:"10$", bonus:15000 }, { coins:250000, price:"25$", bonus:50000 },
     { coins:500000, price:"50$", bonus:125000 }, { coins:1000000, price:"100$", bonus:300000 }
   ];
-  var selPkg = {}; AGENTS.forEach(function(a){ selPkg[a.id] = 1; });
+  var selPkg = {}; AGENTS.forEach(function(a){ selPkg[a.id] = 0; });
   var chargeLog = [];
   function renderAgents(){
     var ac = $("agentsCoins"); if(ac) ac.textContent = fmt(coins);
@@ -12306,14 +12323,14 @@
       maybeFetchRankings("daily", "support", function(){
         if(rankMode === "supporters") renderGlobalRanks();
       });
-      rows = serverRankRows("daily", "support") || supporterRows50();
+      rows = serverRankRows("daily", "support") || [];
     } else if(rankMode === "rooms"){
       rows = roomCupRows50();
     } else {
       maybeFetchRankings("weekly", "attraction", function(){
         if(rankMode === "stars") renderGlobalRanks();
       });
-      rows = serverRankRows("weekly", "attraction") || starRows50();
+      rows = serverRankRows("weekly", "attraction") || [];
     }
     /* لوحة شرف حمراء وذهبية: أول ٣ على منصة، والباقي بطاقات بمراكز وذهبي */
     var topVal = rows.length ? Math.max(1, rows[0].val) : 1;
@@ -12428,6 +12445,7 @@
     var d = $("notifNavDot"); if(d){ d.textContent = n; d.classList.toggle("hidden", n === 0); }
   }
   function addNotification(title, txt, icon, go){
+    if(notifications.some(function(n){ return n.title === title && n.txt === txt; })) return;
     notifications.unshift({ id:++notifSeq, icon:icon || "🔔", title:title, txt:txt, time:"الآن", unread:true, go:go || "" });
     if(notifications.length > 30) notifications.pop();
     updateNotifBadge(); renderNotifications();
@@ -12495,7 +12513,7 @@
       b.addEventListener("click", function(){
         currentRoom.theme = t.id; applyRoomTheme(); renderThemeGrid();
         sysMsg("🎨 تغيّر ثيم الغرفة لـ«" + t.name.replace(/^[^\s]+\s/, "") + "»");
-        toast("انطبق ثيم: " + t.name + " 🎨"); addXP(5, "تغيير ثيم الغرفة");
+        toast("انطبق ثيم: " + t.name + " 🎨");
       });
       grid.appendChild(b);
     });
@@ -12675,6 +12693,21 @@
   var DICE_FACES = ["⚀","⚁","⚂","⚃","⚄","⚅"];
   var diceBtn = $("diceRollBtn"); if(diceBtn) diceBtn.addEventListener("click", function(){
     if(coins < 500){ toast("بدك ٥٠٠ عملة لترمي النرد — اشحن عند وكيل"); sndError(); return; }
+    if(myAuthToken && typeof serverMoney === "function"){
+      diceBtn.disabled = true; $("diceResult").textContent = "عم يتدحرج النرد…";
+      serverMoney("/mini/play", { game:"dice" }, "mini-dice:" + serverAccountId() + ":" + Date.now(), "mini")
+      .then(function(res){ diceBtn.disabled = false;
+        if(!res || !res.data || !res.data.ok){ toast(moneyErrorText(res, "ما انخصم شي — جرّب مرة تانية")); sndError(); return; }
+        var d = res.data, a = d.detail.a, b2 = d.detail.b, sum = d.detail.sum;
+        $("die1").textContent = DICE_FACES[a - 1]; $("die2").textContent = DICE_FACES[b2 - 1];
+        $("diceResult").textContent = (d.payout ? "🎉 المجموع " + sum + " — مردود " + fmt(d.payout) : "المجموع " + sum + " — ما ربحت") +
+          " · رهان " + fmt(d.bet) + " · الصافي " + (d.net >= 0 ? "+" : "−") + fmt(Math.abs(d.net)) + " · رصيدك " + fmt(coins);
+        if(d.payout) addXP(30, "فوز بلعبة نرد الحظ"); else addXP(8, "لعب نرد الحظ");
+        if(currentRoom) sysMsg("🎲 " + ME + " رمى النرد وطلعله " + sum + (d.payout ? " وربح صافي " + fmt(d.net) + " عملة" : ""));
+        sndGift(); if(typeof refreshServerGamesStats === "function") refreshServerGamesStats();
+      }).catch(function(){ diceBtn.disabled = false; toast("الخادم ما رد — ما انخصم شي"); sndError(); });
+      return;
+    }
     coins -= 500; updateCoins();
     var d1 = $("die1"), d2 = $("die2");
     d1.classList.add("rolling"); d2.classList.add("rolling");
@@ -12685,7 +12718,7 @@
       d1.textContent = DICE_FACES[a - 1]; d2.textContent = DICE_FACES[b2 - 1];
       var sum = a + b2, win = 0;
       if(sum >= 9) win = 1500; else if(sum === 7) win = 1000;
-      if(win){ coins += win; updateCoins(); addXP(30, "فوز بلعبة نرد الحظ"); $("diceResult").textContent = "🎉 المجموع " + sum + " — ربحت " + win + " عملة!"; if(currentRoom) addMsg('<span class="who">' + esc(ME) + '</span> لعب 🎲 نرد الحظ وطلعله ' + a + ' + ' + b2 + ' = ' + sum + ' وربح <b>' + win + ' عملة</b>!', "giftmsg"); }
+      if(win){ coins += win; updateCoins(); addXP(30, "فوز بلعبة نرد الحظ"); $("diceResult").textContent = "🎉 المجموع " + sum + " — ربحت " + win + " عملة (الصافي +" + (win - 500) + ")!"; if(currentRoom) addMsg('<span class="who">' + esc(ME) + '</span> لعب 🎲 نرد الحظ وطلعله ' + a + ' + ' + b2 + ' = ' + sum + ' وربح <b>' + win + ' عملة</b>!', "giftmsg"); }
       else { addXP(8, "لعب نرد الحظ"); $("diceResult").textContent = "المجموع " + sum + " — ما ربحت هالمرة، +8 XP تعزية. جرّب مرة تانية!"; if(currentRoom) sysMsg("🎲 " + ME + " رمى النرد وطلعله " + sum + " — حظ أوفر المرة الجاية"); }
       sndGift();
     }, 650);
@@ -12720,6 +12753,20 @@
   var luckRow = $("luckPickRow"); if(luckRow) luckRow.addEventListener("click", function(e){ var b = e.target.closest(".qchip"); if(!b) return; luckRow.querySelectorAll(".qchip").forEach(function(x){ x.classList.remove("on"); }); b.classList.add("on"); luckPick = parseInt(b.dataset.luck, 10); });
   var luckBtn = $("luckSpinBtn"); if(luckBtn) luckBtn.addEventListener("click", function(){
     if(coins < 400){ toast("بدك ٤٠٠ عملة لتدوّر الرقم المحظوظ"); sndError(); return; }
+    if(myAuthToken && typeof serverMoney === "function"){
+      luckBtn.disabled = true; $("luckDisplay").textContent = "🌀"; $("luckResult").textContent = "عم يدوّر…";
+      serverMoney("/mini/play", { game:"lucky", pick:luckPick }, "mini-lucky:" + serverAccountId() + ":" + Date.now(), "mini")
+      .then(function(res){ luckBtn.disabled = false;
+        if(!res || !res.data || !res.data.ok){ toast(moneyErrorText(res, "ما انخصم شي — جرّب مرة تانية")); sndError(); return; }
+        var d = res.data, n = d.detail.n;
+        $("luckDisplay").textContent = ["1️⃣","2️⃣","3️⃣","4️⃣","5️⃣","6️⃣"][n - 1];
+        $("luckResult").textContent = (d.payout ? "🍀 طلع " + n + " — مردود " + fmt(d.payout) : "طلع " + n + " ورقمك " + luckPick + " — ما ربحت") +
+          " · رهان " + fmt(d.bet) + " · الصافي " + (d.net >= 0 ? "+" : "−") + fmt(Math.abs(d.net)) + " · رصيدك " + fmt(coins);
+        addXP(d.payout >= 2000 ? 35 : d.payout ? 15 : 6, "الرقم المحظوظ");
+        sndGift(); if(typeof refreshServerGamesStats === "function") refreshServerGamesStats();
+      }).catch(function(){ luckBtn.disabled = false; toast("الخادم ما رد — ما انخصم شي"); sndError(); });
+      return;
+    }
     coins -= 400; updateCoins();
     $("luckDisplay").textContent = "🌀"; $("luckResult").textContent = "عم يدوّر…";
     setTimeout(function(){
@@ -12897,7 +12944,7 @@
   var giftSendEl3 = $("giftSend");
   if(giftSendEl3) giftSendEl3.addEventListener("click", function(){
     setTimeout(function(){
-      addXP(Math.max(10, Math.round((selGift ? selGift.price : 10) / 10)), "إرسال هدية " + (selGift ? selGift.name : ""));
+      /* XP الهدية بينضاف بس بعد نجاح الإرسال فعلياً */
       if(currentRoom && currentRoom.host){
         var fc = fanClubOf(currentRoom.host.name);
         var toP = giftTarget === "host" ? currentRoom.host : currentRoom.seaters[giftTarget];
@@ -12920,7 +12967,7 @@
     }
   };
   // XP for time spent in rooms (every 60s while inside a room)
-  setInterval(function(){ if(currentRoom && !currentRoom.closed) addXP(5, "التواجد بغرفة صوتية"); }, 60000);
+  /* بلا XP على مجرد التواجد/التصفح */
   /* بلا إشعارات محاكاة دورية */
 
   /* ============================================================
@@ -14460,7 +14507,7 @@
         var agRate = $("newAgentRate").value.trim() || "١$ = ١٠٠٠ عملة";
         if(!agName || !agOwner){ toast("اكتب اسم المكتب واسم الوكيل"); sndError(); return; }
         var newAgent = { id: "ag" + Date.now(), name: agName, owner: agOwner, rate: agRate, rating: 5.0, deals: 0, online: true, commission: 10 };
-        AGENTS.push(newAgent); selPkg[newAgent.id] = 1;
+        AGENTS.push(newAgent); selPkg[newAgent.id] = 0;
         renderAgents(); logAdmin("إضافة وكيل " + agName);
         afterAdminChange("انضاف الوكيل «" + agName + "» — عيّن كود دخوله السرّي من الخادم 💳"); sndGift(); return;
       }
@@ -15162,6 +15209,7 @@
   var _showEntryBannerOrig = showEntryBanner;
   showEntryBanner = function(){
     _showEntryBannerOrig();
+    if(selectedEntry === "none") return;
     var e = entryObj();
     var prod = null;
     if(typeof STORE_PRODUCTS !== "undefined"){
@@ -17682,6 +17730,9 @@
   }
   function saveCoinLog(list){
     var all = lsGet("hala-coin-log-v1", {});
+    var seen = {};
+    list = list.filter(function(t){ var k = t.at + ":" + t.delta + ":" + t.balance;
+      if(seen[k]) return false; seen[k] = true; return true; });
     all[myAccountId] = list.slice(0, 300);
     lsSet("hala-coin-log-v1", all);
   }
@@ -17704,6 +17755,7 @@
       : (delta > 0 ? "إضافة عملات" : "صرف عملات");
     var list = loadCoinLog();
     var logAt = Date.now();
+    if(list.some(function(t){ return t.delta === delta && t.balance === coins && logAt - t.at < 15000; })) return;
     list.unshift({ delta: delta, balance: coins, label: label, at: logAt });
     saveCoinLog(list);
     serverTry("/account/coin-log", "POST", { delta: delta, balance: coins, label: label, at: logAt,
@@ -18014,12 +18066,13 @@
       var list = data && (Array.isArray(data) ? data : data.entries || data.log);
       if(!Array.isArray(list) || !list.length) return;
       var local = loadCoinLog(), seen = {};
-      local.forEach(function(t){ seen[t.at + ":" + t.delta] = true; });
+      local.forEach(function(t){ seen[t.at + ":" + t.delta + ":" + t.balance] = true; });
       list.forEach(function(t){
         if(!t || typeof t.delta !== "number" || typeof t.balance !== "number") return;
         var entry = { delta: Math.floor(t.delta), balance: Math.max(0, Math.floor(t.balance)),
                       label: String(t.label || "عملية عملات").slice(0, 60), at: Number(t.at) || Date.now() };
-        if(!seen[entry.at + ":" + entry.delta]) local.push(entry);
+        var k = entry.at + ":" + entry.delta + ":" + entry.balance;
+        if(!seen[k]){ seen[k] = true; local.push(entry); }
       });
       local.sort(function(a, b){ return b.at - a.at; });
       saveCoinLog(local);
@@ -18537,8 +18590,8 @@
         startMeter(); updateMicBtn(); sndMic(); rtcAttachLocalTracks();
         toast(forceMutedMe ? "🔇 مايكك مكتوم من إدارة الغرفة" : "اشتغل المايك 🎙️ صوتك واصل لكل اللي بالغرفة الحية");
       }).catch(function(){
-        toast("ما قدرنا نشغّل المايك — تأكد إنك عطيت إذن الوصول للمايكروفون من المتصفح");
-        sndError();
+        toast("ما قدرنا نشغّل المايك — تأكد إنك عطيت إذن الوصول للمايكروفون من المتصفح، ونزلت من المقعد");
+        sndError(); if(typeof liveLeaveMic === "function") liveLeaveMic();
       });
     } else {
       toast("المتصفح ما بيدعم المايك هون");
@@ -19542,8 +19595,7 @@
   var wealthTab = "users";
   var WEALTH_SEED = [];
   function wealthRows(){
-    return [{ name:ME, val:Math.max(0, coins) + totalSpentCoins + myCupPoints, me:true,
-      sub:"رصيدك " + fmt(Math.max(0, coins)) + " + صرفك عالهدايا والمتجر + نقاط كأسك" }];
+    return []; /* بلا ترتيب وهمي وبلا عرض رصيد دقيق */
   }
   function wealthAgencyRows50(){
     return AGENCIES.map(function(ag){
@@ -19552,11 +19604,16 @@
     }).sort(function(a,b){ return b.val - a.val; }).slice(0, 50);
   }
   function renderWealth(){
-    maybeFetchRankings("monthly", "support", function(){
+    var wPeriod = window.__wealthPeriod || "monthly";
+    maybeFetchRankings(wPeriod, "support", function(){
       var wv = $("viewWealth");
       if(wv && !wv.classList.contains("hidden")) renderWealth();
     });
-    var rows = serverRankRows("monthly", "support") || wealthRows();
+    document.querySelectorAll("[data-wealth-period]").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-wealth-period") === wPeriod);
+      b.onclick = function(){ window.__wealthPeriod = b.getAttribute("data-wealth-period"); renderWealth(); };
+    });
+    var rows = serverRankRows(wPeriod, "support") || wealthRows();
     var pod = $("wealthPodium");
     if(pod){
       pod.innerHTML = "";
@@ -20126,12 +20183,12 @@
     var old = $("vxRanksMyBar"); if(old) old.remove();
     var rank = 0, val = 0, label = "";
     if(rankMode === "supporters"){
-      var sup = serverRankRows("daily", "support") || supporterRows50();
+      var sup = serverRankRows("daily", "support") || [];
       rank = sup.findIndex(function(r){ return r.me; }) + 1;
       val = rank ? sup[rank - 1].val : 0;
       label = (rank && sup[rank - 1].valLabel ? sup[rank - 1].valLabel + " " : "") + "عملة دعم · من 50";
     } else if(rankMode === "stars"){
-      var stars = serverRankRows("weekly", "attraction") || starRows50();
+      var stars = serverRankRows("weekly", "attraction") || [];
       rank = stars.findIndex(function(r){ return r.me; }) + 1;
       val = rank && stars[rank - 1].valLabel ? stars[rank - 1].val : myCupPoints;
       label = (rank && stars[rank - 1].valLabel ? stars[rank - 1].valLabel + " " : "") + "نقطة نجم";
@@ -25832,7 +25889,7 @@
     var ownRoom = !!(room && (room.mine ||
       (room.host && room.host.name === ME) ||
       (typeof room.name === "string" && room.name.indexOf("كونان") !== -1)));
-    if(ownerHere && ownRoom){
+    if(ownerHere && ownRoom && selectedEntry !== "none" && storeActive.entry !== "none"){
       instantSafe(function(){ ensureChessOwner(); });
       storeOwned[CHESS_ID] = true;
       if(typeof ownedEntries !== "undefined") ownedEntries[CHESS_ID] = true;
@@ -27414,7 +27471,7 @@
         '</section>';
     }
     function broadcastSectionHTML(){
-      var roomOpts = rooms.slice().sort(function(a, b){
+      var roomOpts = rooms.filter(function(r){ return r.serverRoom || r.mine; }).slice().sort(function(a, b){
         return (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || (b.listeners || 0) - (a.listeners || 0);
       }).slice(0, 20).map(function(r){
         var key = bcRoomKey(r);
@@ -31250,7 +31307,7 @@ var THEME={"royal-roulette":"roulette",roulette:"roulette",slots777:"slots",slot
   try{ ["st_frame_vip5","st_frame_welcome_lion","st_frame_top1","st_frame_agency"].forEach(function(id){ if(typeof ownedFrames!=="undefined") ownedFrames[id]=true; if(typeof storeOwned!=="undefined"&&storeOwned) storeOwned[id]=true; }); }catch(e){}
   try{ ["st_entry_chess_king","st_entry_horse_king"].forEach(function(id){ if(typeof ownedEntries!=="undefined") ownedEntries[id]=true; if(typeof storeOwned!=="undefined"&&storeOwned) storeOwned[id]=true; }); }catch(e){}
   try{ if(typeof selectedFrame!=="undefined"&&(!selectedFrame||selectedFrame==="none")) selectedFrame="st_frame_vip5"; }catch(e){}
-  try{ if(typeof selectedEntry!=="undefined"&&(!selectedEntry||selectedEntry==="none")) selectedEntry="st_entry_chess_king"; }catch(e){}
+  /* اختيار «بدون دخولية» بينحترم — ما في تفعيل تلقائي */
   try{ if(typeof ensureChessOwner==="function") ensureChessOwner(); }catch(e){}
   try{ if(typeof applyFrames==="function") applyFrames(); }catch(e){}
   ensureRows();
@@ -31903,6 +31960,9 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
 })();
 </script>
 
+<script>
+(function(){["framesGrid","entriesGrid","shopGrid"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.style.display="none";var prev=el.previousElementSibling;while(prev&&(prev.classList.contains("admin-sec")||prev.classList.contains("sound-hint"))){prev.style.display="none";prev=prev.previousElementSibling;}});})();
+</script>
 </body>
 <!-- ===== Three games 2026-12-20: auction / memory / timing. Separate cards+pages. ===== -->
 <style>
