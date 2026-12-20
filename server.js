@@ -1127,6 +1127,17 @@ io.on('connection', (socket) => {
     }
     currentRoom = nextRoom;
     socket.join(currentRoom);
+    // نفس الحساب ما بيقعد مرتين: اتصال قديم لنفس الآيدي بينشال
+    if (verifiedId) {
+      const r0 = getRoom(currentRoom);
+      for (const [sid, u] of [...r0.users.entries()]) {
+        if (sid !== socket.id && u.userId && String(u.userId) === String(verifiedId)) {
+          if (u.seat !== null && u.seat !== undefined) r0.seats[u.seat] = null;
+          r0.users.delete(sid);
+          socket.to(currentRoom).emit('user-left', { id: sid, name: u.name, roomId: currentRoom });
+        }
+      }
+    }
     if (verifiedId) socket.join('user:' + verifiedId);
     const room = getRoom(currentRoom);
     const cleanMeta = sanitizeMeta(meta);
@@ -1138,6 +1149,21 @@ io.on('connection', (socket) => {
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
       seats: room.seats
     });
+  });
+
+  socket.on('leave-room', () => {
+    if (!currentRoom) return;
+    const room = rooms[currentRoom];
+    if (room) {
+      const user = room.users.get(socket.id);
+      if (user && user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
+      room.users.delete(socket.id);
+      socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
+      io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
+      if (room.users.size === 0) delete rooms[currentRoom];
+    }
+    socket.leave(currentRoom);
+    currentRoom = null;
   });
 
   socket.on('room-sync', () => {
