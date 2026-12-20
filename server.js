@@ -300,8 +300,8 @@ app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!au
    between, so a bet can never overdraw or double-spend on this instance.
    clientRequestId makes retries idempotent (same result, no second debit). */
 const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti','gift-rain','jewels'];
-function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();games['gift-rain']={enabled:true,minBet:100,maxBet:100000,edge:0,duration:20,maxRecovery:65,speed:3000,spawnRate:2,giftProb:30,bombProb:15,bombDeduct:20,valueRanges:{coin:[2,4],gift:[4,7],jewel:[9,15]}};games['jewels']={enabled:true,minBet:100,maxBet:100000,payVersion:2,edge:0,maxWin:100,rtp:100,multProb:25,winProb:20,nearMiss:25,multipliers:[1,2,10],symbolWeights:{blue:16,green:14,pink:12,purple:10,red:8,cyan:6,orange:4,A:6,K:8,Q:10,J:12},paytable:{blue:10,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:6,K:4,Q:3,J:2}};return{games};}
-function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};const gr=casinoConfig.games['gift-rain'];if(gr.minBet>100)gr.minBet=100;const j=casinoConfig.games['jewels'];if(j.payVersion!==2){const d=casinoDefaults().games['jewels'];j.minBet=d.minBet;j.maxBet=d.maxBet;j.paytable=d.paytable;j.payVersion=2;}return casinoConfig;}
+function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();games['gift-rain']={enabled:true,minBet:100,maxBet:100000,edge:0,duration:20,maxRecovery:65,speed:3000,spawnRate:2,giftProb:30,bombProb:15,bombDeduct:20,valueRanges:{coin:[2,4],gift:[4,7],jewel:[9,15]}};games['jewels']={enabled:true,minBet:100,maxBet:50000,payVersion:4,edge:0,maxWin:100,winRateMin:10,winRateMax:25,multipliers:[1,2,5,10,15,20],multiplierProbs:{'1':75,'2':16,'5':5,'10':2.5,'15':1,'20':0.5},paytable:{red:50,purple:25,green:15,blue:10,A:6,K:4,Q:3,J:2}};return{games};}
+function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};const gr=casinoConfig.games['gift-rain'];if(gr.minBet>100)gr.minBet=100;const j=casinoConfig.games['jewels'];if(j.payVersion!==4){const d=casinoDefaults().games['jewels'];if(j.payVersion!==3){j.minBet=d.minBet;j.maxBet=d.maxBet;j.maxWin=d.maxWin;j.winRateMin=d.winRateMin;j.winRateMax=d.winRateMax;j.paytable=d.paytable;delete j.rtp;delete j.multProb;delete j.winProb;delete j.nearMiss;delete j.symbolWeights;}j.multipliers=d.multipliers;j.multiplierProbs=d.multiplierProbs;j.payVersion=4;}return casinoConfig;}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={...c.games[g],enabled:!!c.games[g].enabled};return out;}
 function casinoStats(){const st={};for(const g of CASINO_GAMES)st[g]={plays:0,wagered:0,paidOut:0,houseProfit:0};for(const e of casinoLog){const x=st[e.game];if(!x)continue;x.plays++;x.wagered+=e.bet;x.paidOut+=e.payout;x.houseProfit+=e.bet-e.payout;}return st;}
 function casinoRecord(e){casinoLog.push(e);if(casinoLog.length>5000)casinoLog=casinoLog.slice(-5000);
@@ -312,14 +312,14 @@ function casinoDup(userId,reqId){if(!reqId)return null;return casinoLog.find(e=>
 function casinoValidateBet(auth,game,betRaw){
   if(!CASINO_GAMES.includes(game))return{error:'unknown game'};
   const cfg=casinoCfg().games[game];
-  if(!cfg.enabled)return{error:'game disabled'};
-  if(banned[auth.id]&&(!banned[auth.id].until||banned[auth.id].until>Date.now()))return{error:'account banned'};
+  if(!cfg.enabled)return{error:'هاللعبة موقوفة حالياً'};
+  if(banned[auth.id]&&(!banned[auth.id].until||banned[auth.id].until>Date.now()))return{error:'حسابك محظور حالياً'};
   const bet=Math.floor(Number(betRaw));
-  if(!Number.isFinite(bet)||bet<=0)return{error:'invalid bet'};
-  if(bet<cfg.minBet)return{error:'bet below minimum '+cfg.minBet};
-  if(bet>cfg.maxBet)return{error:'bet above maximum '+cfg.maxBet};
+  if(!Number.isFinite(bet)||bet<=0)return{error:'الرهان غير صحيح'};
+  if(bet<cfg.minBet)return{error:'الرهان تحت الحد الأدنى '+cfg.minBet.toLocaleString('en-US')};
+  if(bet>cfg.maxBet)return{error:'الرهان فوق الحد الأقصى '+cfg.maxBet.toLocaleString('en-US')};
   accounts[auth.id]=accounts[auth.id]||{coins:0,name:authAccounts[auth.id]?authAccounts[auth.id].name:null};
-  if((accounts[auth.id].coins||0)<bet)return{error:'insufficient balance'};
+  if((accounts[auth.id].coins||0)<bet)return{error:'رصيدك ما بيكفي لهالرهان'};
   return{bet,cfg};
 }
 function casinoSettle(auth,game,bet,payout,result,detail,reqId){
@@ -346,6 +346,11 @@ function bjPublic(sess){if(!sess)return null;const done=sess.status==='done';ret
 
 app.get('/casino/config',(req,res)=>{res.json({ok:true,games:casinoPublicCfg()});});
 app.get('/casino/history',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,entries:casinoLog.filter(e=>e.userId===auth.id).slice(-100).reverse(),balance:(accounts[auth.id]||{}).coins||0});});
+app.get('/casino/jewels/leaderboard',(req,res)=>{
+  const now=Date.now(),day=864e5;
+  const agg=since=>{const m={};for(const e of casinoLog){if(e.game!=='jewels'||e.at<since)continue;const x=m[e.userId]=m[e.userId]||{userId:e.userId,name:(authAccounts[e.userId]&&authAccounts[e.userId].name)||(accounts[e.userId]&&accounts[e.userId].name)||('آيدي '+e.userId),totalWin:0,plays:0,biggest:0};x.plays++;x.totalWin+=e.payout;x.biggest=Math.max(x.biggest,e.payout);}
+    return Object.values(m).sort((a,b)=>b.totalWin-a.totalWin).slice(0,20);};
+  res.json({ok:true,daily:agg(now-day),weekly:agg(now-7*day)});});
 app.post('/casino/play',(req,res)=>{
   const auth=requireAuth(req,res);if(!auth)return;
   const game=String(req.body.game||'');const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
@@ -438,29 +443,40 @@ app.post('/casino/play',(req,res)=>{
       if(pr.score>dr.score){const mult=[2,3,4,6,8,10][pr.cat];payout=Math.floor(bet*mult*edgeMul);result='فزت بـ'+pr.label+' ×'+mult+' 🎉';}else if(pr.score===dr.score){payout=bet;result='تعادل، رجع رهانك';}else result='الديار فاز بـ'+dr.label;
     }
   }else if(game==='jewels'){
-    const PAY0={blue:10,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:6,K:4,Q:3,J:2};
-    const PAY={...PAY0,...(cfg.paytable||{})};const W0={blue:16,green:14,pink:12,purple:10,red:8,cyan:6,orange:4,A:6,K:8,Q:10,J:12};
-    const W={...W0,...(cfg.symbolWeights||{})};const SYMS=Object.keys(PAY0);
-    const tot=SYMS.reduce((a,x)=>a+Math.max(0,Number(W[x])||0),0)||1;
-    const pick=()=>{let r=rnd(10000)/10000*tot;for(const x of SYMS){r-=Math.max(0,Number(W[x])||0);if(r<0)return x;}return 'J';};
-    const grid=Array.from({length:3},()=>Array.from({length:3},pick));
+    const PAY={red:50,purple:25,green:15,blue:10,A:6,K:4,Q:3,J:2};
+    const SYMS=Object.keys(PAY);
+    // symbol weights inverse to pay so big symbols stay rare
+    const W={red:1,purple:2,green:3,blue:5,A:8,K:12,Q:16,J:24};
+    const tot=SYMS.reduce((a,x)=>a+W[x],0);
+    const pick=()=>{let r=rnd(10000)/10000*tot;for(const x of SYMS){r-=W[x];if(r<0)return x;}return 'J';};
     const lines=[[[0,0],[0,1],[0,2]],[[1,0],[1,1],[1,2]],[[2,0],[2,1],[2,2]],[[0,0],[1,1],[2,2]],[[2,0],[1,1],[0,2]]];
-    const hasWin=()=>lines.some(c=>grid[c[0][0]][c[0][1]]===grid[c[1][0]][c[1][1]]&&grid[c[1][0]][c[1][1]]===grid[c[2][0]][c[2][1]]);
-    const roll=rnd(10000)/100,winP=Math.min(100,Math.max(0,Number(cfg.winProb??20))),nearP=Math.min(100,Math.max(0,Number(cfg.nearMiss??25)));
-    if(roll<winP&&!hasWin()){const c=lines[rnd(5)],sym=pick();c.forEach(([r,cc])=>grid[r][cc]=sym);}
-    else if(roll<winP+nearP&&!hasWin()){const c=lines[rnd(5)],sym=pick();grid[c[0][0]][c[0][1]]=sym;grid[c[1][0]][c[1][1]]=sym;let other=pick();if(other===sym)other=sym==='J'?'Q':'J';grid[c[2][0]][c[2][1]]=other;}
+    const winOf=g=>lines.filter(c=>g[c[0][0]][c[0][1]]===g[c[1][0]][c[1][1]]&&g[c[1][0]][c[1][1]]===g[c[2][0]][c[2][1]]);
+    const lo=Math.min(100,Math.max(0,Number(cfg.winRateMin??10))),hi=Math.min(100,Math.max(lo,Number(cfg.winRateMax??25)));
+    const winRate=lo+(hi-lo)*(rnd(10000)/10000);
+    const wantWin=rnd(10000)/100<winRate;
+    let grid;
+    if(wantWin){
+      grid=Array.from({length:3},()=>Array.from({length:3},pick));
+      const c=lines[rnd(5)],sym=pick();c.forEach(([r,cc])=>grid[r][cc]=sym);
+    }else{
+      let tries=0;
+      do{grid=Array.from({length:3},()=>Array.from({length:3},pick));tries++;}while(winOf(grid).length&&tries<200);
+      if(winOf(grid).length){grid=[['J','Q','K'],['Q','K','J'],['K','J','Q']];}
+    }
     let lineWin=0;const winLines=[];
     lines.forEach((cells,li)=>{const sym=grid[cells[0][0]][cells[0][1]];
-      if(cells.every(([r,c])=>grid[r][c]===sym)){const mult=Number(PAY[sym])||0;lineWin+=mult;winLines.push({line:li,symbol:sym,count:3,mult,cells});}});
-    const mults=(Array.isArray(cfg.multipliers)&&cfg.multipliers.length>=3?cfg.multipliers:[1,2,10]).map(x=>Math.max(1,Number(x)||1));
-    const multProb=Math.min(100,Math.max(0,Number(cfg.multProb??25)));
-    let multTotal=mults[0];if(rnd(10000)/100<multProb)multTotal=rnd(100)<70?mults[1]:mults[2];
+      if(cells.every(([r,c])=>grid[r][c]===sym)){const mult=PAY[sym];lineWin+=mult;winLines.push({line:li,symbol:sym,count:3,mult,cells});}});
+    const MP=[1,2,5,10,15,20],DEFMP={'1':75,'2':16,'5':5,'10':2.5,'15':1,'20':0.5};
+    const rawMP=(cfg.multiplierProbs&&typeof cfg.multiplierProbs==='object')?cfg.multiplierProbs:DEFMP;
+    let mpTot=MP.reduce((a,m)=>a+Math.max(0,Number(rawMP[m])||0),0);const mpUse=mpTot>0?rawMP:DEFMP;if(mpTot<=0)mpTot=100;
+    let mr=rnd(10000)/10000*mpTot,multTotal=1;
+    for(const m of MP){mr-=Math.max(0,Number(mpUse[m])||0);if(mr<0){multTotal=m;break;}}
     const maxWinMult=Math.min(1000,Math.max(1,Number(cfg.maxWin)||100));
-    const rtp=Math.min(200,Math.max(0,Number(cfg.rtp??100)))/100;
-    const totalMult=Math.min(maxWinMult,Math.floor(lineWin*multTotal*rtp*100)/100);
+    const totalMult=Math.min(maxWinMult,lineWin*multTotal);
     payout=Math.floor(bet*totalMult);
-    const EM={blue:'🔵',green:'🟢',pink:'🩷',purple:'🟣',red:'🔴',cyan:'🩵',orange:'🟠',A:'A',K:'K',Q:'Q',J:'J'};
-    const multOrder=mults.slice();for(let i=multOrder.length-1;i>0;i--){const k=rnd(i+1);[multOrder[i],multOrder[k]]=[multOrder[k],multOrder[i]];}detail={grid,winLines,multCells:[],multTotal,multipliers:multOrder,paytable:PAY,lineWin,totalMult,maxWin:maxWinMult,visual:grid.map(r=>r.map(x=>EM[x]).join('')).join(' / ')};
+    const EM={red:'🔴',purple:'🟣',green:'🟢',blue:'🔵',A:'A',K:'K',Q:'Q',J:'J'};
+    const multOrder=[1,2,5,10,15,20];for(let i=multOrder.length-1;i>0;i--){const k=rnd(i+1);[multOrder[i],multOrder[k]]=[multOrder[k],multOrder[i]];}
+    detail={grid,winLines,multTotal,multipliers:multOrder,multiplierProbs:mpUse,paytable:PAY,lineWin,totalMult,maxWin:maxWinMult,capped:lineWin*multTotal>maxWinMult,visual:grid.map(r=>r.map(x=>EM[x]).join('')).join(' / ')};
     result=totalMult>0?'جواهر ×'+totalMult+' 💎':'لا خط رابح';
   }else if(game==='blackjack'){
     const existing=casinoSessions[auth.id];
@@ -629,7 +645,7 @@ app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)re
     if(!Number.isFinite(edge)||edge<0||edge>50)return res.status(400).json({ok:false,error:'invalid edge for '+g});
     const extra={};const num=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number(v??d)||d));
     if(g==='gift-rain'){extra.duration=num(x.duration,20,5,120);extra.maxRecovery=num(x.maxRecovery,65,1,200);extra.speed=num(x.speed,3000,800,8000);extra.spawnRate=num(x.spawnRate,2,0.5,10);extra.giftProb=num(x.giftProb,30,0,90);extra.bombProb=num(x.bombProb,15,0,90);extra.bombDeduct=num(x.bombDeduct,20,0,100);extra.valueRanges=x.valueRanges||c.games[g].valueRanges;}
-    if(g==='jewels'){extra.maxWin=num(x.maxWin,100,1,1000);extra.rtp=num(x.rtp,100,0,200);extra.multProb=num(x.multProb,25,0,100);extra.winProb=num(x.winProb,20,0,100);extra.nearMiss=num(x.nearMiss,25,0,100);extra.multipliers=Array.isArray(x.multipliers)?x.multipliers.slice(0,3).map(v=>Math.max(1,Number(v)||1)):(c.games[g].multipliers||[1,2,10]);extra.symbolWeights=x.symbolWeights||c.games[g].symbolWeights;extra.paytable=x.paytable||c.games[g].paytable;}
+    if(g==='jewels'){extra.maxWin=num(x.maxWin,100,1,1000);extra.winRateMin=num(x.winRateMin,10,0,100);extra.winRateMax=Math.max(extra.winRateMin,num(x.winRateMax,25,0,100));extra.payVersion=4;extra.multipliers=[1,2,5,10,15,20];{const DEF={'1':75,'2':16,'5':5,'10':2.5,'15':1,'20':0.5};const src=(x.multiplierProbs&&typeof x.multiplierProbs==='object')?x.multiplierProbs:(c.games[g].multiplierProbs||DEF);const pr={};let tot=0;for(const m of[1,2,5,10,15,20]){pr[m]=Math.min(100,Math.max(0,Number(src[m])||0));tot+=pr[m];}extra.multiplierProbs=tot>0?pr:DEF;}extra.paytable={red:50,purple:25,green:15,blue:10,A:6,K:4,Q:3,J:2};}
     c.games[g]={enabled:x.enabled!==false,minBet,maxBet,edge,...extra};}
   audit('casino-config',JSON.stringify(c.games));res.json({ok:true,games:casinoPublicCfg()});});
 app.get('/admin/casino/log',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const limit=Math.min(1000,Math.max(1,Number(req.query.limit)||200));res.json({ok:true,stats:casinoStats(),log:casinoLog.slice(-limit).reverse()});});
