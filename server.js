@@ -1134,6 +1134,7 @@ io.on('connection', (socket) => {
         if (sid !== socket.id && u.userId && String(u.userId) === String(verifiedId)) {
           if (u.seat !== null && u.seat !== undefined) r0.seats[u.seat] = null;
           r0.users.delete(sid);
+          io.to(sid).emit('room-replaced', { roomId: currentRoom });
           socket.to(currentRoom).emit('user-left', { id: sid, name: u.name, roomId: currentRoom });
         }
       }
@@ -1167,10 +1168,28 @@ io.on('connection', (socket) => {
     currentRoom = null;
   });
 
-  socket.on('room-sync', () => {
+  socket.on('room-sync', (payload = {}) => {
     if (!currentRoom) return;
     const room = getRoom(currentRoom);
-    if (!room.users.has(socket.id)) return;
+    if (!room.users.has(socket.id)) {
+      /* انشال هالاتصال من الغرفة (نسخة تانية بنفس الحساب دخلت، أو
+         انقطاع) والمستخدم لسا شايف حاله بالغرفة: منرجّعه فوراً بدل
+         السكوت، وإلا بيضل شايف عدد ١ وناس مكررة للأبد. */
+      const auth = verifyToken(payload.token);
+      if (auth) {
+        for (const [sid, u] of [...room.users.entries()]) {
+          if (sid !== socket.id && u.userId && String(u.userId) === String(auth.id)) {
+            if (u.seat !== null && u.seat !== undefined) room.seats[u.seat] = null;
+            room.users.delete(sid);
+            io.to(sid).emit('room-replaced', { roomId: currentRoom });
+            socket.to(currentRoom).emit('user-left', { id: sid, name: u.name, roomId: currentRoom });
+          }
+        }
+      }
+      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
+      socket.join(currentRoom);
+      socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, roomId: currentRoom });
+    }
     socket.emit('room-state', {
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
@@ -1237,6 +1256,7 @@ io.on('connection', (socket) => {
     if (user && user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
     room.users.delete(socket.id);
     socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
+    io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
     if (room.users.size === 0) delete rooms[currentRoom];
   });
 });
