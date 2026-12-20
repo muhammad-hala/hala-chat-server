@@ -1112,15 +1112,41 @@ io.on('connection', (socket) => {
     const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest';
     if (!roomId) return;
     userName = String(name || 'ضيف').slice(0, 30);
-    currentRoom = String(roomId).slice(0, 80);
+    const nextRoom = String(roomId).slice(0, 80);
+    if (currentRoom && currentRoom !== nextRoom) {
+      const old = rooms[currentRoom];
+      if (old) {
+        const ou = old.users.get(socket.id);
+        if (ou && ou.seat !== null && ou.seat !== undefined) old.seats[ou.seat] = null;
+        old.users.delete(socket.id);
+        socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
+        io.to(currentRoom).emit('seats', old.seats, { roomId: currentRoom });
+        if (old.users.size === 0) delete rooms[currentRoom];
+      }
+      socket.leave(currentRoom);
+    }
+    currentRoom = nextRoom;
     socket.join(currentRoom);
     if (verifiedId) socket.join('user:' + verifiedId);
     const room = getRoom(currentRoom);
     const cleanMeta = sanitizeMeta(meta);
-    room.users.set(socket.id, { name: userName, seat: null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
-    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta });
+    const prevUser = room.users.get(socket.id);
+    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
+    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, roomId: currentRoom });
     socket.emit('room-state', {
-      users: [...room.users.entries()].map(([id, u]) => ({ id, ...u })),
+      roomId: currentRoom,
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
+      seats: room.seats
+    });
+  });
+
+  socket.on('room-sync', () => {
+    if (!currentRoom) return;
+    const room = getRoom(currentRoom);
+    if (!room.users.has(socket.id)) return;
+    socket.emit('room-state', {
+      roomId: currentRoom,
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
       seats: room.seats
     });
   });
@@ -1143,7 +1169,7 @@ io.on('connection', (socket) => {
     if (user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
     room.seats[seat] = socket.id;
     user.seat = seat;
-    io.to(currentRoom).emit('seats', room.seats);
+    io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
   });
 
   socket.on('raise-hand', () => { if(!currentRoom) return; io.to(currentRoom).emit('raise-hand',{id:socket.id,name:userName,at:Date.now()}); });
@@ -1155,7 +1181,7 @@ io.on('connection', (socket) => {
     if (!user) return;
     if (user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
     user.seat = null;
-    io.to(currentRoom).emit('seats', room.seats);
+    io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
   });
 
   socket.on('signal', ({ to, data } = {}) => {
@@ -1183,7 +1209,7 @@ io.on('connection', (socket) => {
     const user = room.users.get(socket.id);
     if (user && user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
     room.users.delete(socket.id);
-    socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName });
+    socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
     if (room.users.size === 0) delete rooms[currentRoom];
   });
 });
