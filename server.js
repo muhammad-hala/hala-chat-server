@@ -1145,6 +1145,7 @@ io.on('connection', (socket) => {
     room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
     socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, roomId: currentRoom });
     socket.emit('room-state', {
+      authStale: !!(token && !auth),
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
       seats: room.seats
