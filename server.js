@@ -1107,7 +1107,7 @@ io.on('connection', (socket) => {
   let currentRoom = null;
   let userName = 'ضيف';
 
-  socket.on('join-room', (payload = {}) => {
+  socket.on('join-room', (payload = {}, ack) => {
     const { roomId, name, meta, token, userId, role } = payload;
     const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest';
     if (!roomId) return;
@@ -1145,12 +1145,14 @@ io.on('connection', (socket) => {
     const prevUser = room.users.get(socket.id);
     room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
     socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, roomId: currentRoom });
-    socket.emit('room-state', {
+    const state = {
       authStale: !!(token && !auth),
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
       seats: room.seats
-    });
+    };
+    socket.emit('room-state', state);
+    if (typeof ack === 'function') ack(state);
   });
 
   socket.on('leave-room', () => {
@@ -1168,7 +1170,14 @@ io.on('connection', (socket) => {
     currentRoom = null;
   });
 
-  socket.on('room-sync', (payload = {}) => {
+  socket.on('room-sync', (payload = {}, ack) => {
+    /* العميل بيبعت roomId صراحة: إذا كان اتصاله انشال من الغرفة
+       أو وصل leave-room متأخر، منرجّعه لنفس الغرفة فوراً بدل السكوت */
+    const wanted = payload.roomId ? String(payload.roomId).slice(0, 80) : null;
+    if (wanted && wanted !== currentRoom) {
+      if (payload.name) userName = String(payload.name).slice(0, 30);
+      currentRoom = wanted;
+    }
     if (!currentRoom) return;
     const room = getRoom(currentRoom);
     if (!room.users.has(socket.id)) {
@@ -1190,11 +1199,13 @@ io.on('connection', (socket) => {
       socket.join(currentRoom);
       socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, roomId: currentRoom });
     }
-    socket.emit('room-state', {
+    const state = {
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
       seats: room.seats
-    });
+    };
+    socket.emit('room-state', state);
+    if (typeof ack === 'function') ack(state);
   });
 
   socket.on('user-meta', (meta) => {
