@@ -8737,7 +8737,7 @@
         if(!currentRoom.seaters[i] && !currentRoom.locked[i]){ idx = i; break; }
       }
       if(idx === -1){ toast("المايكات مليانة أو مقفلة حالياً، استنى شوي"); return; }
-      currentRoom.seaters[idx] = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+      currentRoom.seaters[idx] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
       mySeat = idx; myMuted = false;
       micTakenCount++; checkBadges();
       renderSeats(); updateMicBtn();
@@ -9651,7 +9651,7 @@
           if(window.HALA_LIVE_TAKE_SEAT && window.HALA_LIVE_TAKE_SEAT(t.idx)) return;
           if(mySeat >= 0){ toast("أنت على مايك أصلاً — انزل أولاً بضغطتين على زر المايك"); return; }
           if(currentRoom.closed){ toast("الغرفة مغلقة"); return; }
-          currentRoom.seaters[t.idx] = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+          currentRoom.seaters[t.idx] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
           mySeat = t.idx; myMuted = false; renderSeats(); updateMicBtn();
           sysMsg("طلعت على المايك 🎙️ صار فيك تحكي");
           ensureAudio();
@@ -9784,7 +9784,7 @@
       var hostBtn = document.createElement("button");
       hostBtn.className = "mini-btn warn"; hostBtn.textContent = "تولّي المضيف 👑";
       hostBtn.addEventListener("click", function(){
-        currentRoom.host = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+        currentRoom.host = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
         if(mySeat >= 0){ currentRoom.seaters[mySeat] = null; stopMic(); mySeat = -1; myMuted = false; updateMicBtn(); }
         renderSeats(); openAdmin();
         sysMsg("صار " + ME + " مضيف الغرفة 👑"); toast("صرت مضيف الغرفة");
@@ -9894,7 +9894,7 @@
     var room = {
       id: Date.now(), name: name, cat: $("newRoomCat").value, mood: "fun", hot:false, listeners: 1,
       mine:true, ownerId:myAccountId || 0, createdAt:Date.now(), country:"سوريا", flag:"🇸🇾",
-      host: { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false },
+      host: { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false },
       cover: pendingRoomCover || null,
       seatCount: parseInt(($("newRoomSeats") || {}).value, 10) || 15,
       seaters: [], locked: [],
@@ -11355,8 +11355,7 @@
   function openUserProfile(name){
     var isMe = name === ME;
     var fr = FRIENDS.filter(function(f){ return f.name === name; })[0];
-    var lvl = isMe ? (typeof xpLevel !== "undefined" ? xpLevel : 8) : fr ? fr.lvl : 0;
-    if(!lvl){ var h = 0; for(var i = 0; i < name.length; i++) h += name.charCodeAt(i); lvl = 5 + (h % 35); }
+    var lvl = isMe ? (typeof xpLevel !== "undefined" ? xpLevel : 1) : (window.HALA_LEVEL_CACHE&&window.HALA_LEVEL_CACHE[getUserId(name)]) || 1;
     var p = person(name, lvl);
     var bio = isMe ? $("profileBio").textContent : fr ? fr.bio : "عضو في حلا شات 🎙️ بيحب السهرات والدردشة الصوتية";
     var h2 = 0; for(var j = 0; j < name.length; j++) h2 = (h2 * 31 + name.charCodeAt(j)) % 9973;
@@ -11388,7 +11387,7 @@
       (isMe
         ? '<button class="stat" type="button" data-social-list="visitors" aria-label="قائمة زوار بروفايلي"><b>' + fmt(visitorsCount) + '</b><span>زوار بروفايلي</span></button>'
         : '<div class="stat"><b>' + fmt(giftsGot) + '</b><span>هدية استلمها</span></div>') +
-      '<div class="stat"><b>Lv.' + lvl + '</b><span>المستوى</span></div>' +
+      '<div class="stat"><b data-main-lvl="'+getUserId(name)+'">Lv.' + lvl + '</b><span>المستوى</span></div>' +
       '<div class="stat"><b>' + getUserId(name) + '</b><span>الآيدي</span></div>' +
       '<div class="stat"><b>' + fmt(giftsGot) + '</b><span>هدية استلمها</span></div></div></div>';
     var acts = document.createElement("div"); acts.className = "sheet-actions";
@@ -11446,6 +11445,7 @@
     }
     body.appendChild(acts);
     $("profileOverlay").classList.remove("hidden");
+    if(window.HALA_FETCH_LEVEL) window.HALA_FETCH_LEVEL(getUserId(name));
   }
   var upClose = $("userProfileClose"); if(upClose) upClose.addEventListener("click", function(){ $("profileOverlay").classList.add("hidden"); });
   var upOv = $("profileOverlay"); if(upOv) upOv.addEventListener("click", function(e){ if(e.target === this) this.classList.add("hidden"); });
@@ -12082,7 +12082,8 @@
   var xpHistory = [];
   var XP_TITLES = ["مبتدئ 🌱","وافد جديد ✨","صوت معروف 🎙️","نجم صاعد 🌟","نجم الغرف ⭐","أسطورة صاعدة 🔥","ملك المايك 👑","أسطورة حلا شات 💎"];
   function xpTitle(){ return XP_TITLES[Math.min(XP_TITLES.length - 1, Math.max(0, xpLevel - 3))]; }
-  function renderXP(){
+  window.HALA_APPLY_MAIN_XP=function(xp){xp=Math.max(0,Math.floor(Number(xp)||0));if(xp>xpTotal){xpTotal=xp;xpLevel=Math.floor(xp/1000)+1;xpInLevel=xp%1000;renderXP();}};
+  function renderXP(){ if(window.HALA_SYNC_XP) window.HALA_SYNC_XP(xpTotal);
     var pct = Math.min(100, Math.round(xpInLevel / 1000 * 100));
     var t1 = $("topXpTitle"); if(t1) t1.textContent = "المستوى Lv." + xpLevel + " — " + xpTitle();
     var t2 = $("topXpSub"); if(t2) t2.textContent = "XP: " + fmt(xpInLevel) + " / 1,000 للمستوى الجاي · مجموع XP: " + fmt(xpTotal);
@@ -16983,7 +16984,7 @@
     }
     for(var i = 0; i < currentRoom.seaters.length; i++){
       if(!currentRoom.seaters[i] && !(currentRoom.locked && currentRoom.locked[i])){
-        currentRoom.seaters[i] = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+        currentRoom.seaters[i] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
         mySeat = i; myMuted = false; micTakenCount++; checkBadges();
         renderSeats(); updateMicBtn();
         sysMsg("طلعت على المايك بموافقة المضيف 🎙️");
@@ -17953,7 +17954,7 @@
     liveWantedSeat = idx;
     liveSocket.emit("take-mic", { seat:idx });
     liveSeatsArr[idx] = liveSocket.id; liveSeatOwner[idx] = liveSocket.id;
-    currentRoom.seaters[idx] = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+    currentRoom.seaters[idx] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
     mySeat = idx; myMuted = false;
     micTakenCount++; checkBadges();
     renderSeats(); updateMicBtn();
@@ -18126,9 +18127,9 @@
       }
       if(sid !== liveSeatOwner[i]){
         if(sid === myId){
-          currentRoom.seaters[i] = { name:ME, lvl:8, color:"#7c3aed", muted:myMuted, speaking:false };
+          currentRoom.seaters[i] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:myMuted, speaking:false };
         } else if(sid){
-          currentRoom.seaters[i] = person(liveUsers[sid] ? liveUsers[sid].name : "ضيف", 10);
+          currentRoom.seaters[i] = person(liveUsers[sid] ? liveUsers[sid].name : "ضيف", (liveUsers[sid]&&liveUsers[sid].level)||1);
           currentRoom.seaters[i].muted = !!liveMutedNames[currentRoom.seaters[i].name];
         } else {
           currentRoom.seaters[i] = null;
@@ -18136,7 +18137,7 @@
         liveSeatOwner[i] = sid;
       } else if(sid && sid !== myId){
         var nm = liveUsers[sid] ? liveUsers[sid].name : null;
-        if(nm && (!currentRoom.seaters[i] || currentRoom.seaters[i].name !== nm)) currentRoom.seaters[i] = person(nm, 10);
+        if(nm && (!currentRoom.seaters[i] || currentRoom.seaters[i].name !== nm)) currentRoom.seaters[i] = person(nm, (liveUsers[sid]&&liveUsers[sid].level)||1);
         if(currentRoom.seaters[i]) currentRoom.seaters[i].muted = !!liveMutedNames[currentRoom.seaters[i].name];
       }
       if(sid === myId) foundMySeat = i;
@@ -18268,7 +18269,7 @@
       liveWantedSeat = idx;
       liveSocket.emit("take-mic", { seat: idx });
       liveSeatsArr[idx] = liveSocket.id; liveSeatOwner[idx] = liveSocket.id;
-      currentRoom.seaters[idx] = { name:ME, lvl:8, color:"#7c3aed", muted:false, speaking:false };
+      currentRoom.seaters[idx] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:false, speaking:false };
       mySeat = idx; myMuted = false;
       micTakenCount++; checkBadges();
       renderSeats(); updateMicBtn();
@@ -18496,7 +18497,7 @@
         liveSocket.emit("take-mic", { seat: seatBack });
         liveSeatsArr[seatBack] = liveSocket.id;
         liveSeatOwner[seatBack] = liveSocket.id;
-        currentRoom.seaters[seatBack] = { name:ME, lvl:8, color:"#7c3aed", muted:forceMutedMe, speaking:false };
+        currentRoom.seaters[seatBack] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:forceMutedMe, speaking:false };
         mySeat = seatBack; myMuted = forceMutedMe;
         if(micStream && myMuted) micStream.getAudioTracks().forEach(function(t){ t.enabled = false; });
         renderSeats(); updateMicBtn();
@@ -32051,7 +32052,10 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
   var view=document.getElementById("viewLevel");
   if(view&&!document.getElementById("halaLevelsCard2")){var d2=document.createElement("div");d2.id="halaLevelsCard2";d2.innerHTML=cardHTML();var head=view.querySelector("h2");if(head&&head.parentNode)head.parentNode.insertBefore(d2,head.nextSibling);else view.appendChild(d2);}
  }
- function paint(levels){
+ window.HALA_LEVEL_CACHE=window.HALA_LEVEL_CACHE||{};
+ window.HALA_FETCH_LEVEL=function(id){if(!id)return;fetch(API+"/levels/user?id="+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(j){if(j&&j.ok){window.HALA_LEVEL_CACHE[id]=j.level;document.querySelectorAll('[data-main-lvl="'+id+'"]').forEach(function(e){e.textContent="Lv."+j.level;});}}).catch(function(){});};
+ var syncT=null,lastXp=-1;window.HALA_SYNC_XP=function(xp){xp=Math.floor(Number(xp)||0);if(xp===lastXp)return;lastXp=xp;clearTimeout(syncT);syncT=setTimeout(function(){var t=token();if(!t)return;fetch(API+"/levels/xp",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({xpTotal:xp})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)paint(j.levels);}).catch(function(){});},600);};
+ function paint(levels){ if(levels.main&&window.HALA_APPLY_MAIN_XP)window.HALA_APPLY_MAIN_XP(levels.main.xp);
   ["wealth","support","attraction"].forEach(function(k){var x=levels[k];if(!x)return;
    document.querySelectorAll('[data-hl="'+k+'Lvl"]').forEach(function(e){e.textContent="Lv."+x.level+(x.pinned?" 📌":"");});
    document.querySelectorAll('[data-hl="'+k+'Name"]').forEach(function(e){e.textContent=x.name||"";});
@@ -32060,7 +32064,7 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
   });}
  function load(){ensure();var t=token();if(!t)return;
   fetch(API+"/levels/me",{headers:{Authorization:"Bearer "+t}}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)paint(j.levels);}).catch(function(){});}
- ensure();load();setInterval(load,15000);
+ ensure();load();setInterval(load,15000);setInterval(function(){document.querySelectorAll("[data-main-lvl]").forEach(function(e){var id=e.getAttribute("data-main-lvl");if(id&&!(window.HALA_LEVEL_CACHE&&window.HALA_LEVEL_CACHE[id]))window.HALA_FETCH_LEVEL(id);});},3000);
  document.addEventListener("visibilitychange",function(){if(!document.hidden)load();});
  window.HALA_LEVELS={refresh:load};
 })();

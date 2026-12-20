@@ -204,7 +204,7 @@ app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.crede
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } if(banned[fromId]){ banned[toId]=banned[fromId]; delete banned[fromId]; } rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
-app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner'}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member'}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
+app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner',level:userLevels('1').main.level}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member',level:userLevels(id).main.level}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
 app.get('/rooms', (req,res)=>{ res.json({ok:true,rooms:Object.values(roomRegistry).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
@@ -954,7 +954,9 @@ function userLevels(id){
  sup.name=c.supportNames[sup.level-1];sup.pinned=!!pin.support;
  wea.name=c.wealthNames[wea.level-1];wea.pinned=!!pin.wealth;wea.balance=balance;
  att.name=c.attractionNames[att.level-1];att.pinned=!!pin.attraction;
- return {support:sup,wealth:wea,attraction:att};}
+ const mainXp=Math.max(0,Math.floor(Number(a.mainXp)||0));
+ const main={level:Math.floor(mainXp/1000)+1,xp:mainXp,xpInLevel:mainXp%1000,nextAt:(Math.floor(mainXp/1000)+1)*1000};
+ return {main,support:sup,wealth:wea,attraction:att};}
 function addSupportPoints(id,amount){
  amount=Math.floor(Number(amount)||0);if(amount<=0||!id)return;
  accounts[String(id)]=accounts[String(id)]||{coins:0};
@@ -965,6 +967,8 @@ function addAttractionPoints(id,amount){
  accounts[String(id)].attractionPoints=Math.max(0,Math.floor(Number(accounts[String(id)].attractionPoints)||0))+amount;}
 app.get('/levels/config',(req,res)=>{const c=levelCfg();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames});});
 app.get('/levels/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,id:String(auth.id),levels:userLevels(auth.id)});});
+app.get('/levels/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});const l=userLevels(id);res.json({ok:true,id,level:l.main.level,levels:{main:l.main,support:{level:l.support.level,name:l.support.name},wealth:{level:l.wealth.level,name:l.wealth.name},attraction:{level:l.attraction.level,name:l.attraction.name}}});});
+app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);accounts[id]=accounts[id]||{coins:0};const incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(accounts[id].mainXp)||0));if(incoming>before){accounts[id].mainXp=incoming;scheduleSave();}res.json({ok:true,id,levels:userLevels(id)});});
 app.get('/admin/wealth-level',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
  const c=levelCfg();const pins=Object.entries(c.pins).map(([id,p])=>({id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||'',support:p.support||0,wealth:p.wealth||0,attraction:p.attraction||0,levels:userLevels(id)}));
  res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames,pins});});
@@ -1616,12 +1620,12 @@ io.on('connection', (socket) => {
     const room = getRoom(currentRoom);
     const cleanMeta = sanitizeMeta(meta);
     const prevUser = room.users.get(socket.id);
-    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
-    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, roomId: currentRoom });
+    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
+    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, level: verifiedId?userLevels(verifiedId).main.level:1, roomId: currentRoom });
     const state = {
       authStale: !!(token && !auth),
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1) })),
       seats: room.seats
     };
     socket.emit('room-state', state);
@@ -1668,13 +1672,13 @@ io.on('connection', (socket) => {
           }
         }
       }
-      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
+      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
       socket.join(currentRoom);
-      socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, roomId: currentRoom });
+      socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, level: auth?userLevels(auth.id).main.level:1, roomId: currentRoom });
     }
     const state = {
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1) })),
       seats: room.seats
     };
     socket.emit('room-state', state);
