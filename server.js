@@ -300,8 +300,8 @@ app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!au
    between, so a bet can never overdraw or double-spend on this instance.
    clientRequestId makes retries idempotent (same result, no second debit). */
 const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti','gift-rain','jewels'];
-function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();games['gift-rain']={enabled:true,minBet:1000,maxBet:100000,edge:0,duration:20,maxRecovery:65,speed:3000,spawnRate:2,giftProb:30,bombProb:15,bombDeduct:20,valueRanges:{coin:[2,4],gift:[4,7],jewel:[9,15]}};games['jewels']={enabled:true,minBet:1000,maxBet:50000,edge:0,maxWin:100,rtp:100,multProb:25,winProb:20,nearMiss:25,multipliers:[1,2,10],symbolWeights:{blue:16,green:14,pink:12,purple:10,red:8,cyan:6,orange:4,A:6,K:8,Q:10,J:12},paytable:{blue:0.5,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:10,K:6,Q:4,J:2}};return{games};}
-function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
+function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();games['gift-rain']={enabled:true,minBet:1000,maxBet:100000,edge:0,duration:20,maxRecovery:65,speed:3000,spawnRate:2,giftProb:30,bombProb:15,bombDeduct:20,valueRanges:{coin:[2,4],gift:[4,7],jewel:[9,15]}};games['jewels']={enabled:true,minBet:100,maxBet:100000,payVersion:2,edge:0,maxWin:100,rtp:100,multProb:25,winProb:20,nearMiss:25,multipliers:[1,2,10],symbolWeights:{blue:16,green:14,pink:12,purple:10,red:8,cyan:6,orange:4,A:6,K:8,Q:10,J:12},paytable:{blue:10,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:6,K:4,Q:3,J:2}};return{games};}
+function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};const j=casinoConfig.games['jewels'];if(j.payVersion!==2){const d=casinoDefaults().games['jewels'];j.minBet=d.minBet;j.maxBet=d.maxBet;j.paytable=d.paytable;j.payVersion=2;}return casinoConfig;}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={...c.games[g],enabled:!!c.games[g].enabled};return out;}
 function casinoStats(){const st={};for(const g of CASINO_GAMES)st[g]={plays:0,wagered:0,paidOut:0,houseProfit:0};for(const e of casinoLog){const x=st[e.game];if(!x)continue;x.plays++;x.wagered+=e.bet;x.paidOut+=e.payout;x.houseProfit+=e.bet-e.payout;}return st;}
 function casinoRecord(e){casinoLog.push(e);if(casinoLog.length>5000)casinoLog=casinoLog.slice(-5000);
@@ -438,7 +438,7 @@ app.post('/casino/play',(req,res)=>{
       if(pr.score>dr.score){const mult=[2,3,4,6,8,10][pr.cat];payout=Math.floor(bet*mult*edgeMul);result='فزت بـ'+pr.label+' ×'+mult+' 🎉';}else if(pr.score===dr.score){payout=bet;result='تعادل، رجع رهانك';}else result='الديار فاز بـ'+dr.label;
     }
   }else if(game==='jewels'){
-    const PAY0={blue:0.5,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:10,K:6,Q:4,J:2};
+    const PAY0={blue:10,green:0.7,pink:1,purple:1.4,red:2,cyan:3,orange:5,A:6,K:4,Q:3,J:2};
     const PAY={...PAY0,...(cfg.paytable||{})};const W0={blue:16,green:14,pink:12,purple:10,red:8,cyan:6,orange:4,A:6,K:8,Q:10,J:12};
     const W={...W0,...(cfg.symbolWeights||{})};const SYMS=Object.keys(PAY0);
     const tot=SYMS.reduce((a,x)=>a+Math.max(0,Number(W[x])||0),0)||1;
@@ -460,7 +460,7 @@ app.post('/casino/play',(req,res)=>{
     const totalMult=Math.min(maxWinMult,Math.floor(lineWin*multTotal*rtp*100)/100);
     payout=Math.floor(bet*totalMult);
     const EM={blue:'🔵',green:'🟢',pink:'🩷',purple:'🟣',red:'🔴',cyan:'🩵',orange:'🟠',A:'A',K:'K',Q:'Q',J:'J'};
-    detail={grid,winLines,multCells:[],multTotal,multipliers:mults,paytable:PAY,lineWin,totalMult,maxWin:maxWinMult,visual:grid.map(r=>r.map(x=>EM[x]).join('')).join(' / ')};
+    const multOrder=mults.slice();for(let i=multOrder.length-1;i>0;i--){const k=rnd(i+1);[multOrder[i],multOrder[k]]=[multOrder[k],multOrder[i]];}detail={grid,winLines,multCells:[],multTotal,multipliers:multOrder,paytable:PAY,lineWin,totalMult,maxWin:maxWinMult,visual:grid.map(r=>r.map(x=>EM[x]).join('')).join(' / ')};
     result=totalMult>0?'جواهر ×'+totalMult+' 💎':'لا خط رابح';
   }else if(game==='blackjack'){
     const existing=casinoSessions[auth.id];
