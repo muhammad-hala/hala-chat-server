@@ -56,9 +56,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let gamesConfig=null; let migrations={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,gamesConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; gamesConfig=st.gamesConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let migrations={};
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,migrations,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; migrations=st.migrations||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // One-time owner-ordered grant (2026-12-20): +1,000,000,000 coins to ID 2.
@@ -330,16 +330,21 @@ app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!au
    Balance mutation is synchronous check+debit+credit with no await in
    between, so a bet can never overdraw or double-spend on this instance.
    clientRequestId makes retries idempotent (same result, no second debit). */
-const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti','gift-rain','jewels','royal-tower','eagle-race'];
+const CASINO_GAMES=['slots','roulette','royal-roulette','slots777','slots777-fruit','royal-jackpot','blackjack','baccarat','dice-luck','crash','mines','plinko','casino','fairy-wheel','teenpatti','gift-rain','jewels','royal-tower','eagle-race','treasure-auction','gem-memory','king-timing'];
 const FOUR_GAMES=['gift-rain','jewels','royal-tower','eagle-race'];
+const THREE_GAMES=['treasure-auction','gem-memory','king-timing'];
+const SEVEN_GAMES=[...FOUR_GAMES,...THREE_GAMES];
 function casinoDefaults(){const g=()=>({enabled:true,minBet:100,maxBet:100000,edge:5});const games={};for(const x of CASINO_GAMES)games[x]=g();
 games['gift-rain']={enabled:true,minBet:1000,maxBet:100000,edge:0,winRateMin:35,winRateMax:55,maxWin:3,duration:20,pieces:30};
 games['jewels']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:10,winRateMax:25,maxWin:100};
 games['royal-tower']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:20,winRateMax:35,maxWin:50,floors:20,doors:3};
 games['eagle-race']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:15,winRateMax:30,maxWin:10};
-return{games,fourSpecVersion:2};}
+games['treasure-auction']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:20,winRateMax:35,maxWin:5,duration:20};
+games['gem-memory']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:20,winRateMax:35,maxWin:50};
+games['king-timing']={enabled:true,minBet:100,maxBet:100000,edge:0,winRateMin:15,winRateMax:30,maxWin:10,maxRounds:15};
+return{games,fourSpecVersion:2,threeSpecVersion:1};}
 function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();
- if(casinoConfig.fourSpecVersion!==2){const d=casinoDefaults();for(const g of FOUR_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.fourSpecVersion=2;}
+ if(casinoConfig.fourSpecVersion!==2){const d=casinoDefaults();for(const g of FOUR_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.fourSpecVersion=2;} if(casinoConfig.threeSpecVersion!==1){const d=casinoDefaults();casinoConfig.games=casinoConfig.games||{};for(const g of THREE_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.threeSpecVersion=1;}
  for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
 function drawWin(cfg){const lo=Math.min(100,Math.max(0,Number(cfg.winRateMin)||0)),hi=Math.min(100,Math.max(lo,Number(cfg.winRateMax)||lo));const rate=lo+(hi-lo)*(crypto.randomInt(10001)/10000);return{rate:Math.round(rate*10)/10,win:crypto.randomInt(10000)<rate*100};}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={...c.games[g],enabled:!!c.games[g].enabled};return out;}
@@ -391,7 +396,7 @@ app.post('/casino/play',(req,res)=>{
   const game=String(req.body.game||'');const choice=String(req.body.choice||'');const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;
   const dup=casinoDup(auth.id,reqId);
   if(dup)return res.json({ok:true,duplicate:true,game:dup.game,bet:dup.bet,payout:dup.payout,net:dup.net,result:dup.result,detail:dup.detail,balance:(accounts[auth.id]||{}).coins||0,entryId:dup.id});
-  if(game==='mines'||game==='gift-rain'||game==='royal-tower')return res.status(400).json({ok:false,error:'session required'});
+  if(game==='mines'||game==='gift-rain'||game==='royal-tower'||THREE_GAMES.includes(game))return res.status(400).json({ok:false,error:'session required'});
   const v=casinoValidateBet(auth,game,req.body.bet);
   if(v.error)return res.status(400).json({ok:false,error:v.error});
   const{bet,cfg}=v;const edgeMul=1-Math.min(50,Math.max(0,Number(cfg.edge)||0))/100;
@@ -731,8 +736,144 @@ app.post('/casino/royal-tower/cashout',(req,res)=>{const auth=requireAuth(req,re
  const pay=Math.floor(sess.bet*towerMult(sess.floor,sess.maxWin));
  const where=sess.floor>0?('الطابق '+sess.floor+' «'+TOWER_FLOORS[sess.floor-1].name+'»'):'المدخل';
  res.json(towerSettle(auth,sess,pay,'خرجت بالكنز من '+where+' 🏰 ×'+towerMult(sess.floor,sess.maxWin)));});
+
+/* ===== Three games: treasure auction / gem memory / king timing ===== */
+const AUCTION_BOTS=['أبو الدهب','سارة المزايدة','الذئب','ليلى','السلطان'];
+const MEMORY_MULT={3:1.2,4:1.8,5:2.6,6:3.8,7:5.5,8:8,9:12,10:18,11:28,12:50};
+const TIMING_ZONES=[{name:'ملكية',mult:10,width:8,color:'#e879f9'},{name:'ذهبية',mult:4,width:20,color:'#f6c453'},{name:'فضية',mult:2.5,width:38,color:'#cbd5e1'},{name:'برونزية',mult:1.5,width:64,color:'#d97706'}];
+function threeKey(game,id){return game+':'+id;}
+function threeSettle(auth,game,sess,totalBet,payout,result,detail){
+ sess.status='done';sess.payout=payout;accounts[auth.id].coins+=totalBet;
+ const out=casinoSettle(auth,game,totalBet,payout,result,detail,sess.reqId);
+ out.session=threePublic(game,sess);return out;}
+function auctionApplyBots(sess){
+ const now=Date.now();
+ for(const b of sess.botBids){if(!b.done&&now>=sess.startedAt+b.at&&sess.leader!=='bot:'+b.name){
+   // bot only counters if player leads and price below its ceiling
+   if(sess.leader==='player'&&sess.price<b.ceiling){sess.price+=b.inc;sess.leader='bot:'+b.name;sess.history.push({who:b.name,price:sess.price,at:Date.now()});}
+   b.done=true;}}
+}
+function threePublic(game,sess){if(!sess)return null;
+ if(game==='treasure-auction'){if(sess.status==='playing')auctionApplyBots(sess);
+  return{status:sess.status,bet:sess.bet,price:sess.price,leader:sess.leader,escrow:sess.escrow,duration:20,
+   startedAt:sess.startedAt,endsAt:sess.startedAt+20000,bots:AUCTION_BOTS,history:sess.history.slice(-12),
+   chestValue:sess.status==='done'?sess.chestValue:null,payout:sess.payout==null?null:sess.payout};}
+ if(game==='gem-memory')return{status:sess.status,bet:sess.bet,level:sess.level,sequence:sess.sequence.slice(),
+  step:sess.step,multiplier:MEMORY_MULT[sess.level]||1,nextMultiplier:MEMORY_MULT[sess.level+1]||null,
+  cashout:sess.level>3?Math.floor(sess.bet*Math.min(sess.maxWin,MEMORY_MULT[sess.level-1]||1)):0,
+  payout:sess.payout==null?null:sess.payout};
+ return{status:sess.status,bet:sess.bet,round:sess.round,maxRounds:15,period:sess.period,startedAt:sess.roundStartedAt,
+  serverNow:Date.now(),angleOffset:sess.angleOffset||0,zoneScale:sess.zoneScale,zones:TIMING_ZONES,accumulated:sess.accumulated,
+  cashout:sess.round>1?Math.floor(sess.bet*Math.min(sess.maxWin,sess.accumulated)):0,lastZone:sess.lastZone||null,
+  payout:sess.payout==null?null:sess.payout};}
+function threeStart(game){return (req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const reqId=String(req.body.clientRequestId||'').slice(0,80)||null,key=threeKey(game,auth.id),ex=threeSessions[key];
+ if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:threePublic(game,ex)});
+  return res.status(409).json({ok:false,error:'عندك جولة شغالة بهاللعبة، كمّلها أول',session:threePublic(game,ex)});}
+ const v=casinoValidateBet(auth,game,req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const drawn=drawWin(v.cfg);let sess;
+ if(game==='treasure-auction'){
+  const ceiling=v.bet+(drawn.win?1000+rnd(3000):6000+rnd(14000));
+  const botBids=[];let t=2500+rnd(2500);
+  while(t<18500){botBids.push({at:t,name:AUCTION_BOTS[rnd(AUCTION_BOTS.length)],inc:[500,1000,2500][rnd(3)],ceiling:ceiling+rnd(2000),done:false});t+=2200+rnd(3200);}
+  sess={bet:v.bet,price:v.bet,escrow:v.bet,leader:'player',playerBid:false,botBids,history:[{who:'أنت',price:v.bet,at:Date.now()}],
+   chestMult:drawn.win?Math.round((1.2+rnd(181)/100)*100)/100:Math.round((40+rnd(56))/100*100)/100,
+   status:'playing',maxWin:Number(v.cfg.maxWin)||5,winRate:drawn.rate,lucky:drawn.win,reqId,startedAt:Date.now(),payout:null,chestValue:null};
+ }else if(game==='gem-memory'){
+  sess={bet:v.bet,level:3,sequence:memSeq(3,drawn.win),step:0,status:'playing',maxWin:Number(v.cfg.maxWin)||50,
+   winRate:drawn.rate,lucky:drawn.win,reqId,payout:null,at:Date.now()};
+ }else{
+  sess={bet:v.bet,round:1,period:2400,roundStartedAt:Date.now(),angleOffset:rnd(360),accumulated:1,zoneScale:drawn.win?1.3:0.8,
+   status:'playing',maxWin:Number(v.cfg.maxWin)||10,winRate:drawn.rate,lucky:drawn.win,reqId,payout:null,lastZone:null,at:Date.now()};
+ }
+ threeSessions[key]=sess;accounts[auth.id].coins-=v.bet;notifyBalance(auth.id,-v.bet,'casino-'+game+'-bet');scheduleSave();
+ res.json({ok:true,balance:accounts[auth.id].coins,session:threePublic(game,sess)});};}
+function memSeq(len,lucky){const seq=[];for(let i=0;i<len;i++){let x=rnd(9);
+ if(lucky){let guard=0;while(seq.includes(x)&&guard++<20)x=rnd(9);}seq.push(x);}return seq;}
+for(const g of THREE_GAMES){
+ app.post('/casino/'+g+'/start',threeStart(g));
+ app.get('/casino/'+g+'/state',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+  res.json({ok:true,session:threePublic(g,threeSessions[threeKey(g,auth.id)]),balance:(accounts[auth.id]||{}).coins||0});});
+}
+app.post('/casino/treasure-auction/bid',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('treasure-auction',auth.id)];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في مزاد شغال'});
+ auctionApplyBots(sess);
+ if(Date.now()>sess.startedAt+20000)return res.status(400).json({ok:false,error:'خلص وقت المزاد',session:threePublic('treasure-auction',sess)});
+ const inc=Number(req.body.increment);if(![500,1000,2500].includes(inc))return res.status(400).json({ok:false,error:'زيادة المزايدة لازم 500 أو 1,000 أو 2,500'});
+ if(sess.leader==='player')return res.status(400).json({ok:false,error:'أنت الأعلى حالياً، استنى مزايد تاني'});
+ const need=(sess.price+inc)-sess.escrow;
+ if((accounts[auth.id].coins||0)<need)return res.status(400).json({ok:false,error:'رصيدك ما بيكفي لهالمزايدة'});
+ accounts[auth.id].coins-=need;sess.escrow+=need;sess.price+=inc;sess.leader='player';sess.playerBid=true;
+ sess.history.push({who:'أنت',price:sess.price,at:Date.now()});scheduleSave();
+ res.json({ok:true,balance:accounts[auth.id].coins,session:threePublic('treasure-auction',sess)});});
+app.post('/casino/treasure-auction/finish',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('treasure-auction',auth.id)];
+ if(!sess)return res.status(400).json({ok:false,error:'ما في مزاد'});
+ if(sess.status==='done')return res.json({ok:true,balance:accounts[auth.id].coins,session:threePublic('treasure-auction',sess)});
+ auctionApplyBots(sess);
+ if(Date.now()<sess.startedAt+19500)return res.status(400).json({ok:false,error:'المزاد لسا ما خلص',session:threePublic('treasure-auction',sess)});
+ sess.chestValue=Math.floor(sess.price*sess.chestMult);
+ if(!sess.playerBid){
+  return res.json(threeSettle(auth,'treasure-auction',sess,sess.escrow,sess.escrow,
+   'ما زايدت بالمزاد، رجعلك رهانك كامل بلا أي خسارة 🔨',
+   {price:sess.price,chestValue:sess.chestValue,visual:'🔨 '+sess.escrow}));}
+ if(sess.leader==='player'){
+  const pay=Math.min(Math.floor(sess.bet*sess.maxWin),sess.chestValue);
+  return res.json(threeSettle(auth,'treasure-auction',sess,sess.escrow,pay,
+   'رسي المزاد عليك بـ'+sess.price.toLocaleString('en-US')+' وفتحت الصندوق: قيمته '+sess.chestValue.toLocaleString('en-US')+' 🔨',
+   {price:sess.price,chestValue:sess.chestValue,visual:'🔨 '+sess.chestValue}));}
+ return res.json(threeSettle(auth,'treasure-auction',sess,sess.escrow,sess.escrow,
+  'رسي المزاد على '+sess.leader.replace('bot:','')+' بـ'+sess.price.toLocaleString('en-US')+'، رجعلك كل مزايداتك كاملة بلا أي خسارة',
+  {price:sess.price,chestValue:sess.chestValue,visual:'🔨 '+sess.price}));});
+app.post('/casino/gem-memory/tap',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('gem-memory',auth.id)];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في جولة ذاكرة شغالة'});
+ const gem=Number(req.body.gem);if(!Number.isInteger(gem)||gem<0||gem>8)return res.status(400).json({ok:false,error:'جوهرة غير صحيحة'});
+ if(gem!==sess.sequence[sess.step])
+  return res.json(threeSettle(auth,'gem-memory',sess,sess.bet,0,'غلطت بالتسلسل عند الخطوة '+(sess.step+1)+' من '+sess.level+' 💎',{level:sess.level,visual:'💎 '+sess.level}));
+ sess.step++;
+ if(sess.step>=sess.level){
+  if(sess.level>=12){const pay=Math.floor(sess.bet*Math.min(sess.maxWin,MEMORY_MULT[12]));
+   return res.json(threeSettle(auth,'gem-memory',sess,sess.bet,pay,'كمّلت تسلسل 12 جوهرة! ×'+Math.min(sess.maxWin,MEMORY_MULT[12])+' 🏆',{level:12,visual:'🏆 ×50'}));}
+  sess.level++;sess.sequence=memSeq(sess.level,sess.lucky);sess.step=0;scheduleSave();
+  return res.json({ok:true,levelUp:true,balance:accounts[auth.id].coins,session:threePublic('gem-memory',sess)});}
+ scheduleSave();res.json({ok:true,balance:accounts[auth.id].coins,session:threePublic('gem-memory',sess)});});
+app.post('/casino/gem-memory/cashout',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('gem-memory',auth.id)];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في جولة ذاكرة شغالة'});
+ if(sess.level<=3)return res.status(400).json({ok:false,error:'كمّل أول تسلسل قبل الخروج بالربح'});
+ const mult=Math.min(sess.maxWin,MEMORY_MULT[sess.level-1]);
+ res.json(threeSettle(auth,'gem-memory',sess,sess.bet,Math.floor(sess.bet*mult),
+  'خرجت بالربح بعد تسلسل '+(sess.level-1)+' جواهر ×'+mult+' 💎',{level:sess.level-1,multiplier:mult,visual:'💎 ×'+mult}));});
+app.post('/casino/king-timing/stop',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('king-timing',auth.id)];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في جولة توقيت شغالة'});
+ const elapsed=Date.now()-sess.roundStartedAt;
+ const angle=(((elapsed%sess.period)/sess.period)*360+(sess.angleOffset||0))%360;
+ // zones centred at top (0deg), nested: royal inside gold inside silver inside bronze
+ let zone=null;for(const z of TIMING_ZONES){const half=z.width*sess.zoneScale/2;
+  const d=Math.min(angle,360-angle);if(d<=half){zone=z;break;}}
+ sess.lastZone=zone?{name:zone.name,mult:zone.mult,angle:Math.round(angle)}:{name:'برا المناطق',mult:0,angle:Math.round(angle)};
+ if(!zone)return res.json(threeSettle(auth,'king-timing',sess,sess.bet,0,
+  'وقفت برا المناطق بالجولة '+sess.round+' 👑',{round:sess.round,angle:Math.round(angle),visual:'👑 '+sess.round}));
+ sess.accumulated=Math.round(sess.accumulated*zone.mult*100)/100;
+ if(sess.round>=15||sess.accumulated>=sess.maxWin){
+  const mult=Math.min(sess.maxWin,sess.accumulated);
+  return res.json(threeSettle(auth,'king-timing',sess,sess.bet,Math.floor(sess.bet*mult),
+   'منطقة '+zone.name+' ×'+zone.mult+' — مجموعك ×'+mult+' 👑🏆',{round:sess.round,multiplier:mult,visual:'👑 ×'+mult}));}
+ sess.round++;sess.period=Math.max(700,Math.round(sess.period*0.88));sess.roundStartedAt=Date.now();sess.angleOffset=rnd(360);scheduleSave();
+ res.json({ok:true,hit:zone.name,balance:accounts[auth.id].coins,session:threePublic('king-timing',sess)});});
+app.post('/casino/king-timing/cashout',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ const sess=threeSessions[threeKey('king-timing',auth.id)];
+ if(!sess||sess.status!=='playing')return res.status(400).json({ok:false,error:'ما في جولة توقيت شغالة'});
+ if(sess.round<=1)return res.status(400).json({ok:false,error:'اصب أول منطقة قبل الخروج بالربح'});
+ const mult=Math.min(sess.maxWin,sess.accumulated);
+ res.json(threeSettle(auth,'king-timing',sess,sess.bet,Math.floor(sess.bet*mult),
+  'خرجت بالربح ×'+mult+' بعد '+(sess.round-1)+' جولة 👑',{round:sess.round-1,multiplier:mult,visual:'👑 ×'+mult}));});
+
 app.get('/casino/:game/leaderboard',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
- if(!FOUR_GAMES.includes(req.params.game))return res.status(404).json({ok:false,error:'unknown game'});
+ if(!SEVEN_GAMES.includes(req.params.game))return res.status(404).json({ok:false,error:'unknown game'});
  const agg=since=>{const m={};for(const e of casinoLog){if(e.game!==req.params.game||e.at<since)continue;
   const x=m[e.userId]=m[e.userId]||{userId:e.userId,name:(authAccounts[e.userId]&&authAccounts[e.userId].name)||(accounts[e.userId]&&accounts[e.userId].name)||('آيدي '+e.userId),totalWin:0,plays:0,biggest:0};
   x.plays++;x.totalWin+=e.payout;x.biggest=Math.max(x.biggest,e.payout);}
@@ -749,7 +890,7 @@ app.post('/admin/casino',(req,res)=>{const auth=requireAuth(req,res);if(!auth)re
     if(!Number.isFinite(minBet)||minBet<1||!Number.isFinite(maxBet)||maxBet<minBet||maxBet>1e9)return res.status(400).json({ok:false,error:'invalid limits for '+g});
     if(!Number.isFinite(edge)||edge<0||edge>50)return res.status(400).json({ok:false,error:'invalid edge for '+g});
     const extra={};const num=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number(v??d)||d));
-    if(FOUR_GAMES.includes(g)){const cur=c.games[g]||{};extra.winRateMin=num(x.winRateMin,cur.winRateMin??10,0,100);extra.winRateMax=Math.max(extra.winRateMin,num(x.winRateMax,cur.winRateMax??25,0,100));extra.maxWin=num(x.maxWin,cur.maxWin??100,1,10000);
+    if(SEVEN_GAMES.includes(g)){const cur=c.games[g]||{};extra.winRateMin=num(x.winRateMin,cur.winRateMin??10,0,100);extra.winRateMax=Math.max(extra.winRateMin,num(x.winRateMax,cur.winRateMax??25,0,100));extra.maxWin=num(x.maxWin,cur.maxWin??100,1,10000);
       if(g==='gift-rain'){extra.duration=20;extra.pieces=30;}
       if(g==='royal-tower'){extra.floors=20;extra.doors=3;}}
     c.games[g]={enabled:x.enabled!==false,minBet,maxBet,edge,...extra};}
