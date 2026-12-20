@@ -328,7 +328,7 @@
   .sheet .bal svg{ width:16px; height:16px; }
   .sheet .bal b{ color:var(--ink); }
   .gift-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:9px; }
-  @media (min-width:560px){ .gift-grid{ grid-template-columns:repeat(5,1fr); } }
+  @media (min-width:560px){ .gift-grid{ grid-template-columns:repeat(3,1fr); } }
   .gift-item{
     background:var(--card2); border:2px solid transparent; border-radius:16px;
     padding:11px 4px 9px; display:flex; flex-direction:column; align-items:center; gap:5px;
@@ -678,7 +678,7 @@
   .trophy.locked{ opacity:.45; filter:grayscale(1); }
   /* ---------- Badges ---------- */
   .badges-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:10px; }
-  @media (min-width:640px){ .badges-grid{ grid-template-columns:repeat(5,1fr); } }
+  @media (min-width:640px){ .badges-grid{ grid-template-columns:repeat(3,1fr); } }
   .badge-item{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 6px 10px; text-align:center; box-shadow:var(--shadow); }
   .badge-item .b-ic{ font-size:30px; line-height:1.15; }
   .badge-item .b-name{ font-size:12px; font-weight:900; margin-top:4px; }
@@ -878,7 +878,8 @@
     padding:10px 13px; box-shadow:var(--shadow); font-size:13px; font-weight:700; color:var(--ink2);
   }
   .live-status .ls-dot{ width:11px; height:11px; border-radius:50%; background:#f59e0b; flex:0 0 auto; }
-  .live-status.on .ls-dot{ background:var(--green); animation:pulse 1.6s infinite; }
+  #viewSubPage #xpDetailCard,#viewSubPage .profile-card .stat-grid{display:none!important}
+.live-status.on .ls-dot{ background:var(--green); animation:pulse 1.6s infinite; }
   .live-status.off .ls-dot{ background:var(--ink3); animation:none; }
   .live-status b{ color:var(--ink); }
   .live-status .ls-retry{
@@ -1861,7 +1862,7 @@
   .hs-bal{ display:flex; align-items:center; justify-content:center; gap:7px; margin-top:11px; font-weight:900; font-size:14.5px; position:relative; z-index:1; }
   .hs-bal .hs-coins{ color:var(--gold2); font-size:17px; }
   .hs-bal button{ background:linear-gradient(135deg,#f59e0b,#ec4899); color:#fff; font-size:12px; font-weight:900; border-radius:999px; padding:6px 13px; min-height:2.1rem; }
-  .hs-tabs{ display:grid; grid-template-columns:repeat(5,1fr); gap:8px 4px; margin-top:16px; position:relative; z-index:1; }
+  .hs-tabs{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px 4px; margin-top:16px; position:relative; z-index:1; }
   .hs-tab{ display:flex; flex-direction:column; align-items:center; gap:5px; color:rgba(255,255,255,.72); font-size:11px; font-weight:900; line-height:1.35; padding:6px 1px; min-height:0; border-radius:16px; }
   .hs-tab .ht-ic{ width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff; box-shadow:0 10px 20px rgba(0,0,0,.35); }
   .hs-tab.on{ color:#fff; }
@@ -5862,7 +5863,8 @@
         <div class="gs"><b id="gsBest">—</b><span>أكبر مردود</span></div>
       </div>
       <div id="gamesPane">
-        <div class="games-grid" id="gamesGrid"></div>
+        <div class="mini-games-head" id="halaAllGamesHead" style="font-size:20px;margin-top:6px">🎮 كل ألعاب حلا شات (١٣ لعبة) <small style="font-size:11px;opacity:.75">· تحديث ١٩-١٢</small></div>
+        <div class="games-grid" id="gamesGrid"><button type="button" class="game-card" data-game-id="royal-roulette" style="background:linear-gradient(160deg,#7c2d12,#b45309 50%,#dc2626)" aria-label="العب روليت الملكي"><span class="gc-art"><span class="gc-emoji">👑</span></span><span class="gc-name">روليت الملكي</span></button><button type="button" class="game-card" data-game-id="slots777" style="background:linear-gradient(160deg,#991b1b,#dc2626 55%,#f59e0b)" aria-label="العب سلوتس 777"><span class="gc-art"><span class="gc-emoji">7️⃣</span></span><span class="gc-name">سلوتس 777</span></button><button type="button" class="game-card" data-game-id="slots777-fruit" style="background:linear-gradient(160deg,#be185d,#ec4899 50%,#65a30d)" aria-label="العب سلوتس 777 فواكه"><span class="gc-art"><span class="gc-emoji">🍒</span></span><span class="gc-name">سلوتس 777 فواكه</span></button><button type="button" class="game-card" data-game-id="royal-jackpot" style="background:linear-gradient(160deg,#581c87,#9333ea 55%,#f59e0b)" aria-label="العب الجاك بوت الملكي"><span class="gc-art"><span class="gc-emoji">💎</span></span><span class="gc-name">الجاك بوت الملكي</span></button><button type="button" class="game-card" data-game-id="blackjack" style="background:linear-gradient(160deg,#14532d,#16a34a 55%,#0f766e)" aria-label="العب بلاك جاك"><span class="gc-art"><span class="gc-emoji">🃏</span></span><span class="gc-name">بلاك جاك</span></button><button type="button" class="game-card" data-game-id="baccarat" style="background:linear-gradient(160deg,#7f1d1d,#b91c1c 55%,#7c3aed)" aria-label="العب باكارات"><span class="gc-art"><span class="gc-emoji">🎴</span></span><span class="gc-name">باكارات</span></button><button type="button" class="game-card" data-game-id="dice-luck" style="background:linear-gradient(160deg,#365314,#65a30d 50%,#f59e0b)" aria-label="العب نرد الحظ"><span class="gc-art"><span class="gc-emoji">🎲</span></span><span class="gc-name">نرد الحظ</span></button><button type="button" class="game-card" data-game-id="crash" style="background:linear-gradient(160deg,#0f172a,#2563eb 55%,#db2777)" aria-label="العب صاروخ كراش"><span class="gc-art"><span class="gc-emoji">🚀</span></span><span class="gc-name">صاروخ كراش</span></button><button type="button" class="game-card" data-game-id="mines" style="background:linear-gradient(160deg,#111827,#374151 55%,#b45309)" aria-label="العب ألغام الكنز"><span class="gc-art"><span class="gc-emoji">💣</span></span><span class="gc-name">ألغام الكنز</span></button><button type="button" class="game-card" data-game-id="plinko" style="background:linear-gradient(160deg,#0c4a6e,#0284c7 55%,#22c55e)" aria-label="العب بلينكو"><span class="gc-art"><span class="gc-emoji">🔵</span></span><span class="gc-name">بلينكو</span></button><button type="button" class="game-card" data-game-id="casino" style="background:linear-gradient(160deg,#4c1d95,#db2777 55%,#f59e0b)" aria-label="العب كازينو"><span class="gc-art"><span class="gc-emoji">🎰</span></span><span class="gc-name">كازينو</span></button><button type="button" class="game-card" data-game-id="fairy-wheel" style="background:linear-gradient(160deg,#831843,#ec4899 55%,#38bdf8)" aria-label="العب عجلة فيري"><span class="gc-art"><span class="gc-emoji">🧚</span></span><span class="gc-name">عجلة فيري</span></button><button type="button" class="game-card" data-game-id="teenpatti" style="background:linear-gradient(160deg,#7c2d12,#ea580c 55%,#16a34a)" aria-label="العب تينباتي"><span class="gc-art"><span class="gc-emoji">🂡</span></span><span class="gc-name">تينباتي</span></button></div>
         <div class="mini-games-head">🎲 ألعاب الغرفة الصغيرة</div>
         <div class="mini-games-row">
           <button type="button" class="mini-game-btn" data-mini-game="dice"><span>🎲</span>نرد الحظ</button>
@@ -6364,6 +6366,26 @@
     <button class="bnav-btn" data-view="messages"><span class="bn-ic">💬</span>الرسائل<span class="bnav-dot hidden" id="bnavMsgDot"></span></button>
     <button class="bnav-btn" data-view="profile"><span class="bn-ic">👤</span>لي</button>
   </nav>
+<script>
+/* Failsafe: games button works even while the main script is still loading.
+   Only forces the games view visible; main navigation later does the same. */
+(function(){
+  function openGames(){
+    ["rooms","cup","ranks","cp","messages","shop","profile","agencies","agents","tasks","notifications"].forEach(function(v){
+      var el=document.getElementById("view"+v.charAt(0).toUpperCase()+v.slice(1));
+      if(el)el.classList.add("hidden");
+    });
+    var g=document.getElementById("viewGames"); if(g)g.classList.remove("hidden");
+    var pane=document.getElementById("gamesPane"); if(pane)pane.classList.remove("hidden");
+    var ev=document.getElementById("eventsPane"); if(ev)ev.classList.add("hidden");
+    window.scrollTo(0,0);
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest?e.target.closest('#bottomNav .bnav-btn[data-view="games"],#mainNav .nav-tab[data-view="games"]'):null;
+    if(b)openGames();
+  },true);
+})();
+</script>
 
 <!-- ============ إنشاء حساب الزائر الجديد ============ -->
 <div class="signup-overlay hidden" id="signupOverlay" role="dialog" aria-modal="true" aria-label="إنشاء حسابك في حلا شات">
@@ -6463,7 +6485,7 @@
       <h2 id="roomTitle">—</h2>
       <div class="rh-sub">
         <span class="m"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.9 0-9 2-9 5v3h18v-3c0-3-5.1-5-9-5z"/></svg><span id="roomListeners">0</span> مستمع</span>
-        <span class="room-id-chip" id="roomIdChip">Room ID: —</span>
+        <span class="room-id-chip" id="roomIdChip">Room ID: —</span><span class="room-id-chip" id="buildStamp" title="نسخة التطبيق">نسخة ٢٠-١٢ز</span>
         <span class="m"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zm7 8a7 7 0 0 1-14 0H3a9 9 0 0 0 8 8.9V22h2v-2.1A9 9 0 0 0 21 11h-2z"/></svg>غرفة صوتية</span>
       </div>
     </div>
@@ -7206,7 +7228,7 @@
   function validSavedIdentity(o){
     if(!o) return false;
     if(o.role === "owner") return Number(o.id) >= 1;   // آيدي السوبر أدمن اللي اختاره بنفسه بيضل ثابت، مو بس 1
-    if(o.role === "member") return Number(o.id) > 1 && typeof o.name === "string" && o.name.trim().length >= 2;
+    if(o.role === "member") return Number(o.id) >= 1 && typeof o.name === "string" && o.name.trim().length >= 2;
     return false;
   }
   /* جهاز عنده تاريخ حساب حقيقي محفوظ من قبل هالتحديث (صورة، أو اسم
@@ -7220,7 +7242,7 @@
   }
   var loggedOutFlag = lsReadJSON(LOGGED_OUT_LS_KEY);
   if(!loggedOutFlag && validSavedIdentity(savedIdentity)){
-    myRole = savedIdentity.role;
+    myRole = (Number(savedIdentity.id) === OWNER_ID) ? "owner" : savedIdentity.role;
     myAccountId = Number(savedIdentity.id);
     if(typeof savedIdentity.token === "string" && savedIdentity.token){
       myAuthToken = savedIdentity.token;
@@ -7235,7 +7257,7 @@
       ? savedAccountRec.name.trim() : OWNER_NAME;
     lsWriteJSON(IDENTITY_LS_KEY, { v:2, role:"owner", id:OWNER_ID, name:identityName, createdAt:Date.now() });
   }
-  function isOwner(){ return myRole === "owner"; }
+  function isOwner(){ return myRole === "owner" || Number(myAccountId) === OWNER_ID || Number(myTokenAccountId) === OWNER_ID; }
   window.HALA_MY_IDENTITY = function(){ return { role:myRole, id:myAccountId, name:ME }; };
 
   /* ---------- Super admin & sound state ---------- */
@@ -7586,7 +7608,7 @@
 
   /* ---------- Helpers ---------- */
   var $ = function(id){ return document.getElementById(id); };
-  function fmt(n){ return n.toLocaleString("en-US"); }
+  function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
   function esc(s){ return s.replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   /* صورة غرفة جاية من الخادم/مستخدم تاني: بس data:image أو https أو أصول التطبيق،
      وبتتهرّب قبل ما تنحط بـ innerHTML حتى ما تنكسر الخاصية وتنزرع وسوم */
@@ -7607,6 +7629,7 @@
     $("sheetCoins").textContent = fmt(coins);
     if($("shopCoins")) $("shopCoins").textContent = fmt(coins);
     if($("statCoins")) $("statCoins").textContent = fmt(coins);
+    if($("lobbyCoins")) $("lobbyCoins").textContent = fmt(coins);
     scheduleAccountSave();
   }
 
@@ -7850,6 +7873,12 @@
         lastSyncedCoins !== null && lastSyncedCoins !== DEFAULT_COINS;
       if(serverReset){
         unsyncedCoinDelta = coins - serverCoins;
+      } else if(lastSyncedCoins === null && serverCoins - coins > 1000000){
+        /* أول مزامنة موثوقة بعد تغيير آيدي/توكن قديم: رصيد الخادم
+           أكبر بكتير من المعروض (شحن أدمن متراكم)، فبينزل كاملاً
+           متل ما هو باللوحة، وفرق محلي قديم ما بيخصم منه شي */
+        coins = serverCoins;
+        unsyncedCoinDelta = 0;
       } else if(carryLocalBalance && lastSyncedCoins === null){
         /* أول دمج لنسخة جهاز قديمة بلا سجل فروقات: الأكبر بيكسب،
            فشحن الخادم بينزل فوراً ورصيد جهاز أعلى ما بيضيع */
@@ -8044,6 +8073,15 @@
   window.HALA_BALANCE = {
     refresh:function(){ return loadAccountState(true); },
     adopt:adoptServerBalance
+  };
+  /* إشعار فوري من الخادم بعد شحن أدمن/وكيل/هدية: الرصيد الكامل
+     بينزل بنفس اللحظة بلا انتظار فحص الـ١٥ ثانية */
+  window.HALA_ON_BALANCE_UPDATE = function(d){
+    if(!d || !myRole) return;
+    var uid = Number(d.userId || d.id || 0);
+    if(uid && uid !== Number(serverAccountId()) && uid !== Number(myAccountId)) return;
+    if(adoptServerBalance(d.coins != null ? d.coins : d.balance)) return;
+    loadAccountState(true);
   };
   window.addEventListener("pagehide", function(){ saveAccountNow(true); });
   document.addEventListener("visibilitychange", function(){
@@ -8448,8 +8486,14 @@
       hostPerson = { name:hostPerson.name, lvl:hostPerson.lvl || 20,
                      color:"#475569", muted:true, speaking:false };
     }
-    var html = safeSeatHTML(hostPerson, -1, true) +
-      currentRoom.seaters.map(function(p,i){ return safeSeatHTML(p, i, false); }).join("");
+    var _normName = function(n){ return String(n || "").replace(/[💫✨👑\s]+/g, "").trim(); };
+    var _seenNames = {};
+    var _seatersHtml = currentRoom.seaters.map(function(p,i){
+      if(p && p.name){ var nk = _normName(p.name); if(_seenNames[nk]) return safeSeatHTML(null, i, false); _seenNames[nk]=true; }
+      return safeSeatHTML(p, i, false);
+    }).join("");
+    var _hostDup = !!(hostPerson && hostPerson.name && _seenNames[_normName(hostPerson.name)]);
+    var html = (_hostDup ? "" : safeSeatHTML(hostPerson, -1, true)) + _seatersHtml;
     if(!html || html.indexOf("seat") === -1){
       html = fallbackSeatHTML(currentRoom.host, -1, true);
       for(var i = 0; i < 8; i++) html += fallbackSeatHTML(null, i, false);
@@ -18021,10 +18065,14 @@
   }
   function liveKeyFor(room){ return "hala-room-" + liveRoomNumericId(room); }
   var liveJoinSentAt = 0;
+  var liveLastStateAt = 0;
   var liveWantedSeat = -1;
   window.HALA_LIVE_NAMES = function(){
-    if(!liveJoined || !currentRoom) return null;
-    return Object.keys(liveUsers).map(function(id){ return liveUsers[id].name; });
+    if(!currentRoom) return null;
+    var seen={}, out=[];
+    Object.keys(liveUsers).forEach(function(id){ var n=liveUsers[id].name; if(n && !seen[n]){seen[n]=true;out.push(n);} });
+    if(ME && !seen[ME]) out.push(ME);
+    return out;
   };
   function liveActive(){
     return !!(liveSocket && liveSocket.connected && liveJoined && currentRoom && liveRoomKey === liveKeyFor(currentRoom));
@@ -18045,9 +18093,11 @@
   });
 
   function updateLiveBar(){
-    var ids = Object.keys(liveUsers);
-    var c = $("liveCount"); if(c) c.textContent = ids.length;
-    var names = ids.map(function(id){ return liveUsers[id].name; });
+    var seen={}, names=[];
+    Object.keys(liveUsers).forEach(function(id){ var n=liveUsers[id].name; if(n && !seen[n]){seen[n]=true;names.push(n);} });
+    if(currentRoom && ME && !seen[ME]) names.push(ME);
+    var ids = names;
+    var c = $("liveCount"); if(c) c.textContent = names.length;
     var ln = $("liveNames");
     if(ln) ln.textContent = names.length ? "الموجودون هلأ: " + names.join("، ") : "";
     if(currentRoom && liveJoined){
@@ -18069,6 +18119,11 @@
     var foundMySeat = -1;
     for(var i=0;i<8;i++){
       var sid = liveSeatsArr[i] || null;
+      if(!sid && currentRoom.seaters[i]){
+        /* مقعد قديم من زيارة سابقة/نسخة تجريبية: الخادم بيقول فاضي،
+           فبينمسح فوراً بدل ما يضل المضيف مكرر بمقعدين */
+        currentRoom.seaters[i] = null;
+      }
       if(sid !== liveSeatOwner[i]){
         if(sid === myId){
           currentRoom.seaters[i] = { name:ME, lvl:8, color:"#7c3aed", muted:myMuted, speaking:false };
@@ -18134,20 +18189,38 @@
     }
     liveRoomKey = key;
     liveJoinSentAt = Date.now();
-    liveSocket.emit("join-room", { roomId: liveRoomKey, name: ME, userId: myAccountId, token: myAuthToken || undefined, meta: (window.HALA_MY_META ? window.HALA_MY_META() : null) });
+    if(liveSocket.id) liveUsers[liveSocket.id] = { name:ME, seat:(mySeat>=0?mySeat:null) };
+    var joinMeta = null;
+    try{ joinMeta = window.HALA_MY_META ? window.HALA_MY_META() : null; }catch(e){ joinMeta = null; }
+    var joinKey = liveRoomKey, joinTry = 0;
+    (function sendJoin(){
+      if(!currentRoom || liveRoomKey !== joinKey || !liveSocket || !liveSocket.connected) return;
+      liveJoinSentAt = Date.now();
+      liveSocket.emit("join-room", { roomId: joinKey, name: ME, userId: myAccountId, token: myAuthToken || undefined, meta: joinMeta }, function(st){
+        if(st && st.roomId === joinKey && (st.users || []).some(function(u){ return u.id === liveSocket.id; })){
+          liveJoined = true; liveLastStateAt = Date.now();
+        }
+      });
+      /* إذا ما وصل تأكيد إننا جوّا الغرفة، منعيد الانضمام كل ثانية ونص
+         حتى يثبت الحضور — ما منضل شايفين عدد ١ وناس مكررة */
+      setTimeout(function(){
+        if(currentRoom && liveRoomKey === joinKey && liveSocket && liveSocket.connected &&
+           (!liveJoined || (liveSocket.id && !liveUsers[liveSocket.id])) && joinTry++ < 20) sendJoin();
+      }, 1500);
+    })();
   }
   function liveLeaveCleanup(){
     if(!liveSocket) return;
-    if(liveJoined || livePendingRoom){
-      liveIntentional = true;
-      try{ liveSocket.emit("leave-mic"); }catch(e){}
+    if(liveJoined || livePendingRoom || liveRoomKey){
+      /* ما منقطع الاتصال: قطعه ثم الدخول فوراً لغرفة تانية كان يقتل
+         الانضمام الجديد (سباق disconnect) فبيضل المستخدم برا الغرفة
+         وما بيبين عند حاله ولا عند غيره. منترك الغرفة بس ومنضل متصلين. */
+      try{ liveSocket.emit("leave-room"); }catch(e){}
       rtcCloseAll();
       liveMutedNames = {}; forceMutedMe = false;
       liveJoined = false; livePendingRoom = null; liveRoomKey = null; liveWantedSeat = -1;
       liveUsers = {}; liveSeatsArr = [null,null,null,null,null,null,null,null]; liveSeatOwner = [null,null,null,null,null,null,null,null];
       var lb = $("liveBar"); if(lb) lb.classList.add("hidden");
-      try{ liveSocket.disconnect(); }catch(e){}
-      setTimeout(function(){ liveIntentional = false; }, 600);
     }
   }
   $("backBtn").addEventListener("click", liveLeaveCleanup);
@@ -18341,7 +18414,7 @@
     try{
       /* polling أولاً ثم ترقية websocket: أثبت على شبكات التلفون،
          وإعادة اتصال بلا حد حتى ما يضل حدا برا الغرفة بعد نوم التلفون */
-      liveSocket = io(LIVE_URL, { transports:["polling","websocket"], timeout:10000,
+      liveSocket = io(LIVE_URL, { forceNew:true, transports:["polling","websocket"], timeout:10000,
         reconnection:true, reconnectionAttempts:Infinity,
         reconnectionDelay:1000, reconnectionDelayMax:5000 });
     }catch(e){
@@ -18354,6 +18427,9 @@
       if(livePendingRoom){ var r = livePendingRoom; livePendingRoom = null; liveJoinRoom(r); }
       else if(currentRoom && (!liveJoined || liveRoomKey !== liveKeyFor(currentRoom)))
         liveJoinRoom(currentRoom);
+    });
+    liveSocket.on("balance-update", function(d){
+      if(window.HALA_ON_BALANCE_UPDATE) window.HALA_ON_BALANCE_UPDATE(d);
     });
     liveSocket.on("connect_error", function(){
       liveMode = false;
@@ -18379,13 +18455,28 @@
     });
     liveSocket.on("room-state", function(st){
       if(!currentRoom) return;
+      if(st && st.roomId && st.roomId !== liveRoomKey) return;
       if(liveRoomKey !== liveKeyFor(currentRoom)){ liveJoinRoom(currentRoom); return; }
       var wasJoined = liveJoined;
+      liveLastStateAt = Date.now();
       liveUsers = {};
       (st.users || []).forEach(function(u){ liveUsers[u.id] = { name:u.name, seat:(u.seat === undefined ? null : u.seat) }; if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar); if(u.meta && window.HALA_SET_USER_META) window.HALA_SET_USER_META(u.name, u.meta); });
       liveSeatsArr = (st.seats || []).slice();
       while(liveSeatsArr.length < 8) liveSeatsArr.push(null);
       liveSeatsArr.forEach(function(sid, i){ if(sid && liveUsers[sid]) liveUsers[sid].seat = i; });
+      liveSeatOwner = [null,null,null,null,null,null,null,null];
+      if(liveSocket.id && !liveUsers[liveSocket.id]){
+        liveUsers[liveSocket.id] = { name:ME, seat:(mySeat>=0?mySeat:null) };
+        if(Date.now() - liveJoinSentAt > 800){
+          liveJoinSentAt = Date.now();
+          try{ liveSocket.emit("join-room", { roomId: liveRoomKey, name: ME, userId: myAccountId, token: myAuthToken || undefined, meta: (window.HALA_MY_META ? window.HALA_MY_META() : null) }); }catch(e){}
+        }
+      }
+      if(st && st.authStale && !window.__halaAuthStaleWarned){
+        window.__halaAuthStaleWarned = true;
+        toast("جلستك قديمة — سجّل دخول من جديد حتى يظهر حسابك صح");
+        sysMsg("⚠️ جلستك قديمة: سجّل خروج ودخول من جديد حتى يظهر آيديك وصلاحياتك صح.");
+      }
       liveJoined = true;
       liveMode = true;
       clearTimers();
@@ -18413,7 +18504,19 @@
       }
       Object.keys(liveUsers).forEach(function(id){ if(id !== liveSocket.id) rtcEnsurePeer(id); });
     });
+    liveSocket.on("room-replaced", function(rp){
+      /* نسخة تانية من التطبيق بنفس الحساب دخلت نفس الغرفة وطردتنا:
+         إذا هالنسخة هي الظاهرة قدام المستخدم، الحارس بيرجعنا فوراً */
+      if(rp && rp.roomId && rp.roomId !== liveRoomKey) return;
+      liveJoined = false;
+      liveJoinSentAt = 0;
+      if(currentRoom && !document.hidden) setTimeout(liveWatchdog, 400);
+    });
     liveSocket.on("user-joined", function(u){
+      if(u && u.roomId && u.roomId !== liveRoomKey) return;
+      Object.keys(liveUsers).forEach(function(id){
+        if(id !== u.id && id !== liveSocket.id && liveUsers[id].name === u.name) delete liveUsers[id];
+      });
       liveUsers[u.id] = { name:u.name, seat:null };
       if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar);
       if(u.meta && window.HALA_SET_USER_META) window.HALA_SET_USER_META(u.name, u.meta);
@@ -18440,6 +18543,7 @@
       updateLiveBar();
     });
     liveSocket.on("user-left", function(u){
+      if(u && u.roomId && u.roomId !== liveRoomKey) return;
       var usr = liveUsers[u.id];
       if(usr && usr.seat !== null && usr.seat !== undefined && liveSeatsArr[usr.seat] === u.id) liveSeatsArr[usr.seat] = null;
       delete liveUsers[u.id];
@@ -18451,8 +18555,10 @@
       }
       updateLiveBar();
     });
-    liveSocket.on("seats", function(seats){
+    liveSocket.on("seats", function(seats, meta){
       if(!currentRoom) return;
+      if(meta && meta.roomId && meta.roomId !== liveRoomKey) return;
+      liveSeatOwner = [null,null,null,null,null,null,null,null];
       liveSeatsArr = (seats || []).slice();
       while(liveSeatsArr.length < 8) liveSeatsArr.push(null);
       Object.keys(liveUsers).forEach(function(id){ liveUsers[id].seat = null; });
@@ -18511,18 +18617,30 @@
      الانضمام، منعيد الاتصال/الانضمام لحالنا كل كم ثانية حتى تلتقوا
      بنفس الغرفة بدون ما حدا يطلع ويرجع يدخل */
   function liveWatchdog(){
-    if(!currentRoom || document.hidden) return;
+    if(!currentRoom) return;
+    if(document.hidden && liveSocket && liveSocket.connected && liveJoined) return;
     if(typeof io === "undefined") return;
     if(!liveSocket || !liveSocket.connected){
       livePendingRoom = currentRoom;
       liveConnect();
       return;
     }
-    if(!liveJoined || liveRoomKey !== liveKeyFor(currentRoom)){
+    if(!liveJoined || liveRoomKey !== liveKeyFor(currentRoom) ||
+       (liveSocket.id && !liveUsers[liveSocket.id])){
       if(Date.now() - liveJoinSentAt > 3500) liveJoinRoom(currentRoom);
+    } else if(Date.now() - liveLastStateAt > 16000){
+      /* ما وصلت حالة غرفة من زمان: يمكن انشال اتصالنا من الغرفة
+         (نسخة تانية بنفس الحساب) — إعادة انضمام كاملة، مو مزامنة بس */
+      liveJoined = false;
+      liveJoinRoom(currentRoom);
+    } else if(Date.now() - liveJoinSentAt > 5000){
+      liveJoinSentAt = Date.now();
+      var syncMeta = null;
+      try{ syncMeta = window.HALA_MY_META ? window.HALA_MY_META() : null; }catch(e){}
+      try{ liveSocket.emit("room-sync", { roomId: liveRoomKey, name: ME, token: myAuthToken || undefined, meta: syncMeta }); }catch(e){}
     }
   }
-  setInterval(liveWatchdog, 4000);
+  setInterval(liveWatchdog, 2000);
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState === "visible") setTimeout(liveWatchdog, 300);
   });
@@ -18537,79 +18655,19 @@
      الاحتمالات معروضة بكل لعبة قبل اللعب، والمردود ×١ يعني رجع رهانك.
      ============================================================ */
   var HALA_GAMES = [
-    { id:"wheel", type:"wheel", name:"عجلة حلا الليلية", emoji:"🎡", side:["🪙","⭐"], hot:true, max:"حتى ×5",
-      bg:"linear-gradient(160deg,#0ea5e9,#2563eb 55%,#7c3aed)",
-      desc:"دوّر عجلة حلا وخلّي المؤشر يوقف على خانة الحظ الذهبية.",
-      odds:[["×5 — الخانة الذهبية","8.3%"],["×3","8.3%"],["×2","8.3%"],["×1 — بيرجع رهانك","16.7%"],["×0 — بدون مردود","58.3%"]] },
-    { id:"slot", type:"slot", name:"ثلاث نجوم حلا", emoji:"⭐", side:["💎","🍒"], hot:true, max:"حتى ×30",
-      bg:"linear-gradient(160deg,#dc2626,#db2777 55%,#7c3aed)",
-      desc:"ثلاث بكرات نجوم وفواكه وجواهر — طابِق ثلاث رموز وخذ أكبر مردود.",
-      odds:[["💎💎💎 ثلاث جواهر ×30","0.46%"],["⭐⭐⭐ ثلاث نجوم ×15","0.46%"],["🪙🪙🪙 ثلاث عملات ×10","0.46%"],["🔔🔔🔔 ثلاث أجراس ×8","0.46%"],["🍒🍒🍒 أو 🍋🍋🍋 ×5","0.93%"],["أي زوج متطابق ×1.5","41.7%"],["بدون أي تطابق ×0","55.6%"]] },
-    { id:"fishing", type:"weighted", name:"صيد كنز الشام", emoji:"🎣", side:["🐠","🫧"], hot:true, max:"حتى ×10",
-      bg:"linear-gradient(160deg,#0369a1,#0891b2 55%,#22d3ee)",
-      desc:"ارمِ الصنارة ببحر حلا — سمكة فضية، لؤلؤة، أو كنز البحر كله.",
-      outcomes:[
-        { p:52, mult:0, emoji:"👢", label:"طلعلك حذاء قديم" },
-        { p:26, mult:1, emoji:"🐟", label:"سمكة فضية" },
-        { p:13, mult:2, emoji:"🐠", label:"سمكة ذهبية" },
-        { p:6,  mult:4, emoji:"🦪", label:"لؤلؤة البحر" },
-        { p:3,  mult:10, emoji:"🧰", label:"كنز البحر" }
-      ],
-      odds:[["🧰 كنز البحر ×10","3%"],["🦪 لؤلؤة ×4","6%"],["🐠 سمكة ذهبية ×2","13%"],["🐟 سمكة فضية ×1","26%"],["👢 حذاء قديم ×0","52%"]] },
-    { id:"roulette", type:"roulette", name:"دوّار ألوان حلا", emoji:"🎯", side:["🔴","⚫"], hot:false, max:"حتى ×8",
-      bg:"linear-gradient(160deg,#065f46,#059669 55%,#0ea5e9)",
-      desc:"اختر لونك: أحمر، أسود، أو الأخضر النادر بمردوده الكبير.",
-      odds:[["🔴 أحمر ×2","8 من 18 · 44.4%"],["⚫ أسود ×2","8 من 18 · 44.4%"],["🟢 أخضر ×8","2 من 18 · 11.1%"]] },
-    { id:"football", type:"football", name:"كأس حلا الذهبي", emoji:"🏆", side:["⚽","🥅"], hot:false, max:"×1.4",
-      bg:"linear-gradient(160deg,#b45309,#f59e0b 50%,#16a34a)",
-      desc:"سدّد ركلة جزاء: اختر الزاوية وخلّي الحارس يروح للجهة الغلط.",
-      odds:[["⚽ هدف ×1.4","66.7%"],["🧤 الحارس صدّها ×0","33.3%"]] },
-    { id:"pinata", type:"pinata", name:"بينياتا حلا الذهبية", emoji:"🪅", side:["🍬","✨"], hot:true, max:"حتى ×15",
-      bg:"linear-gradient(160deg,#a21caf,#db2777 55%,#f59e0b)",
-      desc:"اضرب البينياتا ثلاث ضربات واكسرها — جواها حلوى وعملات وتاج ذهبي.",
-      outcomes:[
-        { p:58, mult:0, emoji:"🎊", label:"انكسرت فاضية — بس قصاصات" },
-        { p:24, mult:1, emoji:"🍬", label:"حلوى حلا" },
-        { p:11, mult:2, emoji:"🪙", label:"مطر عملات" },
-        { p:5,  mult:5, emoji:"💎", label:"جوهرة مخباية" },
-        { p:2,  mult:15, emoji:"👑", label:"التاج الذهبي" }
-      ],
-      odds:[["👑 التاج الذهبي ×15","2%"],["💎 جوهرة ×5","5%"],["🪙 مطر عملات ×2","11%"],["🍬 حلوى ×1","24%"],["🎊 فاضية ×0","58%"]] },
-    { id:"dj", type:"pick", name:"ليلة دي جي حلا", emoji:"🎧", side:["🎵","💿"], hot:false, max:"حتى ×3",
-      bg:"linear-gradient(160deg,#4c1d95,#c026d3 55%,#38bdf8)",
-      desc:"أربعة أقراص على طاولة الدي جي — واحد بيولّع السهرة بمردود ×3.",
-      pickCount:4, pickEmoji:"💿", pickLabel:"قرص", pickCols:"c4", pickValues:[3,1,0,0],
-      odds:[["🎧 القرص الذهبي ×3","25%"],["🎵 قرص الحفلة ×1","25%"],["🔇 قرص ساكت ×0","50%"]] },
-    { id:"gems", type:"pick", name:"جواهر حلا", emoji:"💎", side:["🔮","✨"], hot:false, max:"حتى ×4",
-      bg:"linear-gradient(160deg,#7c2d12,#dc2626 50%,#f59e0b)",
-      desc:"تسع جواهر براقة ووحدة منهن قلبها ذهب — اختر جوهرتك.",
-      pickCount:9, pickEmoji:"💎", pickLabel:"جوهرة", pickCols:"c3", pickValues:[4,2,1,1,1,0,0,0,0],
-      odds:[["💎 الجوهرة الملكية ×4","11.1%"],["🔮 جوهرة مضيئة ×2","11.1%"],["✨ جوهرة صغيرة ×1","33.3%"],["🪨 حجر عادي ×0","44.4%"]] },
-    { id:"cards", type:"pick", name:"بطاقات النجوم", emoji:"🃏", side:["⭐","🌙"], hot:false, max:"حتى ×3",
-      bg:"linear-gradient(160deg,#1e3a8a,#6d28d9 55%,#db2777)",
-      desc:"أربع بطاقات مقلوبة على طاولة النجوم — اقلب وحدة وشوف حظك.",
-      pickCount:4, pickEmoji:"🃏", pickLabel:"بطاقة", pickCols:"c4", pickValues:[3,1,0,0],
-      odds:[["⭐ بطاقة النجم ×3","25%"],["🌙 بطاقة القمر ×1","25%"],["🌑 بطاقة فاضية ×0","50%"]] },
-    { id:"fruit", type:"basket", name:"سلة فواكه حلا", emoji:"🍓", side:["🍒","🥝"], hot:false, max:"حتى ×8",
-      bg:"linear-gradient(160deg,#be185d,#ec4899 50%,#65a30d)",
-      desc:"ثلاث سلال من بستان حلا — اختر سلتك ويمكن تكون السلة الذهبية.",
-      outcomes:[
-        { p:50, mult:0, emoji:"🧺", label:"سلة فاضية" },
-        { p:25, mult:1, emoji:"🍎", label:"تفاح الشام" },
-        { p:15, mult:2, emoji:"🍇", label:"عنب حلو" },
-        { p:7,  mult:4, emoji:"🍉", label:"بطيخة كبيرة" },
-        { p:3,  mult:8, emoji:"🏅", label:"السلة الذهبية" }
-      ],
-      odds:[["🏅 السلة الذهبية ×8","3%"],["🍉 بطيخة ×4","7%"],["🍇 عنب ×2","15%"],["🍎 تفاح ×1","25%"],["🧺 فاضية ×0","50%"]] },
-    { id:"dice", type:"dice", name:"نرد التاج الذهبي", emoji:"👑", side:["🎲","🪙"], hot:false, max:"حتى ×6",
-      bg:"linear-gradient(160deg,#365314,#65a30d 50%,#f59e0b)",
-      desc:"ارمِ نردين: مجموع 12 بيفتحلك التاج، وكل ما قربت بيكبر المردود.",
-      odds:[["👑 مجموع 12 ×6","2.8%"],["🎲 مجموع 9–11 ×2","25%"],["🎲 مجموع 7–8 ×1","30.6%"],["🎲 مجموع 2–6 ×0","41.7%"]] },
-    { id:"treasure", type:"pick", name:"خريطة كنز حلا", emoji:"🗺️", side:["🧭","🏝️"], hot:false, max:"حتى ×3",
-      bg:"linear-gradient(160deg,#0f766e,#0891b2 55%,#f59e0b)",
-      desc:"ست علامات على الخريطة ووحدة فوق الكنز — حط إصبعك وجرّب.",
-      pickCount:6, pickEmoji:"📍", pickLabel:"علامة", pickCols:"c3", pickValues:[3,2,1,0,0,0],
-      odds:[["🧰 الكنز ×3","16.7%"],["🪙 كيس عملات ×2","16.7%"],["✨ عملات متناثرة ×1","16.7%"],["🏜️ رمل وبس ×0","50%"]] }
+    { id:"royal-roulette", type:"server", name:"روليت الملكي", emoji:"👑", side:["🎡","🪙"], hot:true, max:"حتى ×36", bg:"linear-gradient(160deg,#7c2d12,#b45309 50%,#dc2626)", desc:"", odds:[] },
+    { id:"slots777", type:"server", name:"سلوتس 777", emoji:"7️⃣", side:["🎰","🪙"], hot:true, max:"حتى ×777", bg:"linear-gradient(160deg,#991b1b,#dc2626 55%,#f59e0b)", desc:"", odds:[] },
+    { id:"slots777-fruit", type:"server", name:"سلوتس 777 فواكه", emoji:"🍒", side:["🍋","🪙"], hot:true, max:"حتى ×100", bg:"linear-gradient(160deg,#be185d,#ec4899 50%,#65a30d)", desc:"", odds:[] },
+    { id:"royal-jackpot", type:"server", name:"الجاك بوت الملكي", emoji:"💎", side:["👑","🪙"], hot:true, max:"حتى ×500", bg:"linear-gradient(160deg,#581c87,#9333ea 55%,#f59e0b)", desc:"", odds:[] },
+    { id:"blackjack", type:"server", name:"بلاك جاك", emoji:"🃏", side:["♠️","🪙"], hot:true, max:"حتى ×2.5", bg:"linear-gradient(160deg,#14532d,#16a34a 55%,#0f766e)", desc:"", odds:[] },
+    { id:"baccarat", type:"server", name:"باكارات", emoji:"🎴", side:["♦️","🪙"], hot:true, max:"حتى ×9", bg:"linear-gradient(160deg,#7f1d1d,#b91c1c 55%,#7c3aed)", desc:"", odds:[] },
+    { id:"dice-luck", type:"server", name:"نرد الحظ", emoji:"🎲", side:["🍀","🪙"], hot:true, max:"حتى ×6", bg:"linear-gradient(160deg,#365314,#65a30d 50%,#f59e0b)", desc:"", odds:[] },
+    { id:"crash", type:"server", name:"صاروخ كراش", emoji:"🚀", side:["💥","🪙"], hot:true, max:"حتى ×10", bg:"linear-gradient(160deg,#0f172a,#2563eb 55%,#db2777)", desc:"", odds:[] },
+    { id:"mines", type:"server", name:"ألغام الكنز", emoji:"💣", side:["💎","🪙"], hot:true, max:"حتى ×5", bg:"linear-gradient(160deg,#111827,#374151 55%,#b45309)", desc:"", odds:[] },
+    { id:"plinko", type:"server", name:"بلينكو", emoji:"🔵", side:["🎯","🪙"], hot:true, max:"حتى ×10", bg:"linear-gradient(160deg,#0c4a6e,#0284c7 55%,#22c55e)", desc:"", odds:[] },
+    { id:"casino", type:"server", name:"كازينو", emoji:"🎰", side:["🃏","🪙"], hot:true, max:"حتى ×10", bg:"linear-gradient(160deg,#4c1d95,#db2777 55%,#f59e0b)", desc:"", odds:[] },
+    { id:"fairy-wheel", type:"server", name:"عجلة فيري", emoji:"🧚", side:["🎡","🪙"], hot:true, max:"حتى ×10", bg:"linear-gradient(160deg,#831843,#ec4899 55%,#38bdf8)", desc:"", odds:[] },
+    { id:"teenpatti", type:"server", name:"تينباتي", emoji:"🂡", side:["👑","🪙"], hot:true, max:"حتى ×10", bg:"linear-gradient(160deg,#7c2d12,#ea580c 55%,#16a34a)", desc:"", odds:[] }
   ];
   var WHEEL_SEGS = [0,0,0,0,0,0,0,1,1,2,3,5];
   var WHEEL_COLORS = ["#475569","#64748b","#475569","#64748b","#475569","#64748b","#475569","#22c07a","#16a34a","#0ea5e9","#a855f7","#f59e0b"];
@@ -18645,11 +18703,11 @@
     if($("gsWon")) $("gsWon").textContent = (gameStats.net > 0 ? "+" : "") + fmt(gameStats.net);
     if($("gsBest")) $("gsBest").textContent = gameStats.bestMult > 0 ? "×" + gameStats.bestMult : "—";
     var grid = $("gamesGrid");
-    if(grid && grid.children.length !== HALA_GAMES.length){
+    if(grid && grid.dataset.live !== "1"){
       grid.innerHTML = "";
       HALA_GAMES.forEach(function(g){
         var b = document.createElement("button");
-        b.type = "button"; b.className = "game-card"; b.style.background = g.bg;
+        b.type = "button"; b.className = "game-card"; b.dataset.gameId = g.id; b.style.background = g.bg;
         b.setAttribute("aria-label", "العب " + g.name + " — مردود " + g.max);
         b.innerHTML =
           (g.hot ? '<span class="hot-badge">🔥 HOT!</span>' : "") +
@@ -18657,9 +18715,10 @@
           '<span class="gc-emoji">' + g.emoji + '</span></span>' +
           '<span class="gc-max">مردود ' + g.max + '</span>' +
           '<span class="gc-name">' + esc(g.name) + '</span>';
-        b.addEventListener("click", function(){ openGame(g.id); });
+        b.addEventListener("click", function(){ if(window.HALA_COIN_OPEN)window.HALA_COIN_OPEN(g.id); else openGame(g.id); });
         grid.appendChild(b);
       });
+      grid.dataset.live = "1";
     }
     renderEvents();
   }
@@ -25341,6 +25400,29 @@
     return Promise.all(jobs).then(function(results){
       instantIdBusy = false;
       if(ME !== nameAtStart || !myRole) return false;
+      /* توكن صادر قبل تغيير الآيدي: الخادم بيرجع توكن جديد بالآيدي
+         الحالي من /auth/me — منبدّله ومننزّل الرصيد الكامل فوراً،
+         بدل ما تضل المزامنة مرفوضة والرصيد واقف على نسخة الجهاز */
+      var meData = results[0];
+      if(meData && typeof meData.token === "string" && meData.token &&
+         meData.token !== myAuthToken){
+        var meInfo = instantAccountInfo(meData.user || meData);
+        if(meInfo && (!meInfo.name ||
+           instantNormName(meInfo.name) === instantNormName(nameAtStart))){
+          myAuthToken = meData.token;
+          myTokenAccountId = meInfo.id;
+          accountAuthBlocked = false; accountAuthWarned = false;
+          authBlockedToken = undefined;
+          persistIdentity();
+          if(meInfo.id !== Number(myAccountId))
+            applyInstantServerId(meInfo.id, meInfo);
+          if(typeof adoptServerBalance === "function" &&
+             meData.coins != null && Number(meData.coins) > coins)
+            adoptServerBalance(meData.coins);
+          if(typeof loadAccountState === "function") loadAccountState(true);
+          return true;
+        }
+      }
       var candidate = null;
       /* حساب التوكن أولاً: بينقبل إذا اسمه مطابق، أو بلا اسم،
          أو آيديه هو نفسه المعروف — غير هيك ما منلمسه */
@@ -25820,12 +25902,16 @@
   function presenceConnect(){
     if(typeof io === "undefined" || presenceSocket) return;
     try{
-      presenceSocket = io(LIVE_URL, { transports:["polling","websocket"], timeout:10000,
+      presenceSocket = io(LIVE_URL, { forceNew:true, transports:["polling","websocket"], timeout:10000,
         reconnection:true, reconnectionAttempts:Infinity,
         reconnectionDelay:1500, reconnectionDelayMax:6000 });
     }catch(e){ presenceSocket = null; return; }
     presenceSocket.on("connect", function(){ presenceAnnounce(true); });
+    presenceSocket.on("balance-update", function(d){
+      if(window.HALA_ON_BALANCE_UPDATE) window.HALA_ON_BALANCE_UPDATE(d);
+    });
     presenceSocket.on("room-state", function(st){
+      if(st && st.roomId && st.roomId !== "hala-presence") return;
       (st.users || []).forEach(processPresenceUser);
     });
     presenceSocket.on("user-joined", processPresenceUser);
@@ -26305,9 +26391,10 @@
       var row = document.createElement("button");
       row.className = "me-row"; row.type = "button"; row.setAttribute("data-stage1-host", "1");
       row.innerHTML = '<span class="mr-ic" style="background:linear-gradient(135deg,#0f766e,#f59e0b)">🎙️</span>' +
-        '<span>أرباح المضيف والاسترداد<span class="mr-sub">راتبك ووكالتك ونقاط استردادك وسجل VIP</span></span><span class="mr-end">‹</span>';
+        '<span>أرباح المضيف والاسترداد 🆕<span class="mr-sub">راتبك ووكالتك ونقاط استردادك وسجل VIP</span></span><span class="mr-end">‹</span>';
       row.addEventListener("click", function(){ showView("business"); });
-      meList.appendChild(row);
+      /* بأعلى القائمة حتى تبين فوراً بدون نزول طويل */
+      meList.insertBefore(row, meList.firstChild);
     }
   })();
 
@@ -26431,7 +26518,7 @@
         title:S.banner.title, sub:S.banner.sub || "بانرك الخاص بحلا شات",
         go:S.banner.go || "games", cta:"افتح ‹" });
       slides.push({ id:"games", img:"assets/ac54f25236006.webp", title:"ألعاب حلا شات 🎮",
-        sub:"١٢ لعبة بعملات افتراضية — احتمالات الفوز معروضة قبل ما تلعب، وسجل ربحك وخسارتك محفوظ",
+        sub:"١٣ لعبة بعملات افتراضية — احتمالات الفوز معروضة قبل ما تلعب، وسجل ربحك وخسارتك محفوظ",
         go:"games", cta:"العب ‹" });
       slides.push({ id:"music", img:"assets/abd9d1238099e.webp", title:"غرف الموسيقى والغناء 🎵",
         sub:"سهرات طرب وأغاني MP3 وثيمات غرف جديدة — اختر غرفتك واطلع عالمايك",
@@ -27133,9 +27220,12 @@
       var row2 = document.createElement("button");
       row2.className = "me-row"; row2.type = "button"; row2.setAttribute("data-stage2", "1");
       row2.innerHTML = '<span class="mr-ic" style="background:linear-gradient(135deg,#312e81,#db2777)">📡</span>' +
-        '<span>البانر والثيمات والبث<span class="mr-sub">بانر اللوبي · ثيمات وأغاني · سجل الألعاب · بث مباشر</span></span><span class="mr-end">‹</span>';
+        '<span>البانر والثيمات والبث 🆕<span class="mr-sub">بانر اللوبي · ثيمات وأغاني · سجل الألعاب · بث مباشر</span></span><span class="mr-end">‹</span>';
       row2.addEventListener("click", function(){ openStage2(); });
-      meList2.appendChild(row2);
+      var s1Row = meList2.querySelector("[data-stage1-host]");
+      if(s1Row && s1Row.nextSibling) meList2.insertBefore(row2, s1Row.nextSibling);
+      else if(s1Row) meList2.appendChild(row2);
+      else meList2.insertBefore(row2, meList2.firstChild);
     }
     /* --- زر بث بآخر أدوات الغرفة — ترتيب الأدوات الموجودة ما بيتغير --- */
     var roomTools = $("roomTools");
@@ -28438,9 +28528,12 @@
       var row3 = document.createElement("button");
       row3.className = "me-row"; row3.type = "button"; row3.setAttribute("data-stage3", "1");
       row3.innerHTML = '<span class="mr-ic" style="background:linear-gradient(135deg,#7c3aed,#db2777)">📝</span>' +
-        '<span>المنشورات والفيديو واللغات<span class="mr-sub">منشورات · فيديو · هاشتاغ · تفاعلات · إعلانات · لغات</span></span><span class="mr-end">‹</span>';
+        '<span>المنشورات والفيديو واللغات 🆕<span class="mr-sub">منشورات · فيديو · هاشتاغ · تفاعلات · إعلانات · لغات</span></span><span class="mr-end">‹</span>';
       row3.addEventListener("click", function(){ openStage3(); });
-      meList3.appendChild(row3);
+      var s2Row = meList3.querySelector("[data-stage2]");
+      if(s2Row && s2Row.nextSibling) meList3.insertBefore(row3, s2Row.nextSibling);
+      else if(s2Row) meList3.appendChild(row3);
+      else meList3.insertBefore(row3, meList3.firstChild);
     }
     /* بطاقة بآخر مجموعة «الغرف والترتيب» بصفحة تصفح التطبيق */
     var browseGrid = document.querySelector("#viewBrowse .nav-browse-grid");
@@ -28838,6 +28931,19 @@
        site root (sw.js next to index.html) on the live host; sw.js ships at
        the source root (data:application/javascript;base64,Lyog2K3ZhNinINi02KfYqiDigJQgc2VydmljZSB3b3JrZXIgZm9yIHRoZSBpbnN0YWxsZWQgcGhvbmUgYXBwIChQV0EpLgogICBUaGlzIGZpbGUgc2hpcHMgYXQgdGhlIHNpdGUgUk9PVCBhcyAvc3cuanMgKG5leHQgdG8gaW5kZXguaHRtbCkgYW5kIG11c3QKICAgYmUgcHVibGlzaGVkIHRoZXJlIG9uIHRoZSBsaXZlIGhvc3QgKEdpdEh1YiBQYWdlcyByZXBvIHJvb3QpLCBiZWNhdXNlIGEKICAgc2VydmljZSB3b3JrZXIgY2FuIG9ubHkgY29udHJvbCBwYWdlcyBhdCBvciBiZWxvdyBpdHMgb3duIHBhdGguCiAgIFRoZSBwYWdlIHJlZ2lzdGVycyAic3cuanMiIGZyb20gdGhlIHJvb3Qgd2hlbiBzZXJ2ZWQgZnJvbSBnaXRodWIuaW8uCiAgIGFzc2V0cy9zdy5qcyBpcyBhbiBpZGVudGljYWwgY29weSDigJQga2VlcCBib3RoIGluIHN5bmMsIGFuZCBidW1wIENBQ0hFCiAgIG9uIGV2ZXJ5IHJlbGVhc2Ugc28gbm8gcGhvbmUga2VlcHMgc2VydmluZyBhbiBvbGQgdmVyc2lvbi4gKi8KdmFyIENBQ0hFID0gImhhbGEtY2hhdC12Ni12aWRlb2dpZnRzIjsKdmFyIENPUkUgPSBbCiAgIi4vYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgIi4vYXNzZXRzL2ljb24tNTEyLnBuZyIsCiAgIi4vYXNzZXRzL2ljb24tbWFza2FibGUtNTEyLnBuZyIsCiAgIi4vYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICAiLi9hc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiCl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZSkgewogIGUud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGMpIHsKICAgICAgLyogY2FjaGU6InJlbG9hZCIg4oCUIG5ldmVyIHByZWNhY2hlIGZyb20gdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSAqLwogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoQ09SRS5tYXAoZnVuY3Rpb24gKHUpIHsKICAgICAgICByZXR1cm4gYy5hZGQobmV3IFJlcXVlc3QodSwgeyBjYWNoZTogInJlbG9hZCIgfSkpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgICAgIC5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGUpIHsKICBlLndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cy5tYXAoZnVuY3Rpb24gKGspIHsKICAgICAgICByZXR1cm4gayA9PT0gQ0FDSEUgPyBudWxsIDogY2FjaGVzLmRlbGV0ZShrKTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLmNsaWVudHMuY2xhaW0oKTsgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZSkgewogIHZhciByZXEgPSBlLnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybCA9IG5ldyBVUkwocmVxLnVybCk7CiAgLyogTGl2ZSBzZXJ2ZXIgLyBzb2NrZXRzIC8gZm9udHM6IGFsd2F5cyBzdHJhaWdodCB0byB0aGUgbmV0d29yay4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHJldHVybjsKCiAgdmFyIGlzUGFnZSA9IHJlcS5tb2RlID09PSAibmF2aWdhdGUiIHx8CiAgICB1cmwucGF0aG5hbWUgPT09ICIvIiB8fCAvXC9pbmRleFwuaHRtbCQvLnRlc3QodXJsLnBhdGhuYW1lKSB8fAogICAgL1wvJC8udGVzdCh1cmwucGF0aG5hbWUpOwoKICAvKiBQYWdlIGxvYWRzOiBuZXR3b3JrIGZpcnN0LCBieXBhc3NpbmcgdGhlIEhUVFAgY2FjaGUgdG9vLCBzbyBhIG5ldwogICAgIHJlbGVhc2UgaXMgbmV2ZXIgbWFza2VkIGJ5IGEgc2F2ZWQgb2xkIGluZGV4Lmh0bWwuIFRoZSBmcmVzaCBjb3B5IGlzCiAgICAga2VwdCBvbmx5IGFzIGFuIG9mZmxpbmUgZmFsbGJhY2suICovCiAgaWYgKGlzUGFnZSkgewogICAgZS5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxLnVybCwgeyBjYWNoZTogIm5vLXN0b3JlIiwgY3JlZGVudGlhbHM6ICJzYW1lLW9yaWdpbiIgfSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiByZXMub2spIHsKICAgICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoYykgeyBjLnB1dCgiLi9pbmRleC5odG1sIiwgY29weSk7IH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaCgiLi9pbmRleC5odG1sIikudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgICAgICByZXR1cm4gaGl0IHx8IGNhY2hlcy5tYXRjaCgiLi8iKTsKICAgICAgICB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBhc3NldHMgKGljb25zLCBtYW5pZmVzdCwgaW1hZ2VzKTogY2FjaGUgZmlyc3QsIHRoZW4KICAgICBuZXR3b3JrIChhbmQgcmVtZW1iZXIgaXQpLiBUaGUgY2FjaGUgbmFtZSBpcyBidW1wZWQgZXZlcnkgcmVsZWFzZSwKICAgICBzbyBzdGFsZSBhc3NldHMgYXJlIHB1cmdlZCBvbiBhY3RpdmF0ZS4gKi8KICBlLnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIGlmIChoaXQpIHJldHVybiBoaXQ7CiAgICAgIHJldHVybiBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIGlmIChyZXMgJiYgcmVzLm9rKSB7CiAgICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGMpIHsgYy5wdXQocmVxLCBjb3B5KTsgfSk7CiAgICAgICAgfQogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pOwogICAgfSkKICApOwp9KTsK is an identical copy) to publish there. Only attempted on the live GitHub Pages host
        so preview iframes stay clean. */
+    /* Build stamp + one forced reload when a new build replaces an old cached one */
+    window.HALA_BUILD = "20261220-balance-sync";
+    try{
+      var prevBuild = localStorage.getItem("hala-build");
+      if(prevBuild && prevBuild !== window.HALA_BUILD && !sessionStorage.getItem("hala-build-reloaded")){
+        sessionStorage.setItem("hala-build-reloaded","1");
+        localStorage.setItem("hala-build", window.HALA_BUILD);
+        var u = new URL(location.href); u.searchParams.set("v", window.HALA_BUILD);
+        location.replace(u.toString());
+      } else {
+        localStorage.setItem("hala-build", window.HALA_BUILD);
+      }
+    }catch(e){}
     if("serviceWorker" in navigator && /\.github\.io$/i.test(location.hostname)){
       var hadController = !!navigator.serviceWorker.controller;
       var swReloaded = false;
@@ -28847,7 +28953,13 @@
       });
       window.addEventListener("load", function(){
         navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-          .then(function(reg){ if(reg) reg.update().catch(function(){}); })
+          .then(function(reg){
+            if(!reg) return;
+            reg.update().catch(function(){});
+            document.addEventListener("visibilitychange", function(){
+              if(!document.hidden) reg.update().catch(function(){});
+            });
+          })
           .catch(function(){});
       });
     }
@@ -29233,11 +29345,70 @@
 .hog-sq.light{background:#e8d0b3}.hog-sq.dark{background:#8a5a44}
 .hog-sq.sel{box-shadow:inset 0 0 0 4px #22c55e}
 .hog-sq.hint{box-shadow:inset 0 0 0 4px rgba(34,197,94,.75)}
-.hog-carrom-wrap{text-align:center}
-.hog-carrom{width:min(94vw,520px);height:min(94vw,520px);border-radius:14px;touch-action:none;background:#e8c890}
-.hog-aim{display:grid;gap:6px;max-width:520px;margin:8px auto;text-align:right;font-size:13px}
-.hog-aim label{display:flex;align-items:center;gap:8px}
-.hog-aim input[type=range]{flex:1}
+#hogOverlay.hog-carrom-mode{background:radial-gradient(circle at 50% 18%,#8f1622 0,#5c0710 42%,#2b0207 100%);padding:10px 10px 18px}
+#hogOverlay.hog-carrom-mode .hog-head,#hogOverlay.hog-carrom-mode #hogStatus,#hogOverlay.hog-carrom-mode #hogPlayers,#hogOverlay.hog-carrom-mode #hogActions,#hogOverlay.hog-carrom-mode #hogHistory{display:none}
+#hogOverlay.hog-carrom-mode #hogBoard{max-width:min(97vw,560px);margin:0 auto}
+.hog-carrom-screen{position:relative;direction:rtl;color:#fff;text-align:center;padding:2px 0 4px}
+.hog-carrom-screen:before{content:"";position:absolute;inset:54px -8px 70px;background:radial-gradient(circle at 15% 20%,rgba(255,180,84,.16),transparent 28%),radial-gradient(circle at 85% 78%,rgba(255,90,90,.13),transparent 30%);pointer-events:none}
+.hog-carrom-top{position:relative;z-index:2;direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:560px;margin:0 auto 10px}
+.hog-carrom-icons{display:flex;gap:8px}
+.hog-carrom-icon{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,190,105,.75);background:radial-gradient(circle at 35% 30%,#7d1a22,#2d050a 72%);color:#ffd98a;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 3px rgba(255,255,255,.35)}
+.hog-carrom-icon.off{opacity:.45;text-decoration:line-through}
+.hog-carrom-opp{direction:rtl;display:flex;align-items:center;gap:8px;min-width:0;font-weight:900;color:#ffe2a8;text-shadow:0 2px 7px #000}
+.hog-carrom-opp .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.hog-avatar{width:54px;height:54px;flex:0 0 auto;border-radius:50%;border:3px solid #f5c86e;background:linear-gradient(145deg,#7c3aed,#db2777);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;overflow:hidden;box-shadow:0 5px 16px rgba(0,0,0,.5)}
+.hog-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.hog-carrom-wrap{text-align:center;position:relative;padding:8px;border-radius:26px;background:linear-gradient(145deg,#4a0b12,#7f1220 55%,#38050c);box-shadow:0 0 0 2px rgba(255,190,105,.65),0 18px 45px rgba(0,0,0,.6),inset 0 0 35px rgba(0,0,0,.35)}
+.hog-carrom-bottom{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:center;gap:8px;max-width:560px;margin:12px auto 0}
+.hog-player-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.hog-player-card .hog-avatar{width:64px;height:64px;border-width:4px}
+.hog-player-card.turn .hog-avatar{border-color:#ffe600;box-shadow:0 0 0 4px rgba(255,230,0,.35),0 0 24px #ffcf00;animation:hogPulse .7s infinite alternate}
+.hog-player-card .pname{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:900;color:#ffe2a8;text-shadow:0 2px 6px #000}
+.hog-score{display:flex;align-items:center;justify-content:center;gap:7px;font-size:24px;font-weight:900;text-shadow:0 2px 7px #000}
+.hog-disc{width:25px;height:25px;border-radius:50%;display:inline-block;box-shadow:inset 0 2px 4px rgba(255,255,255,.65),0 3px 7px rgba(0,0,0,.5)}
+.hog-disc.white{background:radial-gradient(circle at 35% 30%,#fff,#e9d7b8 65%,#b99b6d)}
+.hog-disc.black{background:radial-gradient(circle at 32% 28%,#777,#17131d 58%,#000)}
+.hog-striker-tray{height:56px;padding:0 14px;border-radius:16px;background:linear-gradient(180deg,#8a3b25,#5b2117);border:2px solid rgba(255,190,105,.45);box-shadow:inset 0 3px 10px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#hogStrikerSlider{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:99px;background:linear-gradient(90deg,#5b2117,#a0522d,#5b2117);outline:none;touch-action:pan-y;cursor:pointer}
+#hogStrikerSlider::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;border:3px solid #b91c1c;background:radial-gradient(circle,#7fbf3f 0 18%,#fff3d6 20% 45%,#d92323 47% 60%,#fff3d6 62%);box-shadow:0 4px 12px rgba(0,0,0,.55);cursor:grab}
+#hogStrikerSlider::-moz-range-thumb{width:36px;height:36px;border-radius:50%;border:3px solid #b91c1c;background:radial-gradient(circle,#7fbf3f 0 18%,#fff3d6 20% 45%,#d92323 47% 60%,#fff3d6 62%);cursor:grab}
+#hogStrikerSlider:disabled{opacity:.45}
+.hog-striker-tray span{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#7fbf3f 0 18%,#fff3d6 20% 42%,#d92323 44% 58%,#fff3d6 60%);border:2px solid #8a2b1d;opacity:.85}
+.hog-room-live{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;max-width:560px;margin:-2px auto 10px;padding:8px 10px;border-radius:999px;background:rgba(45,5,10,.78);border:1.5px solid rgba(255,217,122,.65);color:#ffe9b8;font-size:13px;font-weight:900;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.hog-room-live button{border:0;border-radius:999px;padding:8px 13px;font-weight:1000;cursor:pointer;background:linear-gradient(180deg,#ffe58a,#e6a817);color:#5b2b00}
+.hog-room-live button.mic{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.45)}
+#hogCarromResume{position:fixed;z-index:9998;inset-inline:12px;bottom:calc(max(env(safe-area-inset-bottom,0px),0px) + 92px);max-width:520px;margin:0 auto;border:2px solid #ffd97a;border-radius:999px;padding:13px 18px;background:linear-gradient(135deg,#7f1220,#c81e2b);color:#fff;font-weight:1000;font-size:16px;box-shadow:0 16px 38px rgba(0,0,0,.55);cursor:pointer}
+#hogCarromResume.hidden{display:none}
+#hogCarromResume.turn{animation:hogPulse .65s infinite alternate;background:linear-gradient(135deg,#b45309,#dc2626)}
+.hog-carrom-lobby{position:relative;z-index:2;padding:18px 4px 8px}
+.hog-hala-carrom-logo{font-size:clamp(42px,13vw,76px);line-height:.95;font-weight:1000;letter-spacing:1px;color:#fff;text-shadow:0 4px 0 #b91c1c,0 8px 0 #7f1d1d,0 14px 28px rgba(0,0,0,.65);transform:rotate(-3deg)}
+.hog-hala-carrom-logo b{display:block;color:#ffd23f;text-shadow:0 4px 0 #b45309,0 9px 0 #7c2d12,0 15px 30px rgba(0,0,0,.65)}
+.hog-hala-carrom-logo small{display:block;font-size:15px;letter-spacing:3px;color:#ffe2a8;text-shadow:0 2px 8px #000;margin-top:8px;transform:rotate(3deg)}
+.hog-invite-panel{margin:28px auto 18px;padding:20px 12px;border-radius:24px;background:rgba(69,6,16,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 35px rgba(0,0,0,.35)}
+.hog-invite-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:start}
+.hog-slot{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.hog-slot .hog-avatar,.hog-slot-empty{width:clamp(58px,17vw,82px);height:clamp(58px,17vw,82px);border-radius:50%}
+.hog-slot-empty{border:3px solid rgba(255,220,170,.45);background:rgba(255,255,255,.13);color:rgba(255,255,255,.75);font-size:42px;font-weight:300;display:flex;align-items:center;justify-content:center}
+.hog-invite-btn{border:0;border-radius:10px;padding:8px 18px;background:linear-gradient(180deg,#ffe58a,#e6a817);color:#5b2b00;font-weight:1000;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.hog-start-btn{display:block;width:min(82vw,380px);margin:18px auto 4px;border:0;border-radius:18px;padding:16px;font-size:24px;font-weight:1000;color:#431407;background:linear-gradient(180deg,#fff7ed,#cbd5e1);box-shadow:0 8px 22px rgba(0,0,0,.45);cursor:pointer}
+.hog-start-btn:disabled{opacity:.55;cursor:not-allowed}
+.hog-rules-back{position:fixed;inset:0;z-index:10020;background:rgba(25,0,5,.72);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+.hog-rules-back.hidden{display:none}
+.hog-rules{width:min(94vw,520px);max-height:88vh;overflow:auto;background:#f7e8c3;color:#4a2b12;border:4px solid #d9a441;border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.65);text-align:right}
+.hog-rules h2{margin:0;padding:18px;background:linear-gradient(180deg,#c81e2b,#7f1220);color:#ffe9a8;text-align:center;border-radius:20px 20px 0 0}
+.hog-rules .body{padding:18px 22px;font-size:17px;line-height:1.9;font-weight:700}
+.hog-rules .close{display:block;margin:0 auto 18px;border:0;border-radius:12px;padding:11px 28px;background:linear-gradient(180deg,#ffe58a,#e6a817);color:#5b2b00;font-weight:1000;cursor:pointer}
+.hog-win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:3;color:#fff;text-shadow:0 3px 12px #000}
+.hog-win .trophy{font-size:92px;animation:hogTrophy 1s ease-in-out infinite alternate}
+.hog-win h2{font-size:34px;margin:4px;color:#ffd97a}
+.hog-confetti{position:absolute;top:-10px;width:10px;height:16px;animation:hogFall 2.8s linear infinite}
+@keyframes hogTrophy{from{transform:scale(1) rotate(-5deg)}to{transform:scale(1.18) rotate(5deg)}}
+@keyframes hogFall{to{transform:translateY(560px) rotate(720deg);opacity:.2}}
+.hog-carrom{display:block;width:min(92vw,540px);height:min(92vw,540px);margin:0 auto;border-radius:20px;touch-action:none;background:#cf8a5a;box-shadow:0 0 0 4px #5b2117,0 14px 34px rgba(0,0,0,.55)}
+.hog-aim{display:grid;gap:6px;max-width:520px;margin:8px auto;text-align:center;font-size:13px}
+.hog-power{height:12px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;border:1px solid rgba(255,217,122,.5)}
+.hog-power i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#eab308,#dc2626);transition:width .05s}
+.hog-carrom{cursor:grab}.hog-carrom:active{cursor:grabbing}
 .hog-ludo{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;direction:ltr;background:rgba(255,255,255,.15);padding:4px;border-radius:12px}
 .hog-cell{aspect-ratio:1;background:rgba(255,255,255,.88);border-radius:3px;position:relative;display:flex;align-items:center;justify-content:center}
 .hog-cell.safe{background:#fde68a}.hog-cell.center{background:#7c3aed;color:#fff;font-size:14px}
@@ -29258,7 +29429,7 @@
 (function(){
   var SERVER="https://hala-chat-server-production.up.railway.app";
   var socket=null, tables=[], current=null, selected=null;
-  var carromAim={x:50,angle:0,power:55}, carromAnimAt=0, carromAnimating=false;
+  var carromAim={x:50,angle:0,power:0}, carromAnimAt=0, carromAnimating=false, carromDrag=null, carromSound=true, carromMinimized=false, carromRaf=0;
   var guestId=localStorage.getItem("hala-game-guest")||("g"+Math.random().toString(36).slice(2,12));
   try{localStorage.setItem("hala-game-guest",guestId);}catch(e){}
   function identity(){
@@ -29271,15 +29442,72 @@
   function ensureSocket(cb){
     if(typeof io==="undefined"){ alert("مكتبة الاتصال غير متاحة حالياً"); return; }
     if(socket){ if(!socket.connected)socket.connect(); if(cb)cb(); return; }
-    socket=io(SERVER,{transports:["polling","websocket"],timeout:10000,reconnection:true});
+    socket=io(SERVER,{forceNew:true,transports:["polling","websocket"],timeout:10000,reconnection:true});
     socket.on("connect",function(){ socket.emit("game:list");
       if(current) socket.emit("game:join",Object.assign({tableId:current.id},identity()));
       if(cb)cb(); });
     socket.on("game:tables",function(list){ tables=list||[]; renderTables(); });
-    socket.on("game:state",function(st){ current=st; selected=null; renderGame(); });
+    socket.on("game:state",function(st){ var prev=current; current=st; selected=null;
+      if(carromMinimized&&st.game==="carrom"&&prev&&prev.id===st.id&&prev.status==="playing"){ updateCarromResume(); return; }
+      carromMinimized=false; updateCarromResume();
+      renderGame(); });
     socket.on("game:error",function(e){ if(e&&e.message) alert(e.message); });
   }
+  function updateCarromResume(){
+    var b=document.getElementById("hogCarromResume"); if(!b)return;
+    var show=!!(carromMinimized&&current&&current.game==="carrom"&&current.status!=="finished");
+    b.classList.toggle("hidden",!show);
+    if(show){
+      var mine=current.status==="playing"&&current.turnSeat===mySeat();
+      b.classList.toggle("turn",mine);
+      b.textContent=mine?"🎯 دورك بالكيرم — ارجع للطاولة (مقعدك عالمايك محفوظ)":"🎯 الكيرم شغال — ارجع للطاولة (مقعدك عالمايك محفوظ)";
+    }
+  }
+  function minimizeCarrom(){
+    /* تصغير بس: ما منترك الطاولة ولا الغرفة ولا المايك */
+    carromMinimized=true;
+    var ov=document.getElementById("hogOverlay");
+    ov.classList.add("hidden"); ov.classList.remove("hog-carrom-mode");
+    var mini=document.getElementById("navMiniRoom");
+    if(mini&&!mini.classList.contains("hidden")){
+      var ret=document.getElementById("navMiniReturn");
+      if(ret)ret.click();
+    }
+    updateCarromResume();
+  }
+  function openCarromFromRoom(){
+    ["rsOverlay","gamesOverlay"].forEach(function(id){
+      var el=document.getElementById(id); if(el)el.classList.add("hidden");
+    });
+    carromMinimized=false; updateCarromResume();
+    ensureSocket(function(){
+      if(current&&current.status!=="finished"){ renderGame(); return; }
+      socket.emit("game:create",Object.assign({game:"carrom"},identity()));
+      openOverlay();
+    });
+  }
+  window.HALA_OPEN_CARROM=openCarromFromRoom;
+  function installRoomCarrom(){
+    if(!document.getElementById("hogCarromResume")){
+      var resume=document.createElement("button");
+      resume.id="hogCarromResume"; resume.type="button"; resume.className="hidden";
+      resume.textContent="🎯 ارجع لطاولة الكيرم";
+      resume.onclick=function(){ carromMinimized=false; updateCarromResume(); renderGame(); };
+      document.body.appendChild(resume);
+    }
+    var tools=document.getElementById("roomTools");
+    if(tools&&!document.getElementById("roomCarromBtn")){
+      var b=document.createElement("button");
+      b.className="tool-btn"; b.id="roomCarromBtn"; b.type="button";
+      b.innerHTML='<span class="tb-ic">🎯</span>كيرم بالغرفة';
+      b.title="العب كيرم وانت قاعد عالمايك — بدون ما تخسر مقعدك أو صوتك";
+      b.onclick=openCarromFromRoom;
+      tools.appendChild(b);
+    }
+  }
+
   function panel(){
+    installRoomCarrom();
     var pane=document.getElementById("gamesPane"); if(!pane||document.getElementById("halaOnlineGames"))return;
     var box=document.createElement("section"); box.id="halaOnlineGames";
     box.innerHTML='<h3>♟️🎲🎯 العب أونلاين مع لاعبين حقيقيين</h3>'+
@@ -29292,7 +29520,7 @@
       '<button type="button" class="ghost" id="hogJoinCode">انضم بالرقم</button>'+
       '<button type="button" class="ghost" id="hogRefresh">↻ الطاولات</button></div>'+
       '<div id="hogTables"><small>اضغط «الطاولات» لعرض الطاولات المفتوحة…</small></div>';
-    pane.insertBefore(box,pane.firstChild);
+    pane.appendChild(box); /* 12 classic games stay at top */
     document.getElementById("hogCreateChess").onclick=function(){ensureSocket(function(){socket.emit("game:create",Object.assign({game:"chess"},identity()));openOverlay();});};
     document.getElementById("hogCreateLudo").onclick=function(){ensureSocket(function(){socket.emit("game:create",Object.assign({game:"ludo",maxPlayers:Number(document.getElementById("hogLudoN").value)},identity()));openOverlay();});};
     document.getElementById("hogCreateCarrom").onclick=function(){ensureSocket(function(){socket.emit("game:create",Object.assign({game:"carrom"},identity()));openOverlay();});};
@@ -29316,9 +29544,10 @@
     el.querySelectorAll("[data-hog-join]").forEach(function(b){ b.onclick=function(){
       ensureSocket(function(){socket.emit("game:join",Object.assign({tableId:b.getAttribute("data-hog-join")},identity()));openOverlay();}); }; });
   }
-  function openOverlay(){ document.getElementById("hogOverlay").classList.remove("hidden"); }
+  function openOverlay(){ carromMinimized=false; updateCarromResume(); document.getElementById("hogOverlay").classList.remove("hidden"); }
   document.getElementById("hogClose").onclick=function(){
-    document.getElementById("hogOverlay").classList.add("hidden");
+    if(current&&current.game==="carrom"&&current.status!=="finished"){ minimizeCarrom(); return; }
+    var ov=document.getElementById("hogOverlay"); ov.classList.add("hidden"); ov.classList.remove("hog-carrom-mode");
   };
   function mySeat(){ if(!current)return -1; var me=identity().myId;
     var p=current.players.filter(function(x){return x.id===me;})[0]; return p?p.seat:-1; }
@@ -29330,6 +29559,7 @@
   function renderGame(){
     if(!current)return; openOverlay();
     var seat=mySeat(), t=current;
+    document.getElementById("hogOverlay").classList.toggle("hog-carrom-mode",t.game==="carrom");
     document.getElementById("hogTitle").textContent=(t.game==="chess"?"♟️ شطرنج":t.game==="carrom"?"🎯 كيرم":"🎲 لودو")+" · طاولة "+t.id;
     var status="";
     if(t.status==="waiting") status="بانتظار اللاعبين ("+t.players.length+"/"+t.maxPlayers+") — ابعث رقم الطاولة "+t.id+" لصديقك";
@@ -29366,7 +29596,7 @@
     bind("hogDraw",function(){socket.emit("chess:draw",Object.assign({tableId:t.id},identity()));});
     bind("hogLeave",function(){ if(t.status==="playing"&&!confirm("متأكد بدك تنسحب؟"))return;
       socket.emit("game:leave",Object.assign({tableId:t.id},identity()));
-      document.getElementById("hogOverlay").classList.add("hidden"); current=null; });
+      var ov=document.getElementById("hogOverlay"); ov.classList.add("hidden"); ov.classList.remove("hog-carrom-mode"); current=null; carromMinimized=false; updateCarromResume(); });
     bind("hogCopy",function(){ if(navigator.clipboard)navigator.clipboard.writeText(t.id); alert("رقم الطاولة: "+t.id); });
     document.getElementById("hogHistory").textContent=
       t.game==="chess"&&t.chess?t.chess.history.join("  "):"";
@@ -29399,71 +29629,298 @@
     }; });
   }
 
+
+  function carromPlayer(seatWanted){
+    return current.players.filter(function(p){return p.seat===seatWanted;})[0]||null;
+  }
+  function carromAvatar(player,fallback){
+    var name=player?player.name:(fallback||"لاعب");
+    var photo=player&&(player.photo||player.avatar||player.avatarUrl);
+    if(player&&identity().myId===player.id&&!photo){
+      try{var rec=JSON.parse(localStorage.getItem("hala-chat-account-v1")||"{}");photo=rec.photo;}catch(e){}
+    }
+    if(photo&&/^(data:image\/|https:\/\/)/.test(photo))
+      return '<span class="hog-avatar"><img src="'+esc(photo)+'" alt=""></span>';
+    return '<span class="hog-avatar">'+esc(String(name||"؟").trim().charAt(0)||"؟")+'</span>';
+  }
+  function carromRulesHtml(){
+    return '<div class="hog-rules-back hidden" id="hogCarromRules" role="dialog" aria-modal="true" aria-label="قواعد الكيرم">'+
+      '<div class="hog-rules"><h2>قواعد</h2><div class="body"><b>قواعد اللعبة</b><br>'+
+      '1. عدد اللاعبين: يمكن لشخصين أو 4 أشخاص اللعب.<br>'+
+      '2. الفوز: يفوز اللاعب الذي يدخل جميع كراته المستهدفة أولاً.<br>'+
+      '3. قواعد اللعبة:<br>'+
+      '① تنتهي اللعبة عند إدخال الكرة الحمراء.<br>'+
+      '② بعد إدخال الكرة الحمراء، يجب إدخال كرة أخرى لتغطيتها، أو تُعاد الكرة الحمراء للطاولة.<br>'+
+      '③ يمكن ضرب الكرة الحمراء في أي وقت قبل الكرة الأخيرة.<br>'+
+      '④ إذا تم إدخال الكرة الرئيسية أو الأخيرة أثناء وجود الكرة الحمراء، يُعتبر خطأً، وتُعاد الكرات للطاولة.<br>'+
+      '⑤ إذا لم تبدأ اللعبة بعد 30 دقيقة من إنشائها، فسيتم إغلاق اللعبة تلقائياً.'+
+      '</div><button type="button" class="close" id="hogCarromRulesClose">إغلاق</button></div></div>';
+  }
+  function carromTopHtml(seat){
+    var oppSeat=seat===0?1:0, opp=carromPlayer(oppSeat);
+    var title=opp?('💥💫 '+opp.name+' 💫💥'):'💥💫 كيرم حلا شات 💫💥';
+    return '<div class="hog-carrom-top"><div class="hog-carrom-icons">'+
+      '<button type="button" class="hog-carrom-icon" id="hogCarromPower" aria-label="خروج">⏻</button>'+
+      '<button type="button" class="hog-carrom-icon" id="hogCarromExpand" aria-label="ملء الشاشة">⤢</button>'+
+      '<button type="button" class="hog-carrom-icon" id="hogCarromHelp" aria-label="القواعد">؟</button>'+
+      '<button type="button" class="hog-carrom-icon'+(carromSound?"":" off")+'" id="hogCarromMusic" aria-label="الصوت">♪</button></div>'+
+      '<div class="hog-carrom-opp"><span class="nm">'+esc(title)+'</span>'+carromAvatar(opp,"كيرم")+'</div></div>'+
+      carromRoomHtml();
+  }
+  function carromRoomHtml(){
+    var roomView=document.getElementById("roomView");
+    var mini=document.getElementById("navMiniRoom");
+    var inRoom=!!((roomView&&!roomView.classList.contains("hidden"))||
+      (mini&&!mini.classList.contains("hidden")));
+    if(!inRoom)return "";
+    var micTxt=(document.getElementById("micBtnTxt")||{}).textContent||"";
+    var seated=micTxt&&micTxt.indexOf("اطلع مايك")===-1;
+    return '<div class="hog-room-live"><span>'+(seated?"🎙️ أنت عالمايك — مقعدك وصوتك محفوظين وانت عم تلعب":"👂 أنت بالغرفة — العب بدون ما تطلع منها")+'</span>'+
+      '<button type="button" id="hogCarromRoomReturn">ارجع للغرفة</button>'+
+      (seated?'<button type="button" class="mic" id="hogCarromMic">'+esc(micTxt)+'</button>':"")+'</div>';
+  }
+  function carromBottomHtml(seat){
+    var leftSeat=seat===1?1:0, rightSeat=leftSeat===0?1:0;
+    function card(s){
+      var p=carromPlayer(s), score=current.carrom?current.carrom.scores[s]:0;
+      return '<div class="hog-player-card'+(current.status==="playing"&&current.turnSeat===s?" turn":"")+'">'+
+        carromAvatar(p,s===0?"أبيض":"أسود")+
+        '<div class="pname">'+esc(p?p.name:"بانتظار لاعب")+(p&&p.seat===seat?" (أنت)":"")+'</div>'+
+        '<div class="hog-score"><span>'+score+'</span><i class="hog-disc '+(s===0?"white":"black")+'"></i></div></div>';
+    }
+    var sliderOn=current.status==="playing"&&seat>=0&&current.turnSeat===seat;
+    return '<div class="hog-carrom-bottom">'+card(leftSeat)+
+      '<div><div class="hog-striker-tray"><input type="range" id="hogStrikerSlider" min="22.5" max="77.5" step="0.5" value="'+carromAim.x+'" '+(sliderOn?"":"disabled")+' aria-label="تحريك المضرب"></div>'+
+      '<div style="font-size:12px;font-weight:900;color:#ffe2a8;margin-top:5px">طاولة '+esc(current.id)+
+      (current.status==="waiting"?" · بانتظار لاعب":current.status==="finished"?" · انتهت":" · الدور: "+esc((carromPlayer(current.turnSeat)||{}).name||""))+'</div></div>'+
+      card(rightSeat)+'</div>';
+  }
+  function bindCarromChrome(seat){
+    var t=current;
+    var bind=function(id,fn){var e=document.getElementById(id);if(e)e.onclick=fn;};
+    bind("hogCarromHelp",function(){var r=document.getElementById("hogCarromRules");if(r)r.classList.remove("hidden");});
+    bind("hogCarromRulesClose",function(){var r=document.getElementById("hogCarromRules");if(r)r.classList.add("hidden");});
+    bind("hogCarromMusic",function(){carromSound=!carromSound;renderGame();});
+    bind("hogCarromExpand",function(){
+      var ov=document.getElementById("hogOverlay");
+      try{
+        if(document.fullscreenElement)document.exitFullscreen();
+        else if(ov.requestFullscreen)ov.requestFullscreen();
+      }catch(e){}
+    });
+    bind("hogCarromPower",function(){
+      if(seat>=0&&t.status==="playing"&&!confirm("متأكد بدك تنسحب من الكيرم؟"))return;
+      if(seat>=0)socket.emit("game:leave",Object.assign({tableId:t.id},identity()));
+      var ov=document.getElementById("hogOverlay");ov.classList.add("hidden");ov.classList.remove("hog-carrom-mode");current=null;carromMinimized=false;updateCarromResume();
+    });
+    document.querySelectorAll("[data-hog-invite]").forEach(function(b){b.onclick=function(){
+      var text="تعال العب كيرم معي بحلا شات 🎯 رقم الطاولة: "+t.id+"\nhttps://muhammad-hala.github.io/hala-chat-live/";
+      if(navigator.share)navigator.share({title:"كيرم حلا شات",text:text}).catch(function(){});
+      else if(navigator.clipboard){navigator.clipboard.writeText(text);alert("انسخت الدعوة ورقم الطاولة: "+t.id);}
+      else alert(text);
+    };});
+    bind("hogCarromStart",function(){socket.emit("game:start",Object.assign({tableId:t.id},identity()));});
+    bind("hogCarromRoomReturn",function(){ minimizeCarrom(); });
+    var slider=document.getElementById("hogStrikerSlider");
+    if(slider){ slider.oninput=function(){ carromAim.x=Number(slider.value);
+      if(window.__hogCarromRedraw)window.__hogCarromRedraw(); }; }
+    bind("hogCarromMic",function(){
+      var mb=document.getElementById("micBtn"); if(mb)mb.click();
+      setTimeout(function(){
+        var btn=document.getElementById("hogCarromMic");
+        var txt=(document.getElementById("micBtnTxt")||{}).textContent;
+        if(btn&&txt)btn.textContent=txt;
+      },160);
+    });
+  }
+  function carromBeep(){
+    if(!carromSound)return;
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+      var ac=carromBeep._ac||(carromBeep._ac=new AC()),o=ac.createOscillator(),g=ac.createGain();
+      o.frequency.value=660;g.gain.setValueAtTime(.08,ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.16);
+      o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.17);
+    }catch(e){}
+  }
+
   function renderCarrom(seat){
     var boardEl=document.getElementById("hogBoard"); var t=current;
-    if(!t.carrom){ boardEl.innerHTML="<p style='text-align:center'>اللوحة بتظهر بس ينضم اللاعب التاني</p>"; return; }
+    if(!t.carrom){
+      var host=carromPlayer(0), guest=carromPlayer(1);
+      var slots="";
+      [host,guest,null,null].forEach(function(p,i){
+        if(p)slots+='<div class="hog-slot">'+carromAvatar(p,"لاعب")+
+          '<div class="pname" style="font-weight:900;color:#ffe2a8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.name)+'</div>'+
+          '<button type="button" class="hog-invite-btn" data-hog-invite="1">دعوة</button></div>';
+        else slots+='<div class="hog-slot"><div class="hog-slot-empty">+</div>'+
+          '<button type="button" class="hog-invite-btn" data-hog-invite="1">دعوة</button></div>';
+      });
+      var canStart=t.status==="waiting"&&t.hostId===identity().myId&&t.players.length>=2;
+      boardEl.innerHTML='<div class="hog-carrom-screen">'+carromTopHtml(seat)+
+        '<div class="hog-carrom-lobby"><div class="hog-hala-carrom-logo">HALA<b>CARROM</b><small>✦ حلا شات ✦</small></div>'+
+        '<div class="hog-invite-panel"><div class="hog-invite-slots">'+slots+'</div>'+
+        '<div style="margin-top:14px;font-weight:900;color:#ffe2a8">رقم الطاولة '+esc(t.id)+' — ابعته لصديقك لينضم</div></div>'+
+        '<button type="button" class="hog-start-btn" id="hogCarromStart"'+(canStart?"":" disabled")+'>'+
+        (t.players.length<2?"بانتظار لاعب…":"بدء")+'</button></div>'+
+        carromBottomHtml(seat)+carromRulesHtml()+'</div>';
+      bindCarromChrome(seat);
+      return;
+    }
     var myTurn=t.status==="playing"&&seat>=0&&t.turnSeat===seat&&!carromAnimating;
-    boardEl.innerHTML='<div class="hog-carrom-wrap"><canvas id="hogCarromCanvas" class="hog-carrom" width="640" height="640"></canvas>'+
+    boardEl.innerHTML='<div class="hog-carrom-screen">'+carromTopHtml(seat)+
+      '<div class="hog-carrom-wrap"><canvas id="hogCarromCanvas" class="hog-carrom" width="560" height="560"></canvas>'+
       (seat>=0?'<div class="hog-aim">'+
-      '<label>مكان المضرب <input id="hogCarromX" type="range" min="20" max="80" step="0.5" value="'+carromAim.x+'"></label>'+
-      '<label>الزاوية <input id="hogCarromAngle" type="range" min="-82" max="82" step="1" value="'+carromAim.angle+'"></label>'+
-      '<label>القوة <input id="hogCarromPower" type="range" min="10" max="100" step="1" value="'+carromAim.power+'"></label>'+
-      '<button type="button" id="hogCarromShoot" '+(myTurn?"":"disabled")+'>🎯 اضرب</button>'+
-      '<small>اسحب على اللوحة للتصويب، أو حرّك السلايدرات. أنت '+(seat===0?"الأبيض ⚪":"الأسود ⚫")+
-      ' · القطعة ١٠ نقاط · الملكة ٥٠ ولازم تغطيها بقطعة من لونك</small></div>'
-      :'<p>عم تتفرج 👀</p>')+"</div>";
+      '<div class="hog-power" aria-hidden="true"><i id="hogCarromPowerBar"></i></div>'+
+      '<small id="hogCarromHint">'+(myTurn?'👆 حرّك المضرب بس من الشريط اللي تحت، واسحب على اللوحة لتحت لتحديد القوة والاتجاه، واتركه ليضرب':'بانتظار دورك…')+
+      '<br>أنت '+(seat===0?"الأبيض ⚪":"الأسود ⚫")+
+      ' · القطعة ١٠ نقاط · الملكة ٥٠ ولازم تغطيها بقطعة من لونك'+
+      (t.carrom.lastShot&&t.carrom.lastShot.note?'<br>'+esc(t.carrom.lastShot.note):'')+'</small></div>'
+      :'<p>عم تتفرج 👀</p>')+(t.status==="finished"?'<div class="hog-win">'+Array.from({length:36},function(_,i){return '<i class="hog-confetti" style="left:'+(i*2.7)+'%;background:'+["#ffd97a","#ff5a3c","#facc15","#22c55e"][i%4]+';animation-delay:'+(i%12*.22)+'s"></i>'}).join("")+'<div class="trophy">🏆</div><h2>🎉 فوز! 🎉</h2><div>'+esc(t.result||"خلصت اللعبة")+'</div><div>⭐ 👑 ⭐</div></div>':"")+"</div>"+
+      carromBottomHtml(seat)+carromRulesHtml()+'</div>';
+    bindCarromChrome(seat);
     var canvas=document.getElementById("hogCarromCanvas");
     var flip=seat===1;
     function xy(x,y){ return flip?[100-x,100-y]:[x,y]; }
+    function paintBoard(ctx,W,k){
+    // wooden board like the screenshots
+    var wood=ctx.createLinearGradient(0,0,W,W);
+    wood.addColorStop(0,"#e0a06d");wood.addColorStop(.45,"#cf8657");wood.addColorStop(1,"#b96f43");
+    ctx.fillStyle=wood;ctx.fillRect(0,0,W,W);
+          // dark frame + orange corner caps
+    ctx.strokeStyle="#4a2418";ctx.lineWidth=13;ctx.strokeRect(7,7,W-14,W-14);
+    ctx.strokeStyle="#ff6a00";ctx.lineWidth=15;ctx.lineCap="round";
+    [[3,18,3,3,18,3],[82,3,97,3,97,18],[97,82,97,97,82,97],[18,97,3,97,3,82]].forEach(function(c){
+      ctx.beginPath();ctx.moveTo(c[0]*k,c[1]*k);ctx.lineTo(c[2]*k,c[3]*k);ctx.lineTo(c[4]*k,c[5]*k);ctx.stroke();});
+    ctx.lineCap="butt";
+    // four baseline tracks with orange end circles
+    ctx.strokeStyle="rgba(91,45,24,.78)";ctx.lineWidth=2.4;
+    [[22.5,13.7,77.5,13.7],[22.5,17.3,77.5,17.3],[22.5,82.7,77.5,82.7],[22.5,86.3,77.5,86.3],
+     [13.7,22.5,13.7,77.5],[17.3,22.5,17.3,77.5],[82.7,22.5,82.7,77.5],[86.3,22.5,86.3,77.5]].forEach(function(l){
+      ctx.beginPath();ctx.moveTo(l[0]*k,l[1]*k);ctx.lineTo(l[2]*k,l[3]*k);ctx.stroke();});
+    [[22.5,15.5],[77.5,15.5],[22.5,84.5],[77.5,84.5],[15.5,22.5],[15.5,77.5],[84.5,22.5],[84.5,77.5]].forEach(function(c){
+      ctx.beginPath();ctx.arc(c[0]*k,c[1]*k,3.4*k,0,6.2832);
+      ctx.fillStyle="#e8791d";ctx.fill();ctx.strokeStyle="#7c3f1d";ctx.lineWidth=2;ctx.stroke();});
+    // diagonal guide arrows + curved return arrows
+    ctx.strokeStyle="rgba(91,45,24,.62)";ctx.fillStyle="rgba(91,45,24,.72)";ctx.lineWidth=2;
+    [[39,39,19.5,19.5],[61,39,80.5,19.5],[61,61,80.5,80.5],[39,61,19.5,80.5]].forEach(function(a){
+      ctx.beginPath();ctx.moveTo(a[0]*k,a[1]*k);ctx.lineTo(a[2]*k,a[3]*k);ctx.stroke();
+      var ang=Math.atan2(a[3]-a[1],a[2]-a[0]);
+      ctx.beginPath();ctx.moveTo(a[2]*k,a[3]*k);
+      ctx.lineTo((a[2]-Math.cos(ang-.45)*3)*k,(a[3]-Math.sin(ang-.45)*3)*k);
+      ctx.lineTo((a[2]-Math.cos(ang+.45)*3)*k,(a[3]-Math.sin(ang+.45)*3)*k);ctx.closePath();ctx.fill();});
+    [[29,29,-.4],[71,29,2.2],[71,71,1.2],[29,71,3.6]].forEach(function(c){
+      ctx.beginPath();ctx.arc(c[0]*k,c[1]*k,6.5*k,c[2],c[2]+3.7);ctx.stroke();});
+    // centre medallion / compass star
+    ctx.beginPath();ctx.arc(50*k,50*k,17*k,0,6.2832);ctx.strokeStyle="rgba(91,45,24,.75)";ctx.lineWidth=2.2;ctx.stroke();
+    ctx.beginPath();
+    for(var si=0;si<16;si++){var sr=si%2?4.2:16.2,sa=si*Math.PI/8-Math.PI/2;
+      var sx2=50+Math.cos(sa)*sr,sy2=50+Math.sin(sa)*sr;
+      si===0?ctx.moveTo(sx2*k,sy2*k):ctx.lineTo(sx2*k,sy2*k);}
+    ctx.closePath();ctx.fillStyle="rgba(217,119,6,.20)";ctx.fill();
+    ctx.strokeStyle="rgba(124,63,29,.7)";ctx.stroke();
+    ctx.beginPath();ctx.arc(50*k,50*k,2.6*k,0,6.2832);ctx.fillStyle="#d97706";ctx.fill();ctx.stroke();
+    // corner pockets
+    [[5.2,5.2],[94.8,5.2],[5.2,94.8],[94.8,94.8]].forEach(function(p){
+      ctx.fillStyle="#0a0a0a";ctx.beginPath();ctx.arc(p[0]*k,p[1]*k,5.7*k,0,6.2832);ctx.fill();
+      ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1.5;ctx.stroke();});
+    }
     function draw(positions){
-      var ctx=canvas.getContext("2d"), W=640, k=W/100;
+      var ctx=canvas.getContext("2d"), W=560, k=W/100;
+      var dpr=1; /* fixed 1x: full-board redraws at DPR2 froze mid-range phones */
+      if(canvas.width!==W*dpr){canvas.width=W*dpr;canvas.height=W*dpr;}
+      ctx.setTransform(dpr,0,0,dpr,0,0);
       ctx.clearRect(0,0,W,W);
-      ctx.fillStyle="#e8c890"; ctx.fillRect(0,0,W,W);
-      ctx.strokeStyle="#7c4a21"; ctx.lineWidth=10; ctx.strokeRect(5,5,W-10,W-10);
-      ctx.lineWidth=2; ctx.strokeStyle="rgba(124,74,33,.65)";
-      ctx.beginPath(); ctx.arc(50*k,50*k,17*k,0,7); ctx.stroke();
-      ctx.beginPath(); ctx.arc(50*k,50*k,3.4*k,0,7); ctx.stroke();
-      // baselines (top and bottom) and corner pockets
-      [12,88].forEach(function(y){ ctx.beginPath(); ctx.moveTo(20*k,y*k); ctx.lineTo(80*k,y*k); ctx.stroke();
-        [20,80].forEach(function(x){ ctx.beginPath(); ctx.arc(x*k,y*k,3.1*k,0,7); ctx.stroke(); }); });
-      [[4,4],[96,4],[4,96],[96,96]].forEach(function(p){
-        ctx.fillStyle="#1c1008"; ctx.beginPath(); ctx.arc(p[0]*k,p[1]*k,5.2*k,0,7); ctx.fill(); });
-      var kinds={}; t.carrom.pieces.forEach(function(p){kinds[p.id]=p.kind;});
-      // aim guide
+      if(!window.__carromBoardCache){
+        var oc=document.createElement("canvas"); oc.width=W; oc.height=W;
+        paintBoard(oc.getContext("2d"),W,k); window.__carromBoardCache=oc;
+      }
+      ctx.drawImage(window.__carromBoardCache,0,0);
+      var kinds={0:"queen"}; (t.carrom.pieces||[]).forEach(function(p){kinds[p.id]=p.kind;});for(var ki=1;ki<19;ki++)if(!kinds[ki])kinds[ki]=ki%2?"black":"white";
+      // aim guide: dotted line + orange arrow like the screenshots
       if(myTurn){
-        var a=carromAim.angle*Math.PI/180, len=12+carromAim.power*0.35;
-        ctx.strokeStyle="rgba(220,38,38,.85)"; ctx.lineWidth=3; ctx.setLineDash([7,6]);
-        ctx.beginPath(); ctx.moveTo(carromAim.x*k,88*k);
-        ctx.lineTo((carromAim.x+Math.sin(a)*len)*k,(88-Math.cos(a)*len)*k); ctx.stroke(); ctx.setLineDash([]);
+        var a=carromAim.angle*Math.PI/180, len=13+carromAim.power*0.42;
+        var tx=carromAim.x+Math.sin(a)*len, ty=84.5-Math.cos(a)*len;
+        ctx.strokeStyle="rgba(255,255,255,.92)";ctx.lineWidth=3.4;ctx.lineCap="round";ctx.setLineDash([0.1,8]);
+        ctx.beginPath();ctx.moveTo(carromAim.x*k,84.5*k);ctx.lineTo(tx*k,ty*k);ctx.stroke();ctx.setLineDash([]);
+        var arrowLen=Math.min(len,8+carromAim.power*.16);
+        var ax=carromAim.x+Math.sin(a)*arrowLen, ay=84.5-Math.cos(a)*arrowLen;
+        ctx.strokeStyle="#f97316";ctx.lineWidth=6;ctx.beginPath();
+        ctx.moveTo(carromAim.x*k,84.5*k);ctx.lineTo(ax*k,ay*k);ctx.stroke();
+        ctx.fillStyle="#ffb300";ctx.beginPath();
+        ctx.moveTo((ax+Math.sin(a)*3.4)*k,(ay-Math.cos(a)*3.4)*k);
+        ctx.lineTo((ax+Math.cos(a)*2.1)*k,(ay+Math.sin(a)*2.1)*k);
+        ctx.lineTo((ax-Math.cos(a)*2.1)*k,(ay-Math.sin(a)*2.1)*k);
+        ctx.closePath();ctx.fill();ctx.lineCap="butt";
+        if(carromDrag&&carromDrag.phase==="pull"){
+          ctx.strokeStyle="#7c2d12";ctx.lineWidth=4;
+          ctx.beginPath();ctx.moveTo(carromAim.x*k,84.5*k);
+          ctx.lineTo(carromDrag.pullX*k,carromDrag.pullY*k);ctx.stroke();
+          ctx.fillStyle="#7c2d12";ctx.beginPath();
+          ctx.arc(carromDrag.pullX*k,carromDrag.pullY*k,1.6*k,0,6.2832);ctx.fill();
+        }
+        ctx.strokeStyle="rgba(255,214,0,.95)";ctx.lineWidth=3;
+        
+        ctx.beginPath();ctx.arc(carromAim.x*k,84.5*k,3.65*k,0,6.2832);ctx.stroke();
       }
       positions.forEach(function(pos){
-        var id=pos[0],x=pos[1],y=pos[2]; if(x<0)return;
-        var q=xy(x,y); x=q[0]; y=q[1];
+        var id=pos[0],x=pos[1],y=pos[2];if(x<0)return;
+        var q=xy(x,y);x=q[0];y=q[1];
         var kind=id===-1?"striker":kinds[id];
-        var r=(kind==="striker"?2.25:1.75)*k;
-        ctx.beginPath(); ctx.arc(x*k,y*k,r,0,7);
-        ctx.fillStyle=kind==="white"?"#fff7e6":kind==="black"?"#26202e":kind==="queen"?"#dc2626":"#f59e0b";
-        ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle=kind==="striker"?"#7c2d12":"rgba(0,0,0,.45)"; ctx.stroke();
-        if(kind==="queen"||kind==="striker"){
-          ctx.fillStyle="#fff"; ctx.font="bold "+Math.round(r*1.15)+"px sans-serif";
-          ctx.textAlign="center"; ctx.textBaseline="middle";
-          ctx.fillText(kind==="queen"?"♛":"★",x*k,y*k+1);
+        var r=(kind==="striker"?3.55:3.05)*k;
+        ctx.save();
+                var pg=kind==="white"?"#f7ead0":kind==="black"?"#211d29":kind==="queen"?"#dc2626":"#fff3d6";
+        ctx.beginPath();ctx.arc(x*k,y*k,r,0,6.2832);ctx.fillStyle=pg;ctx.fill();
+        ctx.lineWidth=2;ctx.strokeStyle=kind==="striker"?"#b91c1c":"rgba(60,32,18,.55)";ctx.stroke();
+        ctx.beginPath();ctx.arc(x*k,y*k,r*.66,0,6.2832);
+        ctx.strokeStyle=kind==="black"?"rgba(255,255,255,.28)":"rgba(124,63,29,.42)";ctx.lineWidth=1.6;ctx.stroke();
+        ctx.beginPath();ctx.arc(x*k,y*k,r*.34,0,6.2832);ctx.stroke();
+        if(kind==="black"){
+          ctx.fillStyle="rgba(255,255,255,.88)";ctx.beginPath();
+          ctx.ellipse(x*k+r*.42,y*k+r*.45,r*.34,r*.2,-.7,0,6.2832);ctx.fill();
         }
+        if(kind==="queen"){
+          ctx.fillStyle="#fff";ctx.font="bold "+Math.round(r*1.05)+"px sans-serif";
+          ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("♛",x*k,y*k+1);
+        }
+        if(kind==="striker"){
+          ctx.strokeStyle="#dc2626";ctx.lineWidth=2;
+          for(var ri=0;ri<12;ri++){var ra=ri*Math.PI/6;
+            ctx.beginPath();ctx.moveTo((x+Math.cos(ra)*1.05)*k,(y+Math.sin(ra)*1.05)*k);
+            ctx.lineTo((x+Math.cos(ra)*1.85)*k,(y+Math.sin(ra)*1.85)*k);ctx.stroke();}
+          ctx.beginPath();ctx.arc(x*k,y*k,r*.38,0,6.2832);ctx.fillStyle="#7fbf3f";ctx.fill();
+          ctx.strokeStyle="#166534";ctx.stroke();
+        }
+        ctx.restore();
       });
     }
     function finalPositions(){
-      var pos=t.carrom.pieces.filter(function(p){return p.active;}).map(function(p){return [p.id,p.x,p.y];});
-      if(myTurn||t.status==="playing"){
-        var sx=flip?100-carromAim.x:carromAim.x, sy=seat===1?12:88;
-        if(seat>=0&&t.turnSeat===seat) pos.push([-1,sx,sy]);
+      var pieces=(t.carrom&&Array.isArray(t.carrom.pieces))?t.carrom.pieces:[];
+      var pos=pieces.filter(function(p){return p&&p.active!==false&&isFinite(p.x)&&isFinite(p.y);})
+        .map(function(p){return [p.id,Number(p.x),Number(p.y)];});
+      if(!pos.length){ // never show an empty board: fall back to the opening layout
+        pos=[[0,50,50]];
+        for(var i=0;i<6;i++){var a=i*Math.PI/3;pos.push([i+1,50+Math.cos(a)*6.3,50+Math.sin(a)*6.3]);}
+        for(var j=0;j<12;j++){var b=(j+0.5)*Math.PI/6;pos.push([j+7,50+Math.cos(b)*12.1,50+Math.sin(b)*12.1]);}
+      }
+      if(t.status==="playing"&&t.turnSeat>=0){
+        var mine=t.turnSeat===seat;
+        var sx=mine?(flip?100-carromAim.x:carromAim.x):50;
+        var sy=t.turnSeat===1?15.5:84.5;
+        pos.push([-1,sx,sy]);
       }
       return pos;
     }
     var shot=t.carrom.lastShot;
-    if(shot&&shot.at!==carromAnimAt&&shot.frames&&shot.frames.length>1){
+    // Always paint the board+pieces synchronously on every render (incl. turn
+    // switch for the opponent) before any animation, so the canvas can never
+    // sit blank-orange waiting for requestAnimationFrame.
+    if(shot&&shot.at!==carromAnimAt&&shot.frames&&shot.frames.length>1&&Date.now()-shot.at<15000){
       carromAnimAt=shot.at; carromAnimating=true;
-      var frames=shot.frames, start=performance.now(), frameMs=42;
+      if(carromRaf)cancelAnimationFrame(carromRaf);
+      var frames=shot.frames, start=performance.now(), frameMs=Math.max(16,Math.min(40,1400/frames.length));
       var step=function(now){
+        if(!canvas.isConnected){ carromAnimating=false; carromRaf=0; return; }
         var f=Math.min(frames.length-1,(now-start)/frameMs);
         var i=Math.floor(f), frac=f-i;
         var a=frames[i], b=frames[Math.min(frames.length-1,i+1)];
@@ -29472,38 +29929,75 @@
           if(p[1]<0||q[1]<0) return frac<0.5?p:q;
           return [p[0],p[1]+(q[1]-p[1])*frac,p[2]+(q[2]-p[2])*frac];
         });
-        draw(pos);
-        if(f<frames.length-1) requestAnimationFrame(step);
-        else { carromAnimating=false; renderGame(); }
+        try{ draw(pos); }catch(e){ try{draw(finalPositions());}catch(e2){} }
+        if(f<frames.length-1) carromRaf=requestAnimationFrame(step);
+        else { carromAnimating=false; carromRaf=0; if(current&&current.id===t.id)renderGame(); }
       };
-      requestAnimationFrame(step);
-    } else draw(finalPositions());
+      carromRaf=requestAnimationFrame(step);
+    } else { if(shot)carromAnimAt=shot.at; carromAnimating=false; try{draw(finalPositions());}catch(e){} }
+    window.__hogCarromRedraw=function(){ if(canvas.isConnected&&!carromAnimating){try{draw(finalPositions());}catch(e){}} };
+    // Belt-and-braces repaint after layout/turn change (rAF can be throttled).
+    [60,250,700].forEach(function(ms){ setTimeout(function(){
+      if(canvas.isConnected&&current&&current.id===t.id&&!carromAnimating){
+        try{draw(finalPositions());}catch(e){} } },ms); });
     if(seat<0) return;
-    var bindRange=function(id,key){
-      var el=document.getElementById(id); if(!el)return;
-      el.oninput=function(){ carromAim[key]=Number(el.value); if(!carromAnimating)draw(finalPositions()); };
-    };
-    bindRange("hogCarromX","x"); bindRange("hogCarromAngle","angle"); bindRange("hogCarromPower","power");
-    canvas.onpointerdown=canvas.onpointermove=function(ev){
-      if(!myTurn||(ev.type==="pointermove"&&!ev.buttons))return;
+    function boardPoint(ev){
       var rect=canvas.getBoundingClientRect();
-      var x=(ev.clientX-rect.left)/rect.width*100, y=(ev.clientY-rect.top)/rect.height*100;
-      var dx=x-carromAim.x, dy=88-y;
-      if(dy<4)return;
-      carromAim.angle=Math.max(-82,Math.min(82,Math.atan2(dx,dy)*180/Math.PI));
-      carromAim.power=Math.max(10,Math.min(100,Math.hypot(dx,dy)*1.6));
-      var ae=document.getElementById("hogCarromAngle"),pe=document.getElementById("hogCarromPower");
-      if(ae)ae.value=carromAim.angle; if(pe)pe.value=carromAim.power;
-      draw(finalPositions());
-    };
-    var shoot=document.getElementById("hogCarromShoot");
-    if(shoot) shoot.onclick=function(){
-      if(!myTurn)return;
+      return {x:(ev.clientX-rect.left)/rect.width*100,
+              y:(ev.clientY-rect.top)/rect.height*100};
+    }
+    function updatePowerBar(){
+      var bar=document.getElementById("hogCarromPowerBar");
+      if(bar)bar.style.width=Math.round(carromAim.power)+"%";
+      var hint=document.getElementById("hogCarromHint");
+      if(hint&&carromDrag&&carromDrag.phase==="pull")
+        hint.innerHTML="القوة "+Math.round(carromAim.power)+"٪ — اترك ليضرب 🎯 (مكان المضرب من الشريط تحت بس)";
+    }
+    function shoot(){
+      carromBeep();
       socket.emit("carrom:shot",Object.assign({tableId:t.id,
         strikerX:flip?100-carromAim.x:carromAim.x,
         angle:flip?-carromAim.angle:carromAim.angle,
-        power:carromAim.power},identity()));
+        power:Math.round(carromAim.power)},identity()));
+      carromAim.power=0; carromAim.angle=0;
+    }
+    canvas.onpointerdown=function(ev){
+      if(!myTurn)return;
+      var pt=boardPoint(ev);
+      ev.preventDefault();
+      try{canvas.setPointerCapture(ev.pointerId);}catch(e){}
+      // Board touch is ONLY for aiming: striker position comes solely from
+      // the bottom slider, so x is frozen for the whole drag.
+      carromDrag={phase:"pull",startX:pt.x,startY:pt.y,pullX:carromAim.x,pullY:84.5,fixedX:carromAim.x};
+      carromAim.angle=0; carromAim.power=0;
+      updatePowerBar(); draw(finalPositions());
     };
+    canvas.onpointermove=function(ev){
+      if(!myTurn||!carromDrag)return;
+      ev.preventDefault();
+      var pt=boardPoint(ev);
+      carromAim.x=carromDrag.fixedX; // position never moves from the board
+      var dragX=pt.x-carromDrag.startX, dragY=pt.y-carromDrag.startY;
+      // Pull back (down, optionally sideways): shot goes opposite the pull.
+      carromDrag.pullX=carromAim.x+dragX;
+      carromDrag.pullY=Math.min(99,84.5+Math.max(0,dragY));
+      var dy=Math.max(0,dragY);
+      carromAim.angle=Math.max(-82,Math.min(82,Math.atan2(-dragX,Math.max(1,dy))*180/Math.PI));
+      carromAim.power=dy<=0?0:Math.max(0,Math.min(100,Math.hypot(dragX,dy)*8));
+      updatePowerBar();
+      if(!carromDrag.raf)carromDrag.raf=requestAnimationFrame(function(){ if(carromDrag)carromDrag.raf=0; draw(finalPositions()); });
+    };
+    function endDrag(ev,cancelled){
+      if(!carromDrag)return;
+      var power=carromAim.power;
+      carromAim.x=carromDrag.fixedX;
+      carromDrag=null;
+      if(!cancelled&&myTurn&&power>=10){ shoot(); }
+      else { carromAim.power=0; carromAim.angle=0; }
+      updatePowerBar(); if(!carromAnimating)draw(finalPositions());
+    }
+    canvas.onpointerup=function(ev){ endDrag(ev,false); };
+    canvas.onpointercancel=function(ev){ endDrag(ev,true); };
   }
   var TRACK=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
     [1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
@@ -29552,5 +30046,1121 @@
   else panel();
 })();
 </script>
+<style>
+#halaCoinGames{position:relative;z-index:1;margin:14px 0;padding:14px;border-radius:18px;background:linear-gradient(160deg,rgba(76,29,149,.55),rgba(131,24,67,.45));border:1px solid rgba(255,217,122,.35);color:#fff}
+#halaCoinGames h3{margin:0 0 4px;font-size:17px}
+#halaCoinGames .hcg-sub{font-size:12.5px;opacity:.9;line-height:1.7}
+.hcg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.hcg-tabs button,.hcg-chip,.hcg-choice{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 14px;font-weight:900;cursor:pointer}
+.hcg-tabs button.on,.hcg-chip.on,.hcg-choice.on{background:linear-gradient(135deg,#f59e0b,#db2777);border-color:#ffd97a}
+.hcg-stage{min-height:118px;border-radius:16px;background:rgba(10,6,32,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;text-align:center;font-size:34px}
+.hcg-stage small{font-size:14px;font-weight:800;line-height:1.7}
+.hcg-cards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.hcg-card{background:#fff;color:#1e1b4b;border-radius:10px;padding:10px 12px;font-size:22px;font-weight:900;min-width:46px}
+.hcg-card.red{color:#dc2626}
+.hcg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.hcg-row input{width:130px;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:900;text-align:center}
+.hcg-play{border:0;border-radius:12px;padding:12px 22px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-size:16px}
+.hcg-play:disabled{opacity:.5;cursor:wait}
+.hcg-ghost{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:12px;padding:11px 16px;font-weight:900;cursor:pointer}
+.hcg-hist{margin-top:12px;font-size:12.5px;line-height:1.9;opacity:.95}
+.hcg-limits{font-size:12px;opacity:.85;margin-top:8px}
+#halaCoinGames{padding:0;overflow:hidden;background:#160b2e;border:2px solid #d4af37}
+#halaCoinGames h3{padding:14px 16px 0;text-align:center;color:#ffd97a;font-size:20px}
+#halaCoinGames .hcg-sub{text-align:center;padding:0 14px}
+.hcg-tabs{padding:0 12px;justify-content:center}
+.hcg-stage{min-height:300px;border-radius:0;border-top:3px solid #d4af37;border-bottom:3px solid #d4af37;position:relative}
+.hcg-stage:before{content:"✦ حلا شات ✦";position:absolute;top:8px;right:12px;font-size:12px;color:#ffd97a;opacity:.9}
+.hcg-stage[data-theme=roulette]{background:radial-gradient(circle at 50% 42%,#14532d 0 34%,#052e16 70%)}
+.hcg-stage[data-theme=slots]{background:linear-gradient(180deg,#7f1d1d,#450a0a)}
+.hcg-stage[data-theme=fruit]{background:linear-gradient(180deg,#831843,#500724)}
+.hcg-stage[data-theme=jackpot]{background:radial-gradient(circle,#581c87,#1e1b4b 75%)}
+.hcg-stage[data-theme=felt]{background:radial-gradient(ellipse at center,#15803d,#052e16 78%)}
+.hcg-stage[data-theme=dice]{background:radial-gradient(ellipse at center,#365314,#1a2e05 78%)}
+.hcg-stage[data-theme=crash]{background:linear-gradient(180deg,#020617,#1e3a8a 70%,#db2777)}
+.hcg-stage[data-theme=mines]{background:linear-gradient(180deg,#111827,#78350f)}
+.hcg-stage[data-theme=plinko]{background:linear-gradient(180deg,#0c4a6e,#082f49)}
+.hcg-stage[data-theme=fairy]{background:radial-gradient(circle,#831843,#2e1065 75%)}
+.hcg-wheel{width:190px;height:190px;border-radius:50%;border:10px solid #92400e;background:repeating-conic-gradient(#dc2626 0 10deg,#111 10deg 20deg,#16a34a 20deg 23deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px #000}
+.hcg-wheel b{background:#fff;color:#111;border-radius:50%;width:74px;height:74px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.hcg-spin{animation:hcgspin 1.2s ease-out}
+@keyframes hcgspin{from{transform:rotate(0)}to{transform:rotate(720deg)}}
+.hcg-reels{display:flex;gap:10px;background:#111;padding:14px;border:4px solid #d4af37;border-radius:16px}
+.hcg-reel{background:linear-gradient(#fff,#e5e7eb);border-radius:10px;width:72px;height:92px;display:flex;align-items:center;justify-content:center;font-size:46px;box-shadow:inset 0 -12px 18px #0003}
+.hcg-card{width:58px;height:82px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 14px #0008;font-size:24px}
+.hcg-die{background:#fff;color:#111;width:76px;height:76px;border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:44px;margin:6px;box-shadow:0 8px 16px #0008}
+.hcg-grid25{display:grid;grid-template-columns:repeat(5,52px);gap:7px}
+.hcg-tile{height:52px;border-radius:10px;background:linear-gradient(145deg,#374151,#111827);border:1px solid #d4af37;color:#ffd97a;font-size:22px}
+.hcg-tile.hit{background:#dc2626}.hcg-tile.safe{background:#16a34a}
+.hcg-pegs{font-size:20px;letter-spacing:14px;line-height:2;color:#bae6fd}
+.hcg-slots9{display:flex;gap:4px}.hcg-slots9 span{background:#14532d;border:1px solid #4ade80;border-radius:6px;padding:7px 5px;font-size:12px}
+.hcg-slots9 span.on{background:#f59e0b;color:#111}
+.hcg-crash{font-size:64px}.hcg-mult{font-size:44px;color:#4ade80;font-weight:900}
+#hcgChoices,#halaCoinGames .hcg-row,#hcgLimits,#hcgHist{padding:0 14px}
+.hcg-play{background:linear-gradient(180deg,#fbbf24,#d97706);color:#111;border:2px solid #fff3;font-size:19px;padding:14px 34px;border-radius:999px}
+
+/* Own full page per game (2026-12-19): no stacked panel, no duplicate tabs */
+#halaCoinGames{position:fixed;inset:0;z-index:9999;margin:0;border:0;border-radius:0;overflow-y:auto;display:none;flex-direction:column;background:#160b2e}
+#halaCoinGames.open{display:flex}
+.hcg-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#160b2e;border-bottom:1px solid rgba(255,217,122,.35)}
+.hcg-back{border:1px solid rgba(255,217,122,.6);background:rgba(255,255,255,.1);color:#ffd97a;border-radius:999px;min-height:48px;padding:8px 16px;font-size:16px;font-weight:900;cursor:pointer}
+.hcg-title{flex:1;text-align:center;font-size:22px;font-weight:900;color:#ffd97a}
+.hcg-bal{font-weight:900;color:#fff;background:rgba(255,255,255,.12);border-radius:999px;padding:9px 12px;white-space:nowrap}
+#halaCoinGames .hcg-sub{padding:10px 16px 2px;font-size:14px}
+.hcg-stage{min-height:44vh;flex:none;padding:20px 14px}
+.hcg-controls{padding:16px 16px 34px;display:flex;flex-direction:column;gap:14px;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}
+#hcgChoices{padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.hcg-choice{min-height:48px;font-size:15px}
+.hcg-betrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.hcg-betrow label{font-weight:900;font-size:16px}
+.hcg-betrow input{flex:1;min-width:120px;padding:13px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:900;text-align:center;font-size:18px}
+.hcg-chip{min-height:48px;font-size:15px}
+.hcg-play{width:100%;min-height:60px;font-size:21px}
+#hcgBjActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#hcgBjActions .hcg-ghost{min-height:52px;font-size:16px;flex:1}
+#hcgLimits{padding:0;text-align:center;font-size:13px}
+.hcg-hist-wrap{border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:10px 14px}
+.hcg-hist-wrap summary{cursor:pointer;font-weight:900;color:#ffd97a;min-height:32px}
+#hcgHist{padding:6px 0 0}
+.hcg-grid25{grid-template-columns:repeat(5,min(16vw,66px))}
+.hcg-tile{height:min(16vw,66px);cursor:pointer;font-family:inherit}
+.hcg-tile.sel{outline:3px solid #ffd97a;background:linear-gradient(145deg,#b45309,#92400e);color:#fff}
+.hcg-wheel{width:min(64vw,250px);height:min(64vw,250px)}
+.hcg-reel{width:min(24vw,90px);height:112px}
+.hcg-card{width:64px;height:90px}
+
+
+.hcg-choice.on,.hcg-chip.on{outline:3px solid #ffd97a;box-shadow:0 0 0 3px #db277766,0 4px 14px #0008;transform:scale(1.04)}
+.hcg-tile.sel{outline:4px solid #ffd97a;box-shadow:0 0 18px #f59e0b;transform:scale(1.08);background:linear-gradient(145deg,#f59e0b,#b45309);color:#111;font-weight:900}
+.hcg-play.ready{animation:hcgready 1s ease-in-out infinite alternate}
+@keyframes hcgready{from{box-shadow:0 0 0 #f59e0b00}to{box-shadow:0 0 22px #f59e0bcc}}
+/* Fit one phone screen, no scroll (2026-12-19 video fix) */
+#halaCoinGames{height:100dvh;max-height:100dvh;overflow:hidden}
+.hcg-top{flex:none;padding:6px 10px;gap:8px}
+.hcg-back{min-height:40px;padding:5px 12px;font-size:14px}
+.hcg-title{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcg-bal{font-size:13px;padding:6px 9px;max-width:38vw;overflow:hidden;text-overflow:ellipsis}
+#halaCoinGames .hcg-sub{flex:none;padding:5px 12px 4px;font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcg-stage{flex:1 1 auto;min-height:0;padding:8px 10px;gap:5px;overflow:hidden}
+#hcgVisual{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;max-height:100%;min-height:0}
+.hcg-stage small{font-size:12.5px;line-height:1.35}
+.hcg-controls{flex:none;padding:8px 12px calc(10px + env(safe-area-inset-bottom));gap:8px}
+#hcgChoices{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:2px;scrollbar-width:none}
+#hcgChoices::-webkit-scrollbar{display:none}
+.hcg-choice{min-height:38px;padding:6px 11px;font-size:13px;white-space:nowrap;flex:none}
+#hcgNum{flex:none}
+.hcg-betrow{flex-wrap:nowrap;gap:5px}
+.hcg-betrow label{font-size:13px;white-space:nowrap}
+.hcg-betrow input{min-width:64px;padding:9px 6px;font-size:15px}
+.hcg-chip{min-height:38px;padding:6px 9px;font-size:12.5px;white-space:nowrap}
+.hcg-play{min-height:50px;font-size:19px;padding:10px}
+#hcgBjActions .hcg-ghost{min-height:42px}
+#hcgLimits{font-size:11px;margin-top:0;line-height:1.3}
+.hcg-hist-wrap{display:none}
+.hcg-grid25{grid-template-columns:repeat(5,min(15.5vw,8.2dvh,62px));gap:5px}
+.hcg-tile{height:min(15.5vw,8.2dvh,62px);font-size:19px}
+.hcg-wheel{width:min(60vw,34dvh,250px);height:min(60vw,34dvh,250px);border-width:8px}
+.hcg-wheel b{width:62px;height:62px;font-size:25px}
+.hcg-reels{padding:10px;gap:7px}
+.hcg-reel{width:min(23vw,88px);height:min(15dvh,104px);font-size:40px}
+.hcg-card{width:min(16vw,60px);height:min(11dvh,84px);font-size:20px;padding:6px}
+.hcg-die{width:min(19vw,70px);height:min(19vw,70px);font-size:38px;margin:3px}
+.hcg-crash{font-size:min(15dvh,58px);line-height:1}
+.hcg-mult{font-size:36px;line-height:1.1}
+.hcg-pegs{font-size:17px;line-height:1.55;letter-spacing:10px}
+.hcg-slots9 span{padding:5px 3px;font-size:11px}
+@media (max-height:640px){
+ #halaCoinGames .hcg-sub{display:none}
+ .hcg-play{min-height:46px}
+ .hcg-grid25{grid-template-columns:repeat(5,min(15.5vw,7.6dvh,56px))}
+ .hcg-tile{height:min(15.5vw,7.6dvh,56px)}
+}
+
+
+/* Roulette old-design match (2026-12-19): deep purple, numbered wheel, 6 boxes */
+#halaCoinGames.roulette-mode{background:radial-gradient(circle at 50% 18%,#4c1d95,#2e1065 55%,#1e0a45)}
+#halaCoinGames.roulette-mode .hcg-top{background:transparent;border-bottom:0}
+#halaCoinGames.roulette-mode .hcg-sub{display:none}
+#halaCoinGames.roulette-mode .hcg-stage{background:transparent;border:0}
+#halaCoinGames.roulette-mode .hcg-stage:before{display:none}
+#halaCoinGames.roulette-mode .hcg-controls{gap:7px;padding-top:2px}
+.rl-wrap{--rl-size:min(74vw,36dvh,300px);position:relative;width:var(--rl-size);height:var(--rl-size);flex:none}
+.rl-pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #facc15;filter:drop-shadow(0 2px 3px #000)}
+.rl-wheel{position:absolute;inset:0;border-radius:50%;border:8px solid #d4af37;box-shadow:0 12px 34px #000,inset 0 0 0 4px #7c2d12;transition:transform 1.6s cubic-bezier(.12,.8,.16,1)}
+.rl-num{position:absolute;left:calc(50% - 11px);top:calc(50% - 8px);width:22px;height:16px;line-height:16px;text-align:center;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;transform-origin:50% 50%}
+.rl-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:34%;height:34%;border-radius:50%;background:radial-gradient(circle,#fde68a,#d4af37 65%,#92400e);border:4px solid #fff3;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#451a03;box-shadow:0 6px 18px #000a}
+.rl-center b{font-size:34px;line-height:1}
+.rl-center span{font-size:13px;font-weight:900}
+#halaCoinGames.roulette-mode #hcgResult{font-size:15px;font-weight:900;color:#fde68a;min-height:20px}
+#halaCoinGames.roulette-mode #hcgChoices{display:grid;grid-template-columns:repeat(3,1fr);overflow:visible;gap:7px}
+.rl-box{min-height:52px;border-radius:14px;border:2px solid #ffffff33;color:#fff;font-weight:900;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-family:inherit;padding:4px}
+.rl-box small{font-size:12px;color:#fde68a}
+.rl-box.red{background:linear-gradient(160deg,#ef4444,#991b1b)}
+.rl-box.black{background:linear-gradient(160deg,#374151,#030712)}
+.rl-box.green{background:linear-gradient(160deg,#22c55e,#14532d)}
+.rl-box.plain{background:linear-gradient(160deg,#6d28d9,#3b0764)}
+.rl-box.on{outline:3px solid #facc15;box-shadow:0 0 16px #facc15aa;transform:scale(1.03)}
+.rl-box input{width:64px;padding:4px;border-radius:8px;border:1px solid #facc15;background:#1e0a45;color:#fff;text-align:center;font-weight:900;font-size:15px}
+#halaCoinGames.roulette-mode .hcg-play{background:linear-gradient(180deg,#fde047,#eab308);color:#451a03;font-size:22px}
+#hcgStats{display:none;text-align:center;font-size:12.5px;font-weight:800;color:#e9d5ff;line-height:1.5}
+#halaCoinGames.roulette-mode #hcgStats{display:block}
+#hcgStats .rl-last{display:inline-flex;gap:4px;margin-inline-start:6px;vertical-align:middle}
+#hcgStats .rl-last i{font-style:normal;min-width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
+@media (max-height:640px){.rl-wrap{--rl-size:min(70vw,31dvh,260px)}.rl-box{min-height:44px}}
+
+/* Game animations (2026-12-19): every game moves to the server result */
+.hcg-reel.spinning{animation:hcgReel .13s linear infinite}
+@keyframes hcgReel{0%{transform:translateY(-6px)}50%{transform:translateY(6px)}100%{transform:translateY(-6px)}}
+.hcg-reel.stopped{animation:hcgPop .35s ease}
+.hcg-card.deal{animation:hcgDeal .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes hcgDeal{from{transform:translate(-70px,-60px) rotate(-18deg) rotateY(90deg) scale(.55);opacity:0}to{transform:none;opacity:1}}
+.hcg-card.back{background:repeating-linear-gradient(45deg,#7c3aed 0 8px,#4c1d95 8px 16px);color:#ffd97a;border:3px solid #fff}
+.hcg-die.rolling{animation:hcgDice .16s linear infinite}
+@keyframes hcgDice{0%{transform:rotate(-14deg) translateY(-8px)}50%{transform:rotate(14deg) translateY(4px)}100%{transform:rotate(-14deg) translateY(-8px)}}
+.hcg-die.stopped,.hcg-pop{animation:hcgPop .4s ease}
+@keyframes hcgPop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.crash-scene{position:relative;width:min(86vw,350px);height:min(38dvh,290px);flex:none;overflow:hidden;border-radius:18px;background:radial-gradient(2px 2px at 18% 22%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 72% 14%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 44% 38%,#fde68a 50%,transparent 51%),radial-gradient(2px 2px at 88% 44%,#fff 50%,transparent 51%),linear-gradient(180deg,#020617,#1e3a8a 68%,#7e22ce)}
+.crash-rocket{position:absolute;left:6%;bottom:7%;font-size:min(13dvh,54px);line-height:1;z-index:2;filter:drop-shadow(0 6px 10px #000a);will-change:transform}
+.crash-flame{position:absolute;left:6%;bottom:7%;font-size:30px;z-index:1;will-change:transform}
+.crash-mult{position:absolute;top:8%;left:0;right:0;text-align:center;font-size:clamp(34px,9vw,52px);font-weight:900;color:#4ade80;text-shadow:0 3px 12px #000;z-index:3}
+.crash-mult.boom{color:#f87171;animation:hcgPop .45s ease}
+.crash-mult.cash{color:#fde047;animation:hcgPop .45s ease}
+.crash-target{position:absolute;top:8px;inset-inline-start:10px;background:#0008;border:1px solid #fde047;color:#fde047;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:900;z-index:3}
+.plinko-board{position:relative;width:min(90vw,370px);height:min(40dvh,310px);flex:none}
+.plinko-ball{position:absolute;width:27px;height:27px;margin:-13px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#38bdf8 45%,#0369a1);box-shadow:0 4px 10px #000a;transition:left .19s ease-in,top .19s ease-in;z-index:3}
+.plinko-peg{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;background:#bae6fd;box-shadow:0 0 7px #38bdf8}
+.plinko-slots{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px}
+.plinko-slots span{flex:1;background:#14532d;border:1px solid #4ade80;border-radius:7px;padding:7px 1px;font-size:11.5px;font-weight:900;color:#fff;text-align:center}
+.plinko-slots span.on{background:#f59e0b;color:#111;animation:hcgPop .45s ease;box-shadow:0 0 16px #f59e0b}
+.fw-wrap{position:relative;width:min(66vw,33dvh,260px);height:min(66vw,33dvh,260px);flex:none}
+.fw-pointer{position:absolute;top:-4px;left:50%;transform:translateX(-50%);z-index:3;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #facc15;filter:drop-shadow(0 2px 3px #000)}
+.fw-wheel{position:absolute;inset:0;border-radius:50%;border:8px solid #f9a8d4;box-shadow:0 12px 34px #000;transition:transform 1.9s cubic-bezier(.12,.8,.16,1)}
+.fw-num{position:absolute;left:50%;top:50%;font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000;transform-origin:0 0}
+.fw-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:32%;height:32%;border-radius:50%;background:radial-gradient(circle,#fdf4ff,#f9a8d4 65%,#be185d);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 6px 18px #000a}
+.hcg-tile.reveal-anim{animation:hcgPop .38s ease both}
+.hcg-tile.pulse{animation:hcgPulse .5s ease-in-out infinite alternate}
+.hcg-tile{position:relative}
+.hcg-tile .hcg-num{position:absolute;top:2px;inset-inline-start:6px;font-size:12px;font-weight:900;line-height:1;color:#ffe9a8;text-shadow:0 1px 2px #000;pointer-events:none}
+.hcg-tile.sel .hcg-num{color:#111;text-shadow:none}
+.hcg-tile.hit .hcg-num,.hcg-tile.safe .hcg-num{color:#fff}
+.hcg-cashout{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border:2px solid #bbf7d0;font-size:19px;font-weight:900;padding:14px 26px;border-radius:999px;min-height:52px;cursor:pointer;box-shadow:0 6px 18px #16a34a66}
+.hcg-cashout:disabled{opacity:.45;cursor:default}
+.hcg-mines-info{font-weight:900;font-size:16px;color:#ffe9a8;text-align:center;line-height:1.7}
+.hcg-tile:disabled{opacity:.85}
+@keyframes hcgPulse{from{box-shadow:0 0 0 #f59e0b00}to{box-shadow:0 0 18px #f59e0bcc}}
+.hcg-stage.win{box-shadow:inset 0 0 0 3px #facc15,inset 0 0 44px #facc1566}
+@media (prefers-reduced-motion:reduce){.hcg-reel.spinning,.hcg-die.rolling,.hcg-card.deal{animation-duration:.01s}}
+</style>
+<script>
+(function(){
+  var SERVER="https://hala-chat-server-production.up.railway.app";
+  var GAMES={
+    slots:{name:"🎰 سلوتس الفواكه",desc:"طابِق ٣ رموز للمردود الكبير، أو أي زوج ×1.5"},
+    roulette:{name:"🎡 روليت",desc:"أحمر/أسود/زوجي/فردي ×2 · دزينة ×3 · أخضر ×14 · رقم ×36"},
+    "royal-roulette":{name:"👑 روليت الملكي",desc:"أحمر/أسود/زوجي/فردي ×2 · أخضر (0) ×14 · رقم محدد ×36"},
+    "slots777":{name:"7️⃣ سلوتس 777",desc:"طابِق ٧٧٧ للمردود الأكبر، أو أي زوج ×1.5"},
+    "slots777-fruit":{name:"🍒 سلوتس 777 فواكه",desc:"سلوتس فواكه — طابِق ٣ رموز أو أي زوج ×1.5"},
+    "royal-jackpot":{name:"💎 الجاك بوت الملكي",desc:"ثلاثة تيجان = الجاك بوت الملكي 👑"},
+    "blackjack":{name:"🃏 بلاك جاك",desc:"قرّب من ٢١ بدون ما تتجاوزها — بلاك جاك ×2.5"},
+    "baccarat":{name:"🎴 باكارات",desc:"لاعب ×2 · بنكر ×1.95 · تعادل ×9"},
+    "dice-luck":{name:"🎲 نرد الحظ",desc:"مجموع ١٢ ×6 · ٩-١١ ×2 · ٧-٨ بيرجع رهانك"},
+    "crash":{name:"🚀 صاروخ كراش",desc:"اختر هدف السحب — إذا وصل الصاروخ قبله بتربح"},
+    "mines":{name:"💣 ألغام الكنز",desc:"٥ ألغام بين ٢٥ خانة — اكشف جواهر 💎 والمضاعف بيكبر، واسحب إيمت ما بدك"},
+    "plinko":{name:"🔵 بلينكو",desc:"الكرة بتنزل لخانة — الأطراف ×10"},
+    "casino":{name:"🎰 كازينو",desc:"ورقتك ضد ورقة الديار — الأعلى بيربح"},
+    "fairy-wheel":{name:"🧚 عجلة فيري",desc:"دوّر عجلة فيري — حتى ×10"},
+    "teenpatti":{name:"🂡 تينباتي",desc:"٣ ورقات ضد الديار — الأقوى بيربح حتى ×10"}
+  };
+  var cur="slots", cfg=null, busy=false, bjHand=null, minesSess=null, histEntries=[], rlRot=0, rlLast=null, fwRot=0;
+  var animTimers=[], animIntervals=[], animSeq=0;
+  var choice={roulette:"red","royal-roulette":"red",baccarat:"player",crash:"2",mines:""};
+  function $(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>\"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function fmt(n){return Number(n||0).toLocaleString("en-US");}
+  function token(){try{var idn=JSON.parse(localStorage.getItem("hala-chat-identity-v2")||"{}");return idn.token||null;}catch(e){return null;}}
+  function adopt(bal){ if(typeof bal==="number"&&isFinite(bal)){ if(window.HALA_BALANCE&&window.HALA_BALANCE.adopt) window.HALA_BALANCE.adopt(bal); if($("hcgBal"))$("hcgBal").textContent=fmt(bal); } }
+  function api(path,opts){
+    opts=opts||{}; var h={"Content-Type":"application/json"}; var t=token();
+    if(t)h["Authorization"]="Bearer "+t;
+    return fetch(SERVER+path,{method:opts.method||"GET",headers:h,body:opts.body?JSON.stringify(opts.body):undefined})
+      .then(function(r){return r.json().catch(function(){return{ok:false,error:"bad response"};}).then(function(d){d._status=r.status;return d;});});
+  }
+  function errAr(e){
+    e=String(e||"");
+    if(e.indexOf("insufficient")>=0)return "رصيدك ما بيكفي لهالرهان";
+    if(e.indexOf("below minimum")>=0)return "الرهان أقل من الحد الأدنى: "+fmt(e.replace(/\D/g,""));
+    if(e.indexOf("above maximum")>=0)return "الرهان أكبر من الحد الأقصى: "+fmt(e.replace(/\D/g,""));
+    if(e.indexOf("disabled")>=0)return "هاللعبة موقوفة حالياً من الإدارة";
+    if(e.indexOf("banned")>=0)return "الحساب محظور من اللعب";
+    if(e.indexOf("mines round in progress")>=0)return "عندك جولة ألغام شغالة، كمّلها أول";
+    if(e.indexOf("reveal a gem")>=0)return "اكشف جوهرة وحدة على الأقل قبل السحب";
+    if(e.indexOf("no active mines")>=0)return "ما في جولة ألغام شغالة، ابدأ جولة أول";
+    if(e.indexOf("in progress")>=0)return "عندك يد بلاك جاك شغالة، كمّلها أول";
+    if(e.indexOf("no active")>=0)return "ما في يد بلاك جاك شغالة";
+    if(e.indexOf("unauthorized")>=0)return "سجّل دخولك بحسابك أول حتى تلعب بعملاتك";
+    return "صار خطأ، جرّب مرة تانية";
+  }
+var THEME={"royal-roulette":"roulette",roulette:"roulette",slots777:"slots",slots:"slots","slots777-fruit":"fruit","royal-jackpot":"jackpot",blackjack:"felt",baccarat:"felt",casino:"felt",teenpatti:"felt","dice-luck":"dice",crash:"crash",mines:"mines",plinko:"plinko","fairy-wheel":"fairy"};
+
+  var RL_ORDER=Array.from({length:37},function(_,i){return i;}); /* sequential 0,1,2,...36 per design */
+  var RL_RED={1:1,3:1,5:1,7:1,9:1,11:1,13:1,15:1,17:1,19:1,21:1,23:1,25:1,27:1,29:1,31:1,33:1,35:1}; /* alternating: odd red, even black, 0 green */
+  function rlColor(n){return n===0?"green":RL_RED[n]?"red":"black";}
+  function rlWheel(centerNum,spinTo){
+    var seg=360/37, grad=RL_ORDER.map(function(n,i){
+      var c=n===0?"#16a34a":RL_RED[n]?"#dc2626":"#111827";
+      return c+" "+(i*seg)+"deg "+((i+1)*seg)+"deg";
+    }).join(",");
+    var nums=RL_ORDER.map(function(n,i){
+      var a=i*seg; /* segment i is centered at i*seg (gradient starts at -seg/2), number sits at its center */
+      return '<span class="rl-num" style="transform:rotate('+a+'deg) translateY(calc(var(--rl-size)/-2 + 19px))">'+n+'</span>';
+    }).join("");
+    var col=centerNum==null?"":rlColor(centerNum);
+    var colAr={red:"أحمر 🔴",black:"أسود ⚫",green:"أخضر 🟢"}[col]||"حلا شات 👑";
+    return '<div class="rl-wrap"><div class="rl-pointer"></div>'+
+      '<div class="rl-wheel" id="rlWheel" style="background:conic-gradient(from -'+(seg/2)+'deg,'+grad+');transform:rotate('+rlRot+'deg)">'+nums+'</div>'+
+      '<div class="rl-center" id="rlCenter"><b>'+(centerNum==null?"👑":centerNum)+'</b><span>'+colAr+'</span></div></div>';
+  }
+  function rlStats(){
+    var el=$("hcgStats"); if(!el)return;
+    var es=histEntries.filter(function(e){return e.game==="royal-roulette"||e.game==="roulette";});
+    if(!es.length){el.textContent="📊 إحصائياتك: لسا ما لعبت روليت";return;}
+    var wins=es.filter(function(e){return e.net>0;}).length, net=es.reduce(function(a,e){return a+(e.net||0);},0);
+    var last=es.slice(0,6).map(function(e){
+      var n=e.detail&&typeof e.detail.number==="number"?e.detail.number:null;
+      if(n==null)return "";
+      var c=rlColor(n)==="red"?"#dc2626":rlColor(n)==="green"?"#16a34a":"#111827";
+      return '<i style="background:'+c+'">'+n+'</i>';
+    }).join("");
+    el.innerHTML="📊 جولات "+es.length+" · فوز "+wins+" · خسارة "+(es.length-wins)+" · صافي "+(net>0?"+":"")+fmt(net)+" 🪙"+
+      (last?'<span class="rl-last">'+last+'</span>':"");
+  }
+
+  function later(fn,ms){var t=setTimeout(fn,ms);animTimers.push(t);return t;}
+  function every(fn,ms){var t=setInterval(fn,ms);animIntervals.push(t);return t;}
+  function clearAnim(){animTimers.forEach(clearTimeout);animIntervals.forEach(clearInterval);animTimers=[];animIntervals=[];}
+  function crashScene(mult,cls){
+    return '<div class="crash-scene" id="crashScene"><div class="crash-target">هدفك ×'+esc(choice.crash)+'</div>'+
+      '<div class="crash-mult '+(cls||"")+'" id="crashMult">×'+Number(mult).toFixed(2)+'</div>'+
+      '<div class="crash-flame" id="crashFlame">🔥</div><div class="crash-rocket" id="crashRocket">🚀</div></div>';
+  }
+  var PLINKO_MULTS=[10,3,1.5,.5,.2,.5,1.5,3,10];
+  function plinkoBoard(onSlot,ballX,ballY){
+    var pegs="";
+    for(var r=0;r<8;r++)for(var c=0;c<=r;c++){
+      var x=50+(c-r/2)*10.5, y=13+r*9.6;
+      pegs+='<span class="plinko-peg" style="left:'+x+'%;top:'+y+'%"></span>';
+    }
+    return '<div class="plinko-board" id="plinkoBoard">'+pegs+
+      '<div class="plinko-ball" id="plinkoBall" style="left:'+ballX+'%;top:'+ballY+'%"></div>'+
+      '<div class="plinko-slots">'+PLINKO_MULTS.map(function(m,i){return '<span class="'+(i===onSlot?"on":"")+'">×'+m+'</span>';}).join("")+'</div></div>';
+  }
+  var FW_SEGS=[0,0,0,0,0,1,1,2,3,5,10,0];
+  function fairyWheel(center){
+    var cols=["#ec4899","#38bdf8","#f59e0b","#a855f7"], seg=30;
+    var grad=FW_SEGS.map(function(m,i){return cols[i%4]+" "+(i*seg)+"deg "+((i+1)*seg)+"deg";}).join(",");
+    var nums=FW_SEGS.map(function(m,i){
+      return '<span class="fw-num" style="transform:rotate('+((i+.5)*seg)+'deg) translateY(calc(min(66vw,33dvh,260px)/-2 + 24px)) translateX(-50%)">×'+m+'</span>';
+    }).join("");
+    return '<div class="fw-wrap"><div class="fw-pointer"></div>'+
+      '<div class="fw-wheel" id="fwWheel" style="background:conic-gradient(from -15deg,'+grad+');transform:rotate('+fwRot+'deg)">'+nums+'</div>'+
+      '<div class="fw-center" id="fwCenter">'+center+'</div></div>';
+  }
+  function reelsHtml(syms,spinning){
+    return '<div class="hcg-reels">'+syms.map(function(r){return '<span class="hcg-reel'+(spinning?" spinning":"")+'">'+esc(r)+'</span>';}).join("")+'</div>';
+  }
+  function startAnim(){
+    clearAnim();
+    var st=$("hcgStage"); if(st)st.classList.remove("win");
+    if(cur==="royal-roulette"||cur==="roulette"){
+      rlRot+=720; var w=$("rlWheel"); if(w)w.style.transform="rotate("+rlRot+"deg)";
+      var rc=$("rlCenter"); if(rc)rc.innerHTML="<b>👑</b><span>عم تدور…</span>"; /* center reveals stopped number+color only after spin */
+      if($("hcgResult"))$("hcgResult").textContent="🎡 عم تدور العجلة…"; return;
+    }
+    if(cur.indexOf("slots")>=0||cur==="royal-jackpot"||cur==="slots"){
+      var syms=cur==="slots777"?["7️⃣","🍒","💎","⭐","🔔"]:cur==="royal-jackpot"?["👑","💎","🏆","⭐","🪙"]:["🍒","🍋","🍇","🍓","⭐","7️⃣"];
+      showResult(reelsHtml([syms[0],syms[1],syms[2]],true),"🎰 عم تدور البكرات…");
+      every(function(){document.querySelectorAll(".hcg-reel.spinning").forEach(function(el){el.textContent=syms[Math.floor(Math.random()*syms.length)];});},90);
+      return;
+    }
+    if(cur==="dice-luck"){
+      var faces=["⚀","⚁","⚂","⚃","⚄","⚅"];
+      showResult('<span class="hcg-die rolling">⚅</span><span class="hcg-die rolling">⚄</span>',"🎲 عم يتدحرج النرد…");
+      every(function(){document.querySelectorAll(".hcg-die.rolling").forEach(function(el){el.textContent=faces[Math.floor(Math.random()*6)];});},110);
+      return;
+    }
+    if(cur==="crash"){showResult(crashScene(1,""),"🚀 عم يقلع الصاروخ…");return;}
+    if(cur==="plinko"){showResult(plinkoBoard(-1,50,4),"🔵 الكرة نازلة…");return;}
+    if(cur==="fairy-wheel"){
+      fwRot+=720; showResult(fairyWheel("🧚"),"🧚 عم تدور عجلة فيري…");
+      requestAnimationFrame(function(){var w=$("fwWheel");if(w)w.style.transform="rotate("+fwRot+"deg)";});
+      return;
+    }
+    if(cur==="mines"){
+      if(cur!=="mines")document.querySelectorAll("[data-hcg-pick]").forEach(function(b){if(b.getAttribute("data-hcg-pick")===String(choice.mines))b.classList.add("pulse");});
+      if($("hcgResult"))$("hcgResult").textContent="💣 عم نكشف الخانة…"; return;
+    }
+    showResult('<div class="hcg-cards"><span class="hcg-card back deal">🂠</span><span class="hcg-card back deal" style="animation-delay:.18s">🂠</span><span class="hcg-card back deal" style="animation-delay:.36s">🂠</span></div>',"🃏 عم نوزع الورق…");
+  }
+  function finishPlay(d,visual){
+    clearAnim();
+    if(visual!=null)showResult(visual,settleText(d));
+    else if($("hcgResult"))$("hcgResult").textContent=settleText(d);
+    var st=$("hcgStage"); if(st)st.classList.toggle("win",d.payout>d.bet);
+    adopt(d.balance); setBusy(false);
+    if(cur!=="mines")syncChoiceUI();
+    loadHistory();
+  }
+  function mineTile(i,inner,cls){return '<button type="button" class="hcg-tile'+(cls||"")+'" data-hcg-pick="'+i+'" aria-label="خانة '+(i+1)+'" style="display:flex;align-items:center;justify-content:center"><span class="hcg-num">'+(i+1)+'</span>'+inner+'</button>';}
+  function initialVisual(){
+    if(cur==="royal-roulette"||cur==="roulette")return rlWheel(rlLast);
+    if(cur.indexOf("slots")>=0||cur==="royal-jackpot")return '<div class="hcg-reels"><span class="hcg-reel">7️⃣</span><span class="hcg-reel">💎</span><span class="hcg-reel">👑</span></div>';
+    if(cur==="dice-luck")return '<span class="hcg-die">⚅</span><span class="hcg-die">⚄</span>';
+    if(cur==="crash")return crashScene(1,"");
+    if(cur==="mines")return minesBoard();
+    if(cur==="plinko")return plinkoBoard(-1,50,4);
+    if(cur==="fairy-wheel")return fairyWheel("🧚");
+    return '<div class="hcg-cards"><span class="hcg-card">A♠</span><span class="hcg-card red">K♥</span><span class="hcg-card">Q♦</span></div>';
+  }
+
+  function minesBoard(){
+    var sess=minesSess, rev=sess?sess.revealed:[], mines=(sess&&sess.status==="done"&&sess.mines)?sess.mines:[];
+    return '<div class="hcg-grid25">'+Array.from({length:25},function(_,i){
+      var isGem=rev.indexOf(i)>=0, isMine=mines.indexOf(i)>=0, hit=sess&&sess.hitTile===i;
+      var inner=isGem?"💎":isMine?"💣":"?";
+      var cls=isGem?" safe revealed":isMine?(hit?" hit revealed":" revealed"):"";
+      return mineTile(i,inner,cls);
+    }).join("")+'</div>';
+  }
+  function minesStats(){
+    var es=histEntries.filter(function(e){return e.game==="mines";});
+    if(!es.length)return "";
+    var wins=es.filter(function(e){return e.net>0;}).length, net=es.reduce(function(a,e){return a+(e.net||0);},0);
+    return "📊 جولاتك: "+es.length+" · فوز: "+wins+" · خسارة: "+(es.length-wins)+" · الصافي: "+(net>=0?"+":"")+fmt(net)+" 🪙";
+  }
+  function renderMines(hint){
+    if(cur!=="mines")return;
+    if($("hcgVisual"))$("hcgVisual").innerHTML=minesBoard();
+    bindPickTiles();
+    var sess=minesSess, playing=sess&&sess.status==="playing", done=sess&&sess.status==="done";
+    var info=$("hcgMinesInfo");
+    if(info){
+      if(playing)info.innerHTML="💎 جواهر: "+sess.gems+" · المضاعف الحالي ×"+Number(sess.multiplier).toFixed(2)+(sess.nextMultiplier?" · الجوهرة الجاية ×"+Number(sess.nextMultiplier).toFixed(2):"")+"<br>💰 السحب هلأ: "+fmt(sess.cashout)+" 🪙";
+      else if(done)info.innerHTML="💎 جواهر: "+sess.gems+" · المضاعف ×"+Number(sess.multiplier).toFixed(2)+"<br>"+minesStats();
+      else info.innerHTML="٥ ألغام 💣 مخباية — كل جوهرة 💎 بتكبّر المضاعف<br>"+minesStats();
+    }
+    var co=$("hcgCashout");
+    if(co){co.style.display=playing?"":"none";co.disabled=busy||!playing||sess.gems<1;
+      co.textContent=playing?("💰 اسحب "+fmt(sess.cashout)+" 🪙 · ×"+Number(sess.multiplier).toFixed(2)):"💰 اسحب";}
+    var playBtn=$("hcgPlay");
+    if(playBtn){
+      playBtn.textContent=playing?"💎 اضغط خانة للكشف":done?"🔄 جولة جديدة":"🎮 ابدأ الجولة";
+      playBtn.classList.toggle("ready",!playing);
+    }
+    var betIn=$("hcgBet"); if(betIn)betIn.disabled=!!playing;
+    document.querySelectorAll("[data-hcg-bet]").forEach(function(b){b.disabled=!!playing;});
+    if(hint&&$("hcgResult"))$("hcgResult").textContent=hint;
+    renderLimits();
+  }
+  function loadMinesState(){
+    if(!token())return;
+    api("/casino/mines/state").then(function(d){
+      if(!d.ok)return;
+      minesSess=d.session; adopt(d.balance);
+      if(cur==="mines")renderMines(minesSess&&minesSess.status==="playing"?"💣 جولتك لسا شغالة — اكشف خانة أو اسحب 💰":null);
+    }).catch(function(){});
+  }
+  function minesStart(){
+    if(busy)return;
+    if(!token()){if($("hcgResult"))$("hcgResult").textContent="🔐 سجّل دخولك بحسابك أول حتى تلعب بعملاتك";return;}
+    var bet=Math.floor(Number($("hcgBet").value));
+    if(!bet||bet<=0){if($("hcgResult"))$("hcgResult").textContent="🪙 حط رهان صحيح";return;}
+    setBusy(true);
+    api("/casino/mines/start",{method:"POST",body:{bet:bet,clientRequestId:"mn-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)}}).then(function(d){
+      setBusy(false);
+      if(d.session)minesSess=d.session;
+      if(!d.ok){renderMines("⚠️ "+errAr(d.error));return;}
+      adopt(d.balance);
+      renderMines("💣 بلّشت الجولة! اضغط خانة للكشف 💎 — ٥ ألغام مخباية");
+    }).catch(function(){setBusy(false);renderMines("⚠️ الخادم ما رد، جرّب مرة تانية");});
+  }
+  function minesReveal(tile){
+    if(busy)return;
+    setBusy(true);
+    api("/casino/mines/reveal",{method:"POST",body:{tile:tile}}).then(function(d){
+      setBusy(false);
+      if(d.session)minesSess=d.session;
+      if(!d.ok){renderMines("⚠️ "+errAr(d.error));return;}
+      adopt(d.balance);
+      if(d.result){ // mine hit or all gems: settled
+        var st=$("hcgStage"); if(st)st.classList.toggle("win",d.payout>d.bet);
+        renderMines(settleText(d)+" · اضغط «جولة جديدة» للعب مرة تانية 🔄");
+        loadHistory();
+      }else{
+        renderMines("💎 جوهرة! صرت ×"+Number(minesSess.multiplier).toFixed(2)+" — كمّل أو اسحب "+fmt(minesSess.cashout)+" 🪙");
+      }
+    }).catch(function(){setBusy(false);renderMines("⚠️ الخادم ما رد، جرّب مرة تانية");});
+  }
+  function minesCashout(){
+    if(busy||!minesSess||minesSess.status!=="playing"||minesSess.gems<1)return;
+    setBusy(true);
+    api("/casino/mines/cashout",{method:"POST",body:{}}).then(function(d){
+      setBusy(false);
+      if(d.session)minesSess=d.session;
+      if(!d.ok){renderMines("⚠️ "+errAr(d.error));return;}
+      adopt(d.balance);
+      var st=$("hcgStage"); if(st)st.classList.toggle("win",d.payout>d.bet);
+      renderMines(settleText(d)+" · اضغط «جولة جديدة» للعب مرة تانية 🔄");
+      loadHistory();
+    }).catch(function(){setBusy(false);renderMines("⚠️ الخادم ما رد، جرّب مرة تانية");});
+  }
+  function syncBal(){ var g=$("gamesCoins"); if(g&&$("hcgBal"))$("hcgBal").textContent=g.textContent; }
+  function openPage(){ panel(); var box=$("halaCoinGames"); if(box){box.classList.add("open");box.scrollTop=0;} document.body.style.overflow="hidden"; syncBal(); }
+  function closePage(){ clearAnim(); animSeq++; if(busy)setBusy(false); var box=$("halaCoinGames"); if(box)box.classList.remove("open"); document.body.style.overflow=""; }
+  function panel(){
+    if($("halaCoinGames"))return;
+    var box=document.createElement("section"); box.id="halaCoinGames";
+    box.setAttribute("role","dialog"); box.setAttribute("aria-modal","true"); box.setAttribute("aria-label","صفحة اللعبة");
+    box.innerHTML=
+      '<div class="hcg-top"><button type="button" class="hcg-back" id="hcgBack" aria-label="رجوع لقائمة الألعاب">› رجوع</button>'+
+      '<div class="hcg-title" id="hcgTitle"></div>'+
+      '<div class="hcg-bal">🪙 <span id="hcgBal">—</span></div></div>'+
+      '<div class="hcg-sub" id="hcgDesc"></div>'+
+      '<div class="hcg-stage" id="hcgStage"><div id="hcgVisual"></div><small id="hcgResult">اختر رهانك والعب 🍀</small></div>'+
+      '<div class="hcg-controls">'+
+      '<div id="hcgChoices"></div>'+
+      '<div class="hcg-betrow"><label for="hcgBet">رهانك 🪙</label><input id="hcgBet" type="number" inputmode="numeric" value="500" min="1">'+
+      [100,500,1000,5000,10000].map(function(v){return '<button type="button" class="hcg-chip'+(v===500?" on":"")+'" data-hcg-bet="'+v+'">'+fmt(v)+'</button>';}).join("")+'</div>'+
+       '<div class="hcg-mines-info" id="hcgMinesInfo" style="display:none"></div>'+
+      '<button type="button" class="hcg-play" id="hcgPlay">🎮 العب</button> '+
+      '<button type="button" class="hcg-cashout" id="hcgCashout" style="display:none">💰 اسحب</button><span id="hcgBjActions"></span>'+
+      '<div id="hcgStats"></div><div class="hcg-limits" id="hcgLimits"></div>'+
+      '<details class="hcg-hist-wrap"><summary>آخر ألعابك</summary><div class="hcg-hist" id="hcgHist"></div></details>'+
+      '</div>';
+    document.body.appendChild(box);
+    $("hcgBack").onclick=closePage;
+    box.querySelectorAll("[data-hcg-bet]").forEach(function(b){b.onclick=function(){$("hcgBet").value=b.getAttribute("data-hcg-bet");box.querySelectorAll("[data-hcg-bet]").forEach(function(x){x.classList.toggle("on",x===b);});};});
+    $("hcgPlay").onclick=function(){if(cur==="mines"){if(minesSess&&minesSess.status==="playing")return;minesStart();}else play();};
+    $("hcgCashout").onclick=minesCashout;
+    render(); loadConfig(); loadHistory(); loadBjState(); loadMinesState();
+  }
+
+  function choiceLabel(){
+    if(cur==="mines")return choice.mines===""?"":"خانة "+(Number(choice.mines)+1);
+    if(cur==="crash")return "اسحب ×"+choice.crash;
+    if(cur==="baccarat")return {player:"اللاعب",banker:"البنكر",tie:"تعادل"}[choice.baccarat]||"";
+    if(cur==="roulette"||cur==="royal-roulette"){var n=$("hcgNum");if(n&&n.value!=="")return "رقم "+n.value;return {red:"أحمر",black:"أسود",green:"أخضر",even:"زوجي",odd:"فردي",dozen1:"١-١٢",dozen2:"١٣-٢٤",dozen3:"٢٥-٣٦"}[choice[cur]]||"";}
+    return "";
+  }
+  function syncChoiceUI(hint){
+    document.querySelectorAll("[data-hcg-choice]").forEach(function(b){var on=b.getAttribute("data-hcg-choice")===String(choice[cur]);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on?"true":"false");});
+    document.querySelectorAll("[data-hcg-pick]").forEach(function(b){var on=b.getAttribute("data-hcg-pick")===String(choice.mines)&&!b.classList.contains("revealed");b.classList.toggle("sel",on);b.setAttribute("aria-pressed",on?"true":"false");if(!b.classList.contains("revealed"))b.innerHTML='<span class="hcg-num">'+(Number(b.getAttribute("data-hcg-pick"))+1)+'</span>'+(on?"💎":"?");});
+    var numBox=$("rlNumBox"), numIn2=$("hcgNum");
+    if(numBox)numBox.classList.toggle("on",!!(numIn2&&numIn2.value!==""));
+    var lab=choiceLabel(), playBtn=$("hcgPlay");
+    if(playBtn&&cur!=="mines"){
+      if(cur==="royal-roulette"||cur==="roulette")playBtn.textContent="🎡 دور الروليت"+(lab?" · "+lab:"");
+      else playBtn.textContent=lab?("🎮 العب · "+lab):"🎮 العب";
+      playBtn.classList.toggle("ready",!!lab);
+    }
+    if(cur==="royal-roulette"||cur==="roulette")rlStats();
+    if(hint&&$("hcgResult"))$("hcgResult").textContent=hint;
+  }
+  function bindPickTiles(){
+    document.querySelectorAll("[data-hcg-pick]").forEach(function(b){b.onclick=function(){
+      if(busy||cur!=="mines")return;
+      var v=Number(b.getAttribute("data-hcg-pick"));
+      if(!minesSess||minesSess.status!=="playing"){renderMines("🎮 ابدأ الجولة أول، بعدين اضغط الخانات للكشف 💎");return;}
+      if(minesSess.revealed.indexOf(v)>=0)return;
+      minesReveal(v);
+    };});
+  }
+  function render(){
+    clearAnim(); animSeq++;
+    var boxEl=$("halaCoinGames"); if(boxEl)boxEl.classList.toggle("roulette-mode",cur==="royal-roulette"||cur==="roulette");
+    if($("hcgTitle"))$("hcgTitle").textContent=GAMES[cur].name;
+    if($("hcgDesc"))$("hcgDesc").textContent=GAMES[cur].desc+" · النتيجة محسومة بالخادم، والرهان والمردود بينخصموا وبينضافوا لرصيدك فوراً."; syncBal(); var st=$("hcgStage"); if(st)st.setAttribute("data-theme",THEME[cur]||"felt"); if($("hcgVisual"))$("hcgVisual").innerHTML=initialVisual(); if($("hcgResult"))$("hcgResult").textContent="اختر رهانك واضغط العب 🍀";
+    var ch=$("hcgChoices"), html="";
+    if(cur==="roulette"||cur==="royal-roulette"){
+      html=[["red","🔴 أحمر","×2","red"],["black","⚫ أسود","×2","black"],["green","🟢 أخضر (0)","×14","green"],
+        ["even","زوجي","×2","plain"],["odd","فردي","×2","plain"]].map(function(o){
+        return '<button type="button" class="rl-box '+o[3]+(choice[cur]===o[0]?" on":"")+'" data-hcg-choice="'+o[0]+'" aria-pressed="'+(choice[cur]===o[0])+'">'+o[1]+'<small>'+o[2]+'</small></button>';}).join("")+
+        '<div class="rl-box plain" id="rlNumBox">رقم محدد<small>×36</small><input id="hcgNum" type="number" min="0" max="36" inputmode="numeric" placeholder="٠-٣٦" aria-label="رقم محدد من ٠ إلى ٣٦"></div>';
+    }else if(cur==="crash"){
+      html=[["1.5","اسحب ×1.5"],["2","اسحب ×2"],["3","اسحب ×3"],["5","اسحب ×5"],["10","اسحب ×10"]].map(function(o){
+        return '<button type="button" class="hcg-choice'+(choice.crash===o[0]?" on":"")+'" data-hcg-choice="'+o[0]+'">'+o[1]+'</button>';}).join("");
+    }else if(cur==="mines"){
+      html='<span style="font-weight:900">ابدأ الجولة، اكشف جواهر 💎 وحدة وحدة، واسحب قبل ما تضرب لغم 💣</span>';
+    }else if(cur==="baccarat"){
+      html=[["player","اللاعب"],["banker","البنكر"],["tie","تعادل"]].map(function(o){
+        return '<button type="button" class="hcg-choice'+(choice.baccarat===o[0]?" on":"")+'" data-hcg-choice="'+o[0]+'">'+o[1]+'</button>';}).join("");
+    }
+    if(ch){ch.innerHTML=html;
+      ch.querySelectorAll("[data-hcg-choice]").forEach(function(b){b.onclick=function(){choice[cur]=b.getAttribute("data-hcg-choice");var n=$("hcgNum");if(n)n.value="";syncChoiceUI("اخترت: "+choiceLabel()+" — اضغط العب 👇");};});
+      var numIn=$("hcgNum"); if(numIn)numIn.oninput=function(){syncChoiceUI(numIn.value!==""?("اخترت رقم "+numIn.value+" — اضغط العب 👇"):"اختر رهانك واضغط العب 🍀");};}
+    bindPickTiles();
+    if($("hcgMinesInfo"))$("hcgMinesInfo").style.display=cur==="mines"?"":"none";
+    if($("hcgCashout")&&cur!=="mines")$("hcgCashout").style.display="none";
+    var betIn2=$("hcgBet"); if(betIn2&&cur!=="mines")betIn2.disabled=false;
+    renderLimits(); renderBjActions(); syncChoiceUI();
+    if(cur==="mines"){renderMines();loadMinesState();}
+    if(cur==="blackjack"&&bjHand&&bjHand.status==="playing")renderHand(bjHand);
+  }
+  function renderLimits(){
+    var el=$("hcgLimits"); if(!el)return;
+    if(!cfg||!cfg[cur]){el.textContent="";return;}
+    var c=cfg[cur];
+    el.textContent=c.enabled?("الحد الأدنى "+fmt(c.minBet)+" · الأقصى "+fmt(c.maxBet)+" عملة")
+      :"⛔ هاللعبة موقوفة حالياً من الإدارة";
+    if($("hcgPlay"))$("hcgPlay").disabled=busy||(!c.enabled&&!(cur==="mines"&&minesSess&&minesSess.status==="playing"))||(cur==="blackjack"&&bjHand&&bjHand.status==="playing")||(cur==="mines"&&minesSess&&minesSess.status==="playing");
+  }
+  function cardHtml(c,i){
+    var red=(c.suit==="♥"||c.suit==="♦");
+    return '<span class="hcg-card deal'+(red?" red":"")+'" style="animation-delay:'+((i||0)*0.22)+'s">'+esc(c.rank)+esc(c.suit)+'</span>';
+  }
+  function showResult(visual,text){ if($("hcgVisual"))$("hcgVisual").innerHTML=visual; if($("hcgResult"))$("hcgResult").textContent=text; }
+  function settleText(d){
+    var net=typeof d.net==="number"?d.net:(d.payout-d.bet);
+    return (d.result||"")+" · رهان "+fmt(d.bet)+" · مردود "+fmt(d.payout)+
+      " · "+(net>0?"ربحت +"+fmt(net):net<0?"خسرت "+fmt(-net):"رجع رهانك")+" 🪙 · رصيدك "+fmt(d.balance);
+  }
+  function renderHand(hand){
+    if(!hand)return;
+    bjHand=hand;
+    showResult('<div class="hcg-cards">'+hand.dealer.map(function(c,i){return cardHtml(c,i);}).join("")+'</div>'+
+      '<small>الديار: '+hand.dealerValue+'</small>'+
+      '<div class="hcg-cards">'+hand.player.map(function(c,i){return cardHtml(c,i+2);}).join("")+'</div>',
+      "يدك: "+hand.playerValue+" · رهانك "+fmt(hand.bet)+(hand.status==="playing"?" · اسحب أو وقّف":""));
+    renderBjActions(); renderLimits();
+  }
+  function renderBjActions(){
+    var el=$("hcgBjActions"); if(!el)return;
+    if(cur!=="blackjack"||!bjHand||bjHand.status!=="playing"){el.innerHTML="";return;}
+    el.innerHTML='<button type="button" class="hcg-ghost" data-hcg-act="hit">اسحب ورقة</button> '+
+      '<button type="button" class="hcg-ghost" data-hcg-act="stand">وقّف</button>'+
+      (bjHand.canDouble?' <button type="button" class="hcg-ghost" data-hcg-act="double">ضاعف ×٢</button>':"");
+    el.querySelectorAll("[data-hcg-act]").forEach(function(b){b.onclick=function(){bjAction(b.getAttribute("data-hcg-act"));};});
+  }
+  function setBusy(v){busy=v; if($("hcgPlay"))$("hcgPlay").disabled=v; renderLimits();}
+  function play(){
+    if(busy)return;
+    if(!token()){if($("hcgResult"))$("hcgResult").textContent="🔐 سجّل دخولك بحسابك أول حتى تلعب بعملاتك";return;}
+    if(cur==="mines"){minesStart();return;}
+    var bet=Math.floor(Number($("hcgBet").value));
+    if(!bet||bet<=0){if($("hcgResult"))$("hcgResult").textContent="🪙 حط رهان صحيح";return;}
+    var body={game:cur,bet:bet,clientRequestId:"cg-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)};
+    if(cur==="roulette"||cur==="royal-roulette"){
+      var numEl=$("hcgNum");
+      body.choice=(numEl&&numEl.value!=="")?("num:"+Math.floor(Number(numEl.value))):choice[cur];
+    }
+    if(cur==="baccarat")body.choice=choice.baccarat; if(cur==="crash")body.choice=choice.crash; if(cur==="mines")body.choice=choice.mines;
+    setBusy(true); var seq=++animSeq; startAnim();
+    api("/casino/play",{method:"POST",body:body}).then(function(d){
+      if(seq!==animSeq)return;
+      if(!d.ok){ clearAnim(); setBusy(false); if(d.hand)renderHand(d.hand); else showResult("⚠️",errAr(d.error)); return; }
+      if(cur==="blackjack"){
+        if(d.hand)renderHand(d.hand);
+        var bjTxt=$("hcgResult")?$("hcgResult").textContent:"";
+        if($("hcgResult"))$("hcgResult").textContent="🃏 عم نوزع الورق…";
+        later(function(){
+          if(d.result){finishPlay(d,null);}
+          else{adopt(d.balance);setBusy(false);loadHistory();if($("hcgResult"))$("hcgResult").textContent=bjTxt;}
+          if(d.hand&&d.hand.status==="done"){bjHand=null;renderBjActions();renderLimits();syncChoiceUI();}
+        },950);
+      }else if(cur==="slots"){
+        animateSlots(d);
+      }else if(cur==="roulette"||cur==="royal-roulette"){
+        rlLast=d.detail.number;
+        var idx=RL_ORDER.indexOf(d.detail.number), segA=360/37;
+        var target=-idx*segA; /* bring segment center exactly under top pointer */
+        rlRot=Math.ceil((rlRot+360)/360)*360+target;
+        var w=$("rlWheel"); if(w)w.style.transform="rotate("+rlRot+"deg)";
+        later(function(){finishPlay(d,rlWheel(d.detail.number));},1750);
+      }else if(cur==="slots777"||cur==="slots777-fruit"||cur==="royal-jackpot"){
+        animateSlots(d);
+      }else if(cur==="dice-luck"){
+        animateDice(d);
+      }else if(cur==="crash"){
+        animateCrash(d);
+      }else if(cur==="mines"){
+        animateMines(d);
+      }else if(cur==="plinko"){
+        animatePlinko(d);
+      }else if(cur==="fairy-wheel"){
+        animateFairy(d);
+      }else if(cur==="casino"||cur==="teenpatti"){
+        showResult('<small>الديار</small><div class="hcg-cards">'+d.detail.dealer.map(function(c,i){return cardHtml(c,i);}).join("")+'</div><small>ورقك</small><div class="hcg-cards">'+d.detail.player.map(function(c,i){return cardHtml(c,i+d.detail.dealer.length);}).join("")+'</div>',"🃏 عم نوزع الورق…");
+        later(function(){finishPlay(d,'<small>الديار'+(d.detail.dealerLabel?" · "+esc(d.detail.dealerLabel):"")+'</small><div class="hcg-cards">'+d.detail.dealer.map(function(c){return cardHtml(c,0);}).join("")+'</div><small>ورقك'+(d.detail.playerLabel?" · "+esc(d.detail.playerLabel):"")+'</small><div class="hcg-cards">'+d.detail.player.map(function(c){return cardHtml(c,0);}).join("")+'</div>');},650+(d.detail.dealer.length+d.detail.player.length)*220);
+      }else if(cur==="baccarat"){
+        showResult('<small>بنكر</small><div class="hcg-cards">'+d.detail.banker.map(function(c,i){return cardHtml(c,i);}).join("")+'</div><small>لاعب</small><div class="hcg-cards">'+d.detail.player.map(function(c,i){return cardHtml(c,i+d.detail.banker.length);}).join("")+'</div>',"🃏 عم نوزع الورق…");
+        later(function(){finishPlay(d,'<small>بنكر '+d.detail.bankerValue+'</small><div class="hcg-cards">'+d.detail.banker.map(function(c){return cardHtml(c,0);}).join("")+'</div><small>لاعب '+d.detail.playerValue+'</small><div class="hcg-cards">'+d.detail.player.map(function(c){return cardHtml(c,0);}).join("")+'</div>');},650+(d.detail.banker.length+d.detail.player.length)*220);
+      }else{
+        finishPlay(d,null);
+      }
+    }).catch(function(){if(seq!==animSeq)return;clearAnim();setBusy(false);if($("hcgResult"))$("hcgResult").textContent="⚠️ الخادم ما رد، جرّب مرة تانية";});
+  }
+
+  function animateSlots(d){
+    var finals=d.detail.reels||[];
+    if(!document.querySelector(".hcg-reel.spinning"))showResult(reelsHtml(finals,true),"🎰 عم تدور البكرات…");
+    finals.forEach(function(sym,i){
+      later(function(){
+        var el=document.querySelectorAll(".hcg-reel")[i];
+        if(el){el.classList.remove("spinning");el.classList.add("stopped");el.textContent=sym;}
+        if(i===finals.length-1)later(function(){finishPlay(d,reelsHtml(finals,false));},420);
+      },650+i*420);
+    });
+    if(!finals.length)finishPlay(d,null);
+  }
+  function animateDice(d){
+    var faces=["⚀","⚁","⚂","⚃","⚄","⚅"], finals=d.detail.dice||[];
+    finals.forEach(function(n,i){
+      later(function(){
+        var el=document.querySelectorAll(".hcg-die")[i];
+        if(el){el.classList.remove("rolling");el.classList.add("stopped");el.textContent=faces[n-1];}
+        if(i===finals.length-1)later(function(){finishPlay(d,finals.map(function(x){return '<span class="hcg-die stopped">'+faces[x-1]+'</span>';}).join(""));},420);
+      },800+i*450);
+    });
+    if(!finals.length)finishPlay(d,null);
+  }
+  function animateCrash(d){
+    var target=Number(d.detail.target||choice.crash)||2;
+    var crashAt=Math.max(1,Number(d.detail.crashAt)||1);
+    var won=d.payout>0, endMult=won?target:crashAt;
+    showResult(crashScene(1,""),"🚀 الصاروخ طاير… هدفك ×"+target.toFixed(2));
+    var scene=$("crashScene"), rocket=$("crashRocket"), flame=$("crashFlame"), multEl=$("crashMult");
+    if(!scene||!rocket){finishPlay(d,null);return;}
+    var dur=Math.min(2600,900+Math.log(Math.max(endMult,1.01))*1100), t0=null;
+    function frame(ts){
+      if(!document.body.contains(scene))return;
+      if(t0==null)t0=ts;
+      var k=Math.min(1,(ts-t0)/dur), ease=1-Math.pow(1-k,2);
+      var m=Math.exp(Math.log(Math.max(endMult,1.01))*ease);
+      if(multEl)multEl.textContent="×"+m.toFixed(2);
+      var w=scene.clientWidth,h=scene.clientHeight;
+      var x=ease*(w*0.68), y=-ease*(h*0.58);
+      var shake=k<1?(Math.random()-.5)*4:0;
+      rocket.style.transform="translate("+(x+shake)+"px,"+y+"px) rotate("+(38-ease*14)+"deg)";
+      if(flame)flame.style.transform="translate("+(x-16+shake)+"px,"+(y+18)+"px) scale("+(1+Math.random()*.5)+")";
+      if(k<1){requestAnimationFrame(frame);return;}
+      if(won){
+        if(multEl){multEl.className="crash-mult cash";multEl.textContent="💰 سحبت ×"+target.toFixed(2);}
+        rocket.style.transition="transform .55s ease-in";
+        rocket.style.transform="translate("+(w*0.95)+"px,"+(-h*0.95)+"px) rotate(24deg)";
+        if(flame)flame.style.opacity="0";
+        later(function(){finishPlay(d,null);},650);
+      }else{
+        rocket.textContent="💥"; rocket.classList.add("hcg-pop");
+        if(flame)flame.style.opacity="0";
+        if(multEl){multEl.className="crash-mult boom";multEl.textContent="💥 ×"+crashAt.toFixed(2);}
+        later(function(){finishPlay(d,null);},750);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  function animateMines(d){
+    showResult('<div class="hcg-grid25">'+Array.from({length:25},function(_,i){
+      return mineTile(i,d.detail.pick===i?"💎":"?",d.detail.pick===i?" sel pulse":"");
+    }).join("")+'</div>',"💣 عم نكشف…");
+    var order=[d.detail.pick].concat(d.detail.mines.filter(function(i){return i!==d.detail.pick;}));
+    order.forEach(function(idx,j){
+      later(function(){
+        var el=document.querySelector('[data-hcg-pick="'+idx+'"]'); if(!el)return;
+        var isMine=d.detail.mines.indexOf(idx)>=0, isPick=d.detail.pick===idx;
+        el.classList.remove("sel","pulse"); el.classList.add("revealed","reveal-anim");
+        if(isPick)el.classList.add(isMine?"hit":"safe");
+        el.innerHTML='<span class="hcg-num">'+(idx+1)+'</span>'+(isMine?"💣":isPick?"💎":"?");
+        if(j===order.length-1)later(function(){
+          document.querySelectorAll("[data-hcg-pick]").forEach(function(b){b.classList.add("revealed");});
+          choice.mines=""; bindPickTiles();
+          finishPlay(d,null);
+          if($("hcgResult"))$("hcgResult").textContent=settleText(d)+" · للجولة التانية اضغط أي خانة 💎";
+          syncChoiceUI();
+        },520);
+      },450+j*260);
+    });
+  }
+  function animatePlinko(d){
+    var slot=Math.max(0,Math.min(8,d.detail.slot||0));
+    if(!$("plinkoBall"))showResult(plinkoBoard(-1,50,4),"🔵 الكرة نازلة…");
+    var rights=[],i;
+    for(i=0;i<8;i++)rights.push(i<slot?1:0);
+    for(i=rights.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=rights[i];rights[i]=rights[j];rights[j]=tmp;}
+    var x=50;
+    rights.forEach(function(r,step){
+      later(function(){
+        x+=(r?5.25:-5.25);
+        var ball=$("plinkoBall"); if(ball){ball.style.left=x+"%";ball.style.top=(13+step*9.6)+"%";}
+        if(step===7)later(function(){
+          var ball2=$("plinkoBall");
+          var slotX=50+(slot-4)*10.5;
+          if(ball2){ball2.style.left=slotX+"%";ball2.style.top="90%";}
+          later(function(){finishPlay(d,plinkoBoard(slot,slotX,90));},330);
+        },230);
+      },260+step*215);
+    });
+  }
+  function animateFairy(d){
+    var idx=(typeof d.detail.segment==="number")?d.detail.segment:FW_SEGS.indexOf(d.detail.mult);
+    if(idx<0)idx=0;
+    var target=-(idx*30+15);
+    fwRot=Math.ceil((fwRot+360)/360)*360+target;
+    var w=$("fwWheel"); if(w)w.style.transform="rotate("+fwRot+"deg)";
+    later(function(){
+      var c=$("fwCenter"); if(c)c.textContent="×"+d.detail.mult;
+      later(function(){finishPlay(d,null);},380);
+    },1950);
+  }
+  function bjAction(action){
+    if(busy)return; setBusy(true); startAnim();
+    api("/casino/blackjack/action",{method:"POST",body:{action:action}}).then(function(d){
+      if(!d.ok){clearAnim();setBusy(false);showResult("⚠️",errAr(d.error));return;}
+      if(d.hand)renderHand(d.hand);
+      var bjTxt2=$("hcgResult")?$("hcgResult").textContent:"";
+      if($("hcgResult"))$("hcgResult").textContent="🃏 عم نوزع الورق…";
+      later(function(){
+        adopt(d.balance); setBusy(false);
+        if(!d.result&&$("hcgResult"))$("hcgResult").textContent=bjTxt2;
+        if(d.result&&$("hcgResult"))$("hcgResult").textContent=settleText(d)+" · اضغط العب لجولة جديدة";
+        var st=$("hcgStage"); if(st&&d.payout!=null)st.classList.toggle("win",d.payout>d.bet);
+        if(d.hand&&d.hand.status==="done"){bjHand=null;renderBjActions();renderLimits();syncChoiceUI();loadHistory();}
+      },950);
+    }).catch(function(){clearAnim();setBusy(false);showResult("⚠️","الخادم ما رد، جرّب مرة تانية");});
+  }
+  function loadConfig(){
+    api("/casino/config").then(function(d){ if(d.ok){cfg=d.games;renderLimits();} }).catch(function(){});
+  }
+  function loadBjState(){
+    if(!token())return;
+    api("/casino/blackjack/state").then(function(d){
+      if(d.ok){adopt(d.balance); if(d.hand&&d.hand.status==="playing")bjHand=d.hand;}
+    }).catch(function(){});
+  }
+  function loadHistory(){
+    if(!token())return;
+    api("/casino/history").then(function(d){
+      if(!d.ok||!$("hcgHist"))return;
+      adopt(d.balance); histEntries=d.entries||[]; rlStats(); if(cur==="mines")renderMines();
+      if(!d.entries.length){$("hcgHist").innerHTML="";return;}
+      $("hcgHist").innerHTML=d.entries.slice(0,8).map(function(e){
+        return esc(GAMES[e.game]?GAMES[e.game].name:e.game)+" · "+esc(e.result)+" · رهان "+fmt(e.bet)+
+          " · مردود "+fmt(e.payout)+" · "+(e.net>0?"+"+fmt(e.net):fmt(e.net))+" 🪙";
+      }).join("<br>");
+    }).catch(function(){});
+  }
+  window.HALA_COIN_OPEN=function(g){ panel(); if(GAMES[g]){cur=g;render();} openPage(); };
+ document.addEventListener("click",function(e){var b=e.target.closest?e.target.closest('#gamesGrid .game-card'):null;if(b&&GAMES[b.dataset.gameId])window.HALA_COIN_OPEN(b.dataset.gameId);});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",panel);
+  else panel();
+})();
+</script>
+<script>
+/* Games on/off from owner panel (/games/config). Fail-open if server unreachable. */
+(function(){
+  var classic={'royal-roulette':1,'slots777':1,'slots777-fruit':1,'royal-jackpot':1,'blackjack':1,'baccarat':1,'dice-luck':1,'crash':1,'mines':1,'plinko':1,'casino':1,'fairy-wheel':1,'teenpatti':1};
+  function apply(games){
+    if(!games)return;
+    document.querySelectorAll('#gamesGrid .game-card').forEach(function(b){
+      var id=b.dataset.gameId; if(id&&classic[id]) b.style.display=games['coin-'+id]===false?'none':'';
+    });
+    var map={hogCreateChess:'online-chess',hogCreateLudo:'online-ludo',hogCreateCarrom:'online-carrom',roomCarromBtn:'online-carrom'};
+    Object.keys(map).forEach(function(elId){var el=document.getElementById(elId);if(el)el.style.display=games[map[elId]]===false?'none':'';});
+    var ludoN=document.getElementById('hogLudoN'); if(ludoN)ludoN.style.display=games['online-ludo']===false?'none':'';
+  }
+  function load(){fetch('https://hala-chat-server-production.up.railway.app/games/config').then(function(r){return r.json()}).then(function(j){apply(j.games);setTimeout(function(){apply(j.games)},1500)}).catch(function(){apply({});});}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+  document.addEventListener('click',function(){setTimeout(load,300)},true);
+})();
+</script>
+
+<script>
+/* إصلاح حساب كونان ID 1 بدون تصفير: تفعيل كل مزايا المالك + صفوف لي */
+(function(){
+ function owner(){ try{ return typeof isOwner==="function" && isOwner(); }catch(e){ return false; } }
+ function ensure(){
+  if(!owner()) return;
+  try{ if(typeof vipTier!=="undefined") vipTier="royal"; }catch(e){}
+  try{ ["st_frame_vip5","st_frame_welcome_lion","st_frame_top1","st_frame_agency"].forEach(function(id){ if(typeof ownedFrames!=="undefined") ownedFrames[id]=true; if(typeof storeOwned!=="undefined"&&storeOwned) storeOwned[id]=true; }); }catch(e){}
+  try{ ["st_entry_chess_king","st_entry_horse_king"].forEach(function(id){ if(typeof ownedEntries!=="undefined") ownedEntries[id]=true; if(typeof storeOwned!=="undefined"&&storeOwned) storeOwned[id]=true; }); }catch(e){}
+  try{ if(typeof selectedFrame!=="undefined"&&(!selectedFrame||selectedFrame==="none")) selectedFrame="st_frame_vip5"; }catch(e){}
+  try{ if(typeof selectedEntry!=="undefined"&&(!selectedEntry||selectedEntry==="none")) selectedEntry="st_entry_chess_king"; }catch(e){}
+  try{ if(typeof ensureChessOwner==="function") ensureChessOwner(); }catch(e){}
+  try{ if(typeof applyFrames==="function") applyFrames(); }catch(e){}
+  ensureRows();
+ }
+ function row(attr,icon,label,sub,fn){
+  var list=document.querySelector(".me-list"); if(!list) return null;
+  var r=list.querySelector("["+attr+"]");
+  if(!r){ r=document.createElement("button"); r.className="me-row"; r.type="button"; r.setAttribute(attr,"1");
+   r.innerHTML='<span class="mr-ic">'+icon+'</span><span>'+label+'<span class="mr-sub">'+sub+'</span></span><span class="mr-end">‹</span>';
+   r.addEventListener("click",fn); }
+  return r;
+ }
+ function ensureRows(){
+  var list=document.querySelector(".me-list"); if(!list) return;
+  var rows=[
+   row("data-stage1-host","🎙️","أرباح المضيف والاسترداد 🆕","راتبك ووكالتك ونقاط استردادك وسجل VIP",function(){ if(typeof showView==="function") showView("business"); }),
+   row("data-stage2","📡","البانر والثيمات والبث 🆕","بانر اللوبي · ثيمات وأغاني · سجل الألعاب · بث مباشر",function(){ if(window.halaOpenStage2) window.halaOpenStage2(); }),
+   row("data-stage3","📝","المنشورات والفيديو واللغات 🆕","منشورات · فيديو · هاشتاغ · تفاعلات · إعلانات · لغات",function(){ if(window.halaOpenStage3) window.halaOpenStage3(); })
+  ];
+  if(owner()) rows.unshift(row("data-owner-admin","🛡️","لوحة التحكم الخاصة فيني","تحكم بالألعاب والمستخدمين والشحن",function(){ location.href="admin.html"; }));
+  rows.filter(Boolean).reverse().forEach(function(r){ list.insertBefore(r,list.firstChild); });
+ }
+ window.HALA_ENSURE_OWNER=ensure;
+ document.addEventListener("click",function(e){
+   var t=e.target; if(t&&t.closest&&t.closest('[data-nav="me"],[data-nav="profile"],[data-me-go]')) setTimeout(ensure,60);
+ },true);
+ setTimeout(ensure,300); setTimeout(ensure,1500); setInterval(ensureRows,4000);
+})();
+</script>
+
+<script>
+/* ===== ترتيب صفحة «لي» نهائياً: أقسام كاملة بعناوين، بلا تكرار،
+   صفوف المالك والتحديثات فوق، وحسابي/الخروج بآخر الصفحة ===== */
+(function(){
+ var GROUPS=[
+  ["👑 المالك والتحديثات",["[data-owner-admin]","[data-stage1-host]","[data-stage2]","[data-stage3]"]],
+  ["💰 المحفظة والشغل",["#meTopupRow",'[data-vx-go="wealth"]','[data-vx-go="business"]',"[data-restore-policy]","[data-restore-salary]"]],
+  ["⭐ مستواي ومزاياي",['[data-vx-go="level"]','[data-vx-go="badges"]','[data-vx-go="vip"]','[data-vx-go="recharge"]','[data-me-go="tasks"]','[data-me-go="store"]',"#me3dRow"]],
+  ["👥 اجتماعي وغرفي",['[data-me-go="favorites"]','[data-subpage="friends"]','[data-subpage="fanclub"]','[data-subpage="trophies"]','[data-subpage="cpCard"]']],
+  ["⚙️ حسابي وإعداداتي",['[data-me-go="edit"]','[data-subpage="identity"]','[data-subpage="comment"]',"#meAccountRow","#meLinkPhoneRow",'[data-me-go="settings"]',"#mePrivacyRow",'[data-subpage="idAdmin"]']]
+ ];
+ function organize(){
+  var list=document.querySelector("#viewProfile .me-list"); if(!list) return;
+  /* إزالة التكرار: صف المستوى القديم بيكرر صفحة المستوى الكاملة */
+  var vxLevel=list.querySelector('[data-vx-go="level"]');
+  var oldLevel=list.querySelector('[data-me-go="level"]');
+  if(vxLevel&&oldLevel) oldLevel.remove();
+  /* أي صف مكرر بنفس العنوان بينشال، بيضل الأول */
+  var seen={};
+  Array.prototype.slice.call(list.querySelectorAll(".me-row")).forEach(function(r){
+    var label=(r.textContent||"").replace(/\s+/g," ").trim().slice(0,40);
+    if(seen[label]) r.remove(); else seen[label]=1;
+  });
+  /* فك حاوية vxProfileRows حتى الصفوف تترتب لحالها */
+  var holder=list.querySelector("#vxProfileRows");
+  if(holder){ while(holder.firstChild) list.appendChild(holder.firstChild); holder.remove(); }
+  var placed=[];
+  GROUPS.forEach(function(g){
+    var rows=g[1].map(function(sel){return list.querySelector(sel);}).filter(Boolean);
+    if(!rows.length) return;
+    var head=document.createElement("div");
+    head.className="me-group-head"; head.textContent=g[0];
+    head.style.cssText="font-weight:900;font-size:15px;margin:14px 6px 4px;color:var(--ink)";
+    placed.push(head);
+    rows.forEach(function(r){ placed.push(r); });
+  });
+  /* أي صف ما إلو مجموعة بيضل قبل الإعدادات، ما بيختفي */
+  var rest=Array.prototype.slice.call(list.querySelectorAll(".me-row")).filter(function(r){return placed.indexOf(r)===-1;});
+  if(rest.length){
+    var head2=document.createElement("div");
+    head2.className="me-group-head"; head2.textContent="🧩 أقسام تانية";
+    head2.style.cssText="font-weight:900;font-size:15px;margin:14px 6px 4px;color:var(--ink)";
+    var settingsHead=placed.filter(function(el){return el.className==="me-group-head"&&el.textContent.indexOf("إعداداتي")>-1;})[0];
+    var at=settingsHead?placed.indexOf(settingsHead):placed.length;
+    placed.splice.apply(placed,[at,0,head2].concat(rest));
+  }
+  /* إعادة الترتيب بس إذا تغيّر فعلاً، حتى ما نقطع ضغطة المستخدم */
+  var current=Array.prototype.slice.call(list.children).filter(function(el){return el.className!=="me-group-head";});
+  var wanted=placed.filter(function(el){return el.className!=="me-group-head";});
+  var same=current.length===wanted.length&&current.every(function(el,i){return el===wanted[i];});
+  Array.prototype.slice.call(list.querySelectorAll(".me-group-head")).forEach(function(el){el.remove();});
+  if(same){
+    /* العناوين بمكانها بس */
+    var ref=null;
+    placed.slice().reverse().forEach(function(el){
+      if(el.className==="me-group-head") list.insertBefore(el,ref);
+      else ref=el;
+    });
+  } else {
+    placed.forEach(function(el){ list.appendChild(el); });
+  }
+  /* بطاقة الحساب والخروج بآخر صفحة «لي» */
+  var view=document.getElementById("viewProfile");
+  var acct=view?view.querySelector(".account-actions"):null;
+  if(view&&acct&&view.lastElementChild!==acct) view.appendChild(acct);
+ }
+ window.HALA_ORGANIZE_PROFILE=organize;
+ document.addEventListener("click",function(e){
+   var t=e.target;
+   if(t&&t.closest&&t.closest('[data-nav="me"],[data-nav="profile"]')){ setTimeout(organize,80); setTimeout(organize,600); }
+ },true);
+ setTimeout(organize,400); setTimeout(organize,1600); setInterval(organize,3000);
+})();
+</script>
+
+<style id="hala-profile-compact-css">
+/* ===== صفحة «لي» مضغوطة: صفوف بس، بلا بطاقات مكدّسة ===== */
+.lobby{padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 150px)!important}
+#viewProfile,#viewSubPage{padding-bottom:36px}
+.bottom-nav{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px)!important;min-height:68px!important}
+#viewProfile .me-hero{padding:12px 14px 12px!important;margin-top:0!important;border-radius:0 0 22px 22px}
+#viewProfile .me-ava{width:62px!important;height:62px!important;font-size:26px!important}
+#viewProfile .me-name{font-size:20px!important}
+#viewProfile .me-stats{margin-top:10px!important}
+#viewProfile .me-stats b{font-size:18px!important}
+#viewProfile .me-cards{margin-top:10px!important;gap:8px!important}
+#viewProfile .wallet-card,#viewProfile .vip-me-card{padding:10px 12px!important;border-radius:16px!important}
+#viewProfile .me-menu{margin-top:10px}
+#viewProfile .me-list{margin-top:10px}
+#viewProfile .me-row{min-height:52px;padding:7px 8px}
+#viewProfile .account-actions{margin-top:14px;padding:12px}
+#viewSubPage .profile-card{padding:14px 12px!important;margin-top:8px!important}
+#viewSubPage .profile-ava{width:72px!important;height:72px!important;margin:0 auto}
+#viewSubPage .identity-edit{margin-top:10px!important;padding:10px!important}
+#viewSubPage .identity-edit.hala-collapsed .preset-row,
+#viewSubPage .identity-edit.hala-collapsed .preset-hint,
+#viewSubPage .identity-edit.hala-collapsed #removePhotoBtn{display:none!important}
+.hala-edit-toggle{width:100%;min-height:44px;margin-top:8px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:900;font-size:14px}
+.live-status.on .ls-dot{background:#22c55e!important;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
+</style>
+<script id="hala-profile-compact">
+/* إصلاح تخبيص «لي»: أي بطاقة مكدّسة بتنتقل لمخزنها وبتفتح
+   من صفها بصفحة لحالها مع رجوع، وشارة الاتصال بتتحدث من
+   صحة الخادم حتى لو اتصال الغرفة ما بلّش بعد. */
+(function(){
+  var vault=document.createElement("div");
+  vault.id="halaProfileVault"; vault.className="hidden";
+  vault.setAttribute("aria-hidden","true");
+  document.body.appendChild(vault);
+  var KEEP=["page-head","me-hero","me-menu","me-list","account-actions"];
+  function vaultStray(){
+    var view=document.getElementById("viewProfile"); if(!view) return;
+    Array.prototype.slice.call(view.children).forEach(function(el){
+      var keep=KEEP.some(function(c){return el.classList&&el.classList.contains(c);});
+      if(!keep) vault.appendChild(el);
+    });
+  }
+  function ensureRows(){
+    var list=document.querySelector("#viewProfile .me-list"); if(!list) return;
+    var defs=[
+      ["friends","👥","أصدقائي","أصدقاء وأشخاص لمتابعتهم"],
+      ["fanclub","❤️","نادي معجبيني","أعضاء النادي وأقوى معجب"],
+      ["trophies","🏆","كؤوسي","كؤوس التطبيق والغرف"],
+      ["cpCard","💑","ارتباطي CP","شريكك ونقاط القرب"],
+      ["identity","🪪","حسابي وصورتي","الصورة والاسم والآيدي والنبذة"],
+      ["idAdmin","🛡️","إدارة الآيديات","تعيين آيدي لأي حساب — سوبر أدمن"]
+    ];
+    defs.forEach(function(d){
+      if(list.querySelector('[data-subpage="'+d[0]+'"]')) return;
+      var b=document.createElement("button");
+      b.className="me-row"; b.type="button"; b.setAttribute("data-subpage",d[0]);
+      b.innerHTML='<span class="mr-ic">'+d[1]+'</span><span>'+d[2]+
+        '<span class="mr-sub">'+d[3]+'</span></span><span class="mr-end">‹</span>';
+      list.appendChild(b);
+    });
+  }
+  function collapseEdit(){
+    var box=document.querySelector(".identity-edit"); if(!box) return;
+    if(!box.classList.contains("hala-ready")){
+      box.classList.add("hala-ready","hala-collapsed");
+      var t=document.createElement("button");
+      t.type="button"; t.className="hala-edit-toggle";
+      t.textContent="📷 صور جاهزة وإزالة الصورة ‹";
+      t.addEventListener("click",function(){
+        var c=box.classList.toggle("hala-collapsed");
+        t.textContent=c?"📷 صور جاهزة وإزالة الصورة ‹":"إخفاء الصور الجاهزة ›";
+      });
+      var row=box.querySelector(".identity-row");
+      if(row&&row.nextSibling) box.insertBefore(t,row.nextSibling);
+      else box.appendChild(t);
+    }
+  }
+  function badge(){
+    fetch("https://hala-chat-server-production.up.railway.app/health",{cache:"no-store"})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      var txt=document.getElementById("liveStatusTxt"),
+          box=document.getElementById("liveStatus"),
+          dot=document.getElementById("liveDot"),
+          btn=document.getElementById("liveRetryBtn"),
+          lt=document.getElementById("lobbyLiveTxt");
+      if(j&&j.ok){
+        if(txt) txt.innerHTML="<b>متصل بالخادم الحي 🟢</b>";
+        if(box){box.classList.add("on");box.classList.remove("off");}
+        if(dot) dot.style.background="#22c55e";
+        if(btn) btn.classList.add("hidden");
+        if(lt) lt.textContent="متصل بالخادم الحي 🟢";
+      }
+    }).catch(function(){});
+  }
+  function run(){ vaultStray(); ensureRows(); collapseEdit();
+    var view=document.getElementById("viewProfile");
+    if(view&&!view.classList.contains("hidden")){
+      var ah=document.querySelector(".app-head"); if(ah) ah.classList.add("hidden");
+      var ex=document.getElementById("lobbyTopExtras"); if(ex) ex.classList.add("hidden");
+    }
+  }
+  run(); badge();
+  setTimeout(run,400); setTimeout(run,1500);
+  setInterval(run,3000); setInterval(badge,15000);
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('[data-view="profile"],[data-subpage]')){
+      setTimeout(run,80); setTimeout(run,500); badge();
+    }
+  },true);
+  window.HALA_PROFILE_COMPACT=run;
+})();
+</script>
+
+<style id="hala-profile-clean-lobby-css">
+/* ===== «لي» متل اللوبي: رأس بسيط + رصيد + مستوى + صفوف بس ===== */
+body.hala-profile-clean .app-head{display:block!important;margin-top:0}
+body.hala-profile-clean #lobbyTopExtras,
+body.hala-profile-clean .hero,
+body.hala-profile-clean #installCard,
+body.hala-profile-clean #mainNav{display:none!important}
+body.hala-profile-clean #viewProfile .me-hero{display:none!important}
+body.hala-profile-clean #viewProfile{padding-top:12px}
+body.hala-profile-clean #viewProfile .me-menu{margin:0 0 12px;padding:6px 10px;border-radius:20px}
+body.hala-profile-clean #viewProfile .me-menu-grid{display:block}
+body.hala-profile-clean #viewProfile .me-menu-item{
+  width:100%;display:flex;align-items:center;gap:11px;text-align:start;
+  min-height:54px;padding:7px 6px;font-size:15.5px;font-weight:900;
+  border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--ink)}
+body.hala-profile-clean #viewProfile .me-menu-item:last-child{border-bottom:none}
+body.hala-profile-clean #viewProfile .me-menu-item .mm-ic{
+  width:40px;height:40px;border-radius:13px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;font-size:20px}
+body.hala-profile-clean #viewProfile .me-menu-item::after{content:"‹";margin-inline-start:auto;color:var(--ink3);font-size:22px}
+body.hala-profile-clean #viewProfile .me-list{margin-top:0;padding:6px 10px;border-radius:20px}
+body.hala-profile-clean #viewProfile .me-group-head{font-size:14px!important;margin:12px 6px 2px!important}
+body.hala-profile-clean #viewProfile .me-row{min-height:56px;padding:7px 6px;font-size:15.5px;gap:11px}
+body.hala-profile-clean #viewProfile .me-row .mr-ic{width:40px;height:40px;border-radius:13px;font-size:20px;background:linear-gradient(135deg,#7c3aed,#db2777)}
+body.hala-profile-clean #viewProfile .me-row .mr-sub{font-size:12px;line-height:1.5}
+body.hala-profile-clean #viewProfile .account-actions{margin-top:12px;padding:12px;border-radius:20px}
+body.hala-profile-clean #viewProfile .account-actions p{display:none}
+body.hala-profile-clean #viewProfile .account-actions h3{font-size:15px;margin:0 0 10px}
+body.hala-profile-clean #viewProfile .aa-btns{display:grid;grid-template-columns:1fr;gap:8px}
+body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
+</style>
+<script id="hala-profile-clean-lobby">
+/* شكل «لي» النظيف: نفس رأس اللوبي (حلا شات + الرصيد + أهلاً
+   بالاسم والآيدي + حالة الاتصال + بطاقة المستوى) وبعده صفوف
+   الأقسام بس. البطاقات المكدّسة بتضل بمخزنها وبتفتح من صفوفها. */
+(function(){
+  function sync(deep){
+    var view=document.getElementById("viewProfile");
+    var open=!!(view&&!view.classList.contains("hidden"));
+    document.body.classList.toggle("hala-profile-clean",open);
+    if(open&&deep&&window.HALA_PROFILE_COMPACT) window.HALA_PROFILE_COMPACT();
+  }
+  sync(true);
+  setTimeout(function(){sync(true)},300); setTimeout(function(){sync(true)},1200);
+  setInterval(function(){sync(false)},700);
+  document.addEventListener("click",function(){setTimeout(function(){sync(true)},60);setTimeout(function(){sync(false)},350);},true);
+  window.HALA_PROFILE_CLEAN=sync;
+})();
+</script>
+<style id="hala-balance-full-css">
+/* رصيد بمليارات بينعرض كاملاً بلا قصّ: الرقم ما بينختصر ولا بينقطع */
+.coins,.lh-coins{max-width:100%;white-space:nowrap;overflow:visible}
+#coinCount,#lobbyCoins{white-space:nowrap;font-variant-numeric:tabular-nums}
+.brand-row{flex-wrap:wrap}
+.brand-row .coins{flex:0 1 auto;min-width:0}
+@media (max-width:430px){.brand-row .coins{font-size:12.5px;padding:6px 8px}.lh-coins{font-size:11.5px;padding:5px 7px}}
+#statCoins,#sheetCoins,#shopCoins{white-space:normal;overflow-wrap:anywhere}
+</style>
+
 </body>
 </html>
