@@ -66,9 +66,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null;
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,gameStatsStore,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; gameStatsStore=st.gameStatsStore||null; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={};
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,gameStatsStore,lampRooms,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -212,10 +212,16 @@ function ownershipOf(id){
   const inventory={};
   if(a.inventory&&typeof a.inventory==='object')
     for(const [gid,n] of Object.entries(a.inventory)){ const c=Math.max(0,Math.floor(Number(n)||0)); if(c>0) inventory[gid]=c; }
-  const vipHistory=ledger.filter(e=>(e.type==='vip-purchase'&&String(e.userId)===id)||(e.type==='vip-gift'&&(String(e.userId)===id||String(e.toId)===id)))
-    .slice(-50).reverse().map(e=>({id:e.id,at:e.at,type:e.type,tier:e.note||'VIP',price:Math.abs(Number(e.amount)||0),
-      kind:e.type==='vip-purchase'?'تفعيل':(String(e.toId)===id?'وصلتك هدية':'إهداء'),toId:e.toId||null,fromId:e.type==='vip-gift'?String(e.userId):null}));
-  return {owned,active,activeFrame:active.frame||null,activeEntrance:active.entry||null,inventory,vipHistory,
+  const vipHistory=ledger.filter(e=>(e.type==='vip-purchase'&&String(resolveAccountId(e.userId))===id)||(e.type==='vip-gift'&&(String(resolveAccountId(e.userId))===id||String(resolveAccountId(e.toId||''))===id)))
+    .slice(-50).reverse().map(e=>({id:e.id,ref:e.id,at:e.at,type:e.type,tier:e.note||'VIP',price:Math.abs(Number(e.amount)||0),durationDays:30,
+      expiresAt:(e.at||0)+30*864e5,
+      kind:e.type==='vip-purchase'?'تفعيل':(String(resolveAccountId(e.toId||''))===id?'وصلتك هدية':'إهداء'),toId:e.toId||null,fromId:e.type==='vip-gift'?String(e.userId):null}));
+  const vipLvlNow=serverVipLevel(id);
+  const vipCurrent=vipLvlNow?{level:vipLvlNow,tier:(VIP_TIERS_SERVER[vipLvlNow-1]||{}).name||('VIP '+vipLvlNow),
+    price:(VIP_TIERS_SERVER[vipLvlNow-1]||{}).price||0,durationDays:30,
+    since:vipHistory.length?vipHistory[0].at:(a.updatedAt||null),
+    expiresAt:vipHistory.length?vipHistory[0].expiresAt:null}:null;
+  return {owned,active,activeFrame:active.frame||null,activeEntrance:active.entry||null,inventory,vipHistory,vipCurrent,
     vip:serverVipLevel(id),vipTier:a.vipTier||(serverVipLevel(id)?VIP_TIERS_SERVER[serverVipLevel(id)-1].id:null),
     grants:Array.isArray(a.grants)?a.grants:[]};
 }
@@ -241,7 +247,11 @@ function rankingData(period,category,limit,myId){
   else if(period==='weekly'){ since=Date.now()-7*864e5; }
   else { const d=new Date(now); d.setHours(0,0,0,0); since=d.getTime(); period='daily'; }
   const totals={};
-  const add=(uid,amt)=>{ uid=String(uid); if(!(amt>0)) return; totals[uid]=(totals[uid]||0)+amt; };
+  const isTestAcct=(uid)=>{ uid=String(uid); if(uid==='1') return false;
+    const nm=String((authAccounts[uid]&&authAccounts[uid].name)||(accounts[uid]&&accounts[uid].name)||'');
+    if(/فحص|تجريبي|test|demo/i.test(nm)) return true;
+    return !authAccounts[uid]&&!nm; };
+  const add=(uid,amt)=>{ uid=String(resolveAccountId(String(uid||''))); if(!uid||!(amt>0)||isTestAcct(uid)) return; totals[uid]=(totals[uid]||0)+amt; };
   for(const e of ledger){
     if(e.at<since) continue;
     const amt=Math.abs(Number(e.amount)||0);
@@ -253,15 +263,18 @@ function rankingData(period,category,limit,myId){
       else if(e.type==='gift-host-60') add(e.userId,amt/0.6);
     }
     else if(category==='wealth'){
-      // Wealth in a period = real coin inflow that period (top-ups, gift
-      // shares, prizes, game payouts, admin credits). Never the balance.
-      if(['topup','agent-topup','gift-host-60','gift-agency-20','contest-prize','admin-adjust','adjust'].includes(e.type)&&Number(e.amount)>0) add(e.userId,amt);
+      // Wealth activity in a period = real coin volume (top-ups in +
+      // gifts/purchases/VIP spent + prizes). Never the exact balance:
+      // spending 20,100 in a day must land in the 10K-25K range.
+      if(['topup','agent-topup','contest-prize','admin-adjust','adjust','lamp','level-reward','envelope'].includes(e.type)&&Number(e.amount)>0) add(e.userId,amt);
+      else if(e.type==='gift-send') add(e.userId,giftVal);
+      else if(['purchase','purchase-gift','vip-purchase','vip-gift','inventory-buy'].includes(e.type)) add(e.userId,amt);
       else if(/^(casino|mini)-.*-win$/.test(e.type||'')) add(e.userId,amt);
     }
     else { if(['topup','agent-topup'].includes(e.type)&&String(e.userId)!=='1') add(e.userId,amt); }
   }
   const sorted=Object.entries(totals).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
-  const myRank=myId?((sorted.findIndex(([id])=>String(id)===String(myId))+1)||null):null;
+  const myRank=myId?((sorted.findIndex(([id])=>String(id)===String(resolveAccountId(String(myId))))+1)||null):null;
   const rows=sorted.slice(0,Math.min(50,Math.max(1,limit||50)))
     .map(([id,score],i)=>{ const sb=scoreBucket(score); return {
       rank:i+1,id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
@@ -568,7 +581,7 @@ app.post('/account/state', (req, res) => {
   if (req.body.royalBadge && typeof req.body.royalBadge === 'object' && badgeAllowed) accounts[id].royalBadge = req.body.royalBadge;
   if(!badgeAllowed) accounts[id].royalBadge = null;
   const appliedDelta=(typeof prev.coins==='number')?finalCoins-prev.coins:0;
-  if(appliedDelta!==0) pushLedger({id:stateOpId?('state:'+id+':'+stateOpId):('state:'+id+':'+crypto.randomBytes(8).toString('hex')),userId:id,amount:appliedDelta,type:'account-state',note:String(req.body.label||'مزامنة رصيد').slice(0,120),at:Date.now(),operationId:stateOpId});
+  if(appliedDelta!==0) pushLedger({id:stateOpId?('state:'+id+':'+stateOpId):('state:'+id+':'+crypto.randomBytes(8).toString('hex')),userId:id,amount:appliedDelta,type:'account-state',note:(/^[\u0600-\u06FF0-9 \-·×+]{2,80}$/.test(String(req.body.label||'').trim())?String(req.body.label).trim():'مزامنة رصيد'),at:Date.now(),operationId:stateOpId});
   const ownNow=ownershipOf(id);
   const stateOut={ ok: true, id, coins: accounts[id].coins, name: accounts[id].name, photo: accounts[id].photo, updatedAt: accounts[id].updatedAt, social: accounts[id].social || null, royalBadge: accounts[id].royalBadge || null, grants: ownNow.grants, owned: ownNow.owned, active: ownNow.active, activeFrame: ownNow.activeFrame, activeEntrance: ownNow.activeEntrance, inventory: ownNow.inventory, vipHistory: ownNow.vipHistory, vip: ownNow.vip, vipTier: ownNow.vipTier };
   rememberProcessed('account-state',id,stateOpId,stateOut);
@@ -601,7 +614,7 @@ app.post('/ledger', (req,res)=>{
    with an Arabic label, unique ref and balance-after. Paired game
    bet/win ledger entries collapse into ONE operation (bet/payout/net),
    so a dice win never reads as "bet 500, payout 0, -500". */
-const GAME_NAMES_AR={'mini-dice':'نرد الحظ','mini-lucky':'الرقم المحظوظ',roulette:'روليت الملكي','royal-roulette':'روليت الملكي',slots777:'سلوتس 777','slots777-fruit':'سلوتس 777 فواكه','royal-jackpot':'الجاك بوت الملكي',blackjack:'بلاك جاك',baccarat:'باكارات',dice:'نرد الحظ','crash-rocket':'صاروخ كراش',mines:'ألغام الكنز',plinko:'بلينكو',casino:'كازينو','fairy-wheel':'عجلة فيري',teenpatti:'تينباتي','gift-rain':'مطر الهدايا',jewels:'جواهر','royal-tower':'برج حلا الملكي','eagle-race':'سباق نسور حلا','treasure-auction':'مزاد الكنز','gem-memory':'ذاكرة الجواهر','king-timing':'توقيت الملك'};
+const GAME_NAMES_AR={'mini-dice':'نرد الحظ','mini-lucky':'الرقم المحظوظ',roulette:'روليت الملكي','royal-roulette':'روليت الملكي',slots777:'سلوتس 777','slots777-fruit':'سلوتس 777 فواكه','royal-jackpot':'الجاك بوت الملكي',blackjack:'بلاك جاك',baccarat:'باكارات',dice:'نرد الحظ','crash-rocket':'صاروخ كراش',mines:'ألغام الكنز',plinko:'بلينكو',casino:'كازينو','fairy-wheel':'عجلة فيري',teenpatti:'تينباتي',slots:'سلوتس',roulette2:'روليت','dice-luck':'نرد الحظ',crash:'صاروخ كراش','gift-rain':'مطر الهدايا',jewels:'جواهر','royal-tower':'برج حلا الملكي','eagle-race':'سباق نسور حلا','treasure-auction':'مزاد الكنز','gem-memory':'ذاكرة الجواهر','king-timing':'توقيت الملك'};
 function opLabel(e){
   const t=String(e.type||''), note=String(e.note||'').trim();
   const gameMatch=t.match(/^(?:casino|mini)-(.+?)(?:-(?:bet|win|refund))?$/);
@@ -625,7 +638,8 @@ function opLabel(e){
     case 'admin-adjust': case 'adjust': return '🛡️ تعديل رصيد من الإدارة';
     case 'account-state': return note||'مزامنة رصيد';
     case 'envelope': return '🧧 مغلف أحمر'+(note?' — '+note:'');
-    case 'lamp': return '🏮 مصباح حلا'+(note?' — '+note:'');
+    case 'lamp': return '🪔 مكافأة مصباح حلا'+(note?' — '+note:'');
+    case 'level-reward': return '⭐ مكافأة مستوى'+(note?' — '+note:'');
     default: return note||t||'عملية عملات';
   }
 }
@@ -715,6 +729,48 @@ app.post('/inventory/buy',(req,res)=>{
   const out={ok:true,giftId,name:item[0],qty,price,balance:acct.coins,inventory:ownershipOf(auth.id).inventory};
   rememberProcessed('inventory-buy',auth.id,opId,out); scheduleSave(); res.json(out);
 });
+/* Gift history: sent + received from the ledger, once each. */
+app.get('/account/gifts',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const uid=String(resolveAccountId(String(auth.id)));
+  const nameOf=(id)=>{ id=String(resolveAccountId(String(id||'')));
+    return (authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id); };
+  const sent=ledger.filter(e=>e.type==='gift-send'&&String(resolveAccountId(e.userId))===uid)
+    .slice(-100).reverse().map(e=>({id:e.id,ref:e.id,at:e.at,kind:'sent',gift:e.note||'هدية',
+      value:Math.floor(Number(e.giftValue)||Math.abs(Number(e.amount)||0)),qty:e.qty||1,
+      fromInventory:!!e.fromInventory,toId:e.toId||null,toName:e.toId?nameOf(e.toId):''}));
+  const received=ledger.filter(e=>e.type==='gift-host-60'&&String(resolveAccountId(e.userId))===uid)
+    .slice(-100).reverse().map(e=>({id:e.id,ref:e.id,at:e.at,kind:'received',
+      gift:'هدية وصلتك',share:Math.abs(Number(e.amount)||0),
+      fromId:e.fromId||null,fromName:e.fromId?nameOf(e.fromId):''}));
+  const all=sent.concat(received).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,100);
+  res.json({ok:true,sent,received,gifts:all}); });
+/* Magic lamp (server): energy from real gifts in a room, capped at the
+   level target, contributors by account. Opening pays the final sender
+   10% of the triggering gift only — always less than the gift price —
+   once per round, ledgered as type 'lamp'. */
+const LAMP_TARGETS=[1000,2500,6000,12000,25000];
+function lampRoomState(roomId){
+  const k=String(roomId||'').slice(0,80)||'room';
+  let st=lampRooms[k];
+  if(!st||typeof st!=='object') st=lampRooms[k]={level:1,energy:0,contrib:{},round:1,lastResult:null,refreshAt:Date.now()+5*3600*1000};
+  if(!st.contrib||typeof st.contrib!=='object') st.contrib={};
+  st.level=Math.min(5,Math.max(1,Math.floor(Number(st.level)||1)));
+  const target=LAMP_TARGETS[st.level-1];
+  st.energy=Math.min(target,Math.max(0,Math.floor(Number(st.energy)||0)));
+  return st;
+}
+function lampPublic(roomId,myId){
+  const st=lampRoomState(roomId); const target=LAMP_TARGETS[st.level-1];
+  const contributors=Object.entries(st.contrib).map(([id,v])=>({id:String(id),
+    name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
+    value:Math.floor(Number(v)||0)})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value).slice(0,10);
+  return {roomId:String(roomId||''),level:st.level,target,energy:Math.min(target,st.energy),
+    round:st.round||1,refreshAt:st.refreshAt||null,contributors,
+    myContribution:myId?Math.floor(Number(st.contrib[String(myId)])||0):0,
+    lastResult:st.lastResult||null,rewardPct:10};
+}
+app.get('/lamp',(req,res)=>{ const auth=verifyToken(bearer(req));
+  res.json({ok:true,lamp:lampPublic(String(req.query.roomId||''),auth?auth.id:null)}); });
 app.post('/gifts/send',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
   const opId=opIdFromReq(req); const dup=processedResult('gift-send',auth.id,opId);
@@ -769,7 +825,33 @@ app.post('/gifts/send',(req,res)=>{
   if(agency&&agencyShare) pushLedger({id:giftId+'-agency',userId:String(agency.ownerId),amount:agencyShare,type:'gift-agency-20',note:agency.name,at,operationId:opId});
   if(appShare) pushLedger({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at,operationId:opId});
   notifyBalance(toId,host,'gift-host-60'); notifyBalance(auth.id,fromInventory?0:-amount,'gift-send');
-  const out={ok:true,giftId,amount,fromInventory,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory};
+  /* Lamp: capped energy, real contributors, reward = 10% of THIS gift. */
+  let lampOut=null;
+  const lampRoomId=String(req.body.roomId||'').slice(0,80);
+  if(lampRoomId&&!fromInventory){
+    const lst=lampRoomState(lampRoomId); const ltarget=LAMP_TARGETS[lst.level-1];
+    lst.contrib[String(auth.id)]=Math.floor(Number(lst.contrib[String(auth.id)])||0)+amount;
+    lst.energy=Math.min(ltarget,(lst.energy||0)+amount);
+    let opened=false,reward=0;
+    if(lst.energy>=ltarget){
+      opened=true; reward=Math.floor(amount*0.10);
+      const top=Object.entries(lst.contrib).map(([id,v])=>({id:String(id),
+        name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
+        value:Math.floor(Number(v)||0)})).sort((a,b)=>b.value-a.value).slice(0,3);
+      if(reward>0&&!ledger.some(e=>e.id===giftId+'-lamp')){
+        sender.coins=(sender.coins||0)+reward; sender.updatedAt=at;
+        pushLedger({id:giftId+'-lamp',userId:String(auth.id),amount:reward,type:'lamp',
+          note:'10% من هدية '+giftName+' ('+amount+') · جولة '+(lst.round||1),at,operationId:opId,roomId:lampRoomId});
+        notifyBalance(auth.id,reward,'lamp');
+      }
+      lst.lastResult={at,level:lst.level,round:lst.round||1,finalId:String(auth.id),
+        finalName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||sender.name||'',reward,triggerGift:amount,top};
+      lst.level=Math.min(5,lst.level+1); lst.energy=0; lst.contrib={};
+      lst.round=(lst.round||1)+1; lst.refreshAt=at+5*3600*1000;
+    }
+    lampOut={...lampPublic(lampRoomId,auth.id),opened,reward};
+  }
+  const out={ok:true,giftId,amount,fromInventory,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
   rememberProcessed('gift-send',auth.id,opId,out); scheduleSave(); res.json(out);
 });
 
@@ -1732,7 +1814,19 @@ function addAttractionPoints(id,amount){
 app.get('/levels/config',(req,res)=>{const c=levelCfg();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames});});
 app.get('/levels/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,id:String(auth.id),levels:userLevels(auth.id)});});
 app.get('/levels/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});const l=userLevels(id);res.json({ok:true,id,level:l.main.level,levels:{main:l.main,support:{level:l.support.level,name:l.support.name},wealth:{level:l.wealth.level,name:l.wealth.name},attraction:{level:l.attraction.level,name:l.attraction.name}}});});
-app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);accounts[id]=accounts[id]||{coins:0};const incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(accounts[id].mainXp)||0));if(incoming>before){accounts[id].mainXp=incoming;scheduleSave();}res.json({ok:true,id,levels:userLevels(id)});});
+app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);const acct=ensureAccount(id);const incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(acct.mainXp)||0));const rewards=[];
+  if(incoming>before){acct.mainXp=incoming;
+    const fromLvl=Math.floor(before/1000)+1,toLvl=Math.floor(incoming/1000)+1;
+    for(let lvl=fromLvl+1;lvl<=toLvl;lvl++){
+      const eid='level:'+id+':'+lvl;
+      if(!ledger.some(e=>e.id===eid)){
+        acct.coins=(acct.coins||0)+300;acct.updatedAt=Date.now();
+        pushLedger({id:eid,userId:id,amount:300,type:'level-reward',note:'مستوى '+lvl,at:Date.now()});
+        rewards.push({level:lvl,amount:300,ref:eid});notifyBalance(id,300,'level-reward');
+      }
+    }
+    scheduleSave();}
+  res.json({ok:true,id,levels:userLevels(id),rewards,balance:acct.coins});});
 app.get('/admin/wealth-level',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
  const c=levelCfg();const pins=Object.entries(c.pins).map(([id,p])=>({id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||'',support:p.support||0,wealth:p.wealth||0,attraction:p.attraction||0,levels:userLevels(id)}));
  res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames,pins});});

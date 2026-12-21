@@ -455,7 +455,7 @@
   .id-row input{ flex:1; min-width:130px; border:1.5px solid var(--line); border-radius:12px; background:var(--card2); padding:10px 12px; font-size:15px; font-weight:800; color:var(--ink); outline:none; min-height:2.8rem; text-align:center; }
   .id-row input:focus{ border-color:var(--brand); }
   /* Entry banner */
-  .entry-banner{ position:absolute; inset-inline:10px; top:12px; z-index:8; border-radius:16px; padding:12px 14px; color:#fff; display:flex; align-items:center; gap:11px; box-shadow:0 16px 34px rgba(0,0,0,.28); opacity:0; transform:translateY(-14px) scale(.96); pointer-events:none; overflow:hidden; }
+  .entry-banner{ position:absolute; inset-inline:10px; top:auto; bottom:96px; /* تحت المايكات، ما بيغطيها */ z-index:8; border-radius:16px; padding:12px 14px; color:#fff; display:flex; align-items:center; gap:11px; box-shadow:0 16px 34px rgba(0,0,0,.28); opacity:0; transform:translateY(-14px) scale(.96); pointer-events:none; overflow:hidden; }
   .entry-banner.show{ animation:entryIn 4.2s ease forwards; }
   .entry-banner .e-ava{ width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:21px; flex:0 0 auto; border:2px solid rgba(255,255,255,.7); }
   .entry-banner .e-ic{ font-size:28px; }
@@ -5660,6 +5660,11 @@
       <button class="cup50-tab" type="button" data-cup-tab="cp" role="tab">💑 أقوى CP<small>أكتر CP اندعم</small></button>
     </div>
     <div class="cup50-panel" id="cupPanelApp">
+      <div class="chips" role="tablist" aria-label="فترة الكأس" style="margin-bottom:10px">
+        <button class="chip" type="button" data-cup-period="daily">📅 يومي</button>
+        <button class="chip on" type="button" data-cup-period="weekly">🗓️ أسبوعي</button>
+        <button class="chip" type="button" data-cup-period="monthly">📆 شهري</button>
+      </div>
       <section class="trophy-lobby" aria-label="كؤوس أبطال الأسبوع">
         <div class="tl-head">
           <div style="flex:1"><h2>🏆 أبطال حلا شات</h2><small>كأس التطبيق هالأسبوع — الأشخاص اندعموا</small></div>
@@ -7104,7 +7109,6 @@
     { id:"heart", name:"قلب", price:500, svg:'<svg viewBox="0 0 48 48"><path d="M24 42S5 30.6 5 17.9C5 10.9 10.3 6 16.6 6c3 0 5.8 1.4 7.4 3.6C25.6 7.4 28.4 6 31.4 6 37.7 6 43 10.9 43 17.9 43 30.6 24 42 24 42z" fill="#ec4899"/><path d="M14 13.5c-2.4 1.2-4 3.6-4.2 6.4" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round" fill="none"/></svg>' },
     { id:"golden_mic", name:"الميكرفون الذهبي", price:1000, type:"video", video:"assets/golden-mic.mp4", poster:"assets/ac902c3e3e86e.webp", tag:"🎙️ فيديو", sub:"ميكرفون ذهبي بملء الشاشة مع الصوت", svg:'<svg viewBox="0 0 48 48"><rect x="18" y="4" width="12" height="22" rx="6" fill="#f5a623"/><rect x="18" y="9" width="12" height="2.6" fill="#d97706"/><rect x="18" y="14.5" width="12" height="2.6" fill="#d97706"/><path d="M12 22a12 12 0 0 0 24 0" stroke="#f5a623" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 34v7M16 44h16" stroke="#f5a623" stroke-width="4" stroke-linecap="round"/></svg>' },
     { id:"bouquet", name:"باقة ورد", price:1200, svg:'<svg viewBox="0 0 48 48"><path d="M14 24h20l-3.4 17a3 3 0 0 1-5.9.4L24 36l-.7 5.4a3 3 0 0 1-5.9-.4L14 24z" fill="#f6c453"/><circle cx="15" cy="17" r="6.5" fill="#e63950"/><circle cx="24" cy="12" r="7" fill="#ff7086"/><circle cx="33" cy="17" r="6.5" fill="#c084fc"/><circle cx="19" cy="21" r="5.5" fill="#f0566e"/><circle cx="29" cy="21" r="5.5" fill="#a855f7"/><circle cx="24" cy="18" r="3" fill="#ffd166"/></svg>' },
-    { id:"goldmic", name:"مايك ذهبي", price:3000, svg:'<svg viewBox="0 0 48 48"><rect x="18" y="4" width="12" height="22" rx="6" fill="#f5a623"/><rect x="18" y="9" width="12" height="2.6" fill="#d97706"/><rect x="18" y="14.5" width="12" height="2.6" fill="#d97706"/><path d="M12 22a12 12 0 0 0 24 0" stroke="#f5a623" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 34v7M16 44h16" stroke="#f5a623" stroke-width="4" stroke-linecap="round"/></svg>' },
     { id:"crown", name:"تاج", price:5000, svg:'<svg viewBox="0 0 48 48"><path d="M6 14l10 9L24 10l8 13 10-9-3 22a3 3 0 0 1-3 2.6H12A3 3 0 0 1 9 36L6 14z" fill="#ffc93c" stroke="#f0a500" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="26" r="3.6" fill="#ec4899"/><circle cx="13.5" cy="29" r="2.6" fill="#38bdf8"/><circle cx="34.5" cy="29" r="2.6" fill="#38bdf8"/></svg>' },
     { id:"rocket", name:"صاروخ", price:10000, svg:'<svg viewBox="0 0 48 48"><path d="M24 3c6 5 9 12 9 20l-9 7-9-7c0-8 3-15 9-20z" fill="#e2e8f0"/><circle cx="24" cy="16" r="4.6" fill="#38bdf8" stroke="#94a3b8" stroke-width="2"/><path d="M15 24l-5 10 6-2M33 24l5 10-6-2" fill="#ef4444"/><path d="M20 34c1 4 2.4 7 4 10 1.6-3 3-6 4-10-2.6 1.4-5.4 1.4-8 0z" fill="#f59e0b"/></svg>' },
     { id:"diamond", name:"ألماسة", price:20000, svg:'<svg viewBox="0 0 48 48"><path d="M14 8h20l8 11-18 22L6 19l8-11z" fill="#67e8f9"/><path d="M6 19h36M14 8l10 11L34 8M24 41L17 19l7-11 7 11-7 22" stroke="#0ea5c9" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M17 19l7 22 7-22z" fill="#a5f3fc" opacity=".7"/></svg>' },
@@ -8105,13 +8109,17 @@
       if(typeof renderShop === "function") renderShop();
       if(typeof applyGiftFilter === "function") applyGiftFilter();
     }
-    if(Array.isArray(data.vipHistory) && data.vipHistory.length &&
-       typeof S !== "undefined" && S && Array.isArray(S.vipHistory)){
-      S.vipHistory = data.vipHistory.map(function(h){
-        return { t:h.at || Date.now(), kind:h.kind || "تفعيل", tier:h.tier || "VIP",
-                 price:h.price || 0, who:h.toId ? ("ID " + h.toId) : "" };
-      }).slice(0, 50);
-      if(typeof vxSave === "function") vxSave();
+    if(Array.isArray(data.vipHistory)){
+      window.__halaVipHistory = data.vipHistory;
+      window.__halaVipCurrent = data.vipCurrent || null;
+      if(typeof vx !== "undefined" && vx && vx.stage1){
+        vx.stage1.vipHistory = data.vipHistory.map(function(h){
+          return { t:h.at || Date.now(), kind:h.kind || "تفعيل", tier:h.tier || "VIP",
+                   price:h.price || 0, who:h.toId ? ("ID " + h.toId) : "", ref:h.ref || h.id || "",
+                   durationDays:h.durationDays || 30, expiresAt:h.expiresAt || null };
+        }).slice(0, 50);
+        if(typeof vxSave === "function") vxSave();
+      }
     }
     if(data.vip != null && typeof VIP_TIERS !== "undefined" && typeof vipTier !== "undefined"){
       var lvl = Math.floor(Number(data.vip) || 0);
@@ -8142,6 +8150,7 @@
         delete moneyInFlight[opKey];
         if(res.data && res.data.ok){
           clearPendingOperation(opKey);
+          if(res.data.lamp) window.__halaLamp = res.data.lamp;
           if(res.data.balance != null) adoptServerBalance(res.data.balance);
           else if(res.data.coins != null) adoptServerBalance(res.data.coins);
           applyServerOwnership(res.data);
@@ -8228,7 +8237,7 @@
   function serverGiftSend(toId, amount, giftName, giftId, qty, toName, fromInventory){
     var key = "gift:" + serverAccountId() + ":" + (toId || toName) + ":" + giftId + ":" + qty + ":" + amount + (fromInventory ? ":inv" : "");
     return serverMoney("/gifts/send",
-      { toId:String(toId || ""), toName:toName || "", amount:amount, giftName:giftName, giftId:giftId, qty:qty, fromInventory:!!fromInventory },
+      { toId:String(toId || ""), toName:toName || "", amount:amount, giftName:giftName, giftId:giftId, qty:qty, fromInventory:!!fromInventory, roomId:(typeof currentRoom!=="undefined"&&currentRoom)?String(currentRoom.roomId||currentRoom.id||""):"" },
       key, "gift");
   }
   function claimServerContest(contestId){
@@ -8246,7 +8255,10 @@
         { headers:authHeaders({}) })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
-        var rows = ((d && d.rankings) || []).map(function(x){
+        var seenRankIds = {};
+        var rows = ((d && d.rankings) || []).filter(function(x){
+          if(seenRankIds[x.id]) return false; seenRankIds[x.id] = true; return true;
+        }).map(function(x){
           if(typeof registerServerUserId === "function")
             registerServerUserId(x.name, x.id, x.photo);
           return { name:x.name, id:Number(x.id), val:Number(x.scoreBucket) || 0,
@@ -8425,7 +8437,7 @@
                       operationId:unsyncedCoinDelta
                         ? ("state-" + serverAccountId() + "-" + lastSyncedCoins + "-" + unsyncedCoinDelta)
                         : undefined,
-                      baseCoins:lastSyncedCoins, delta:unsyncedCoinDelta,
+                      baseCoins:lastSyncedCoins, delta:unsyncedCoinDelta, label:(window.__halaCoinLabel || undefined),
                       name:ME, photo:photoSavable(myPhoto) ? myPhoto : lastSyncedPhoto,
                       royalBadge:(typeof royalBadgeStatePayload === "function")
                         ? royalBadgeStatePayload() : undefined,
@@ -8434,7 +8446,7 @@
                               socialLoadedFor === Number(serverAccountId()))
                         ? socialState : undefined,
                       updatedAt:Date.now() };
-      var deltaSent = unsyncedCoinDelta, coinsSent = coins;
+      var deltaSent = unsyncedCoinDelta, coinsSent = coins; window.__halaCoinLabel = "";
       return fetch(ACCOUNT_API + "/account/state", {
         method:"POST",
         headers:authHeaders({ "Content-Type":"application/json" }),
@@ -8769,7 +8781,7 @@
         '<div class="rc-meta"><span class="faces">'+faces+'</span>' +
           '<span class="tag mood-tag">'+(MOODS[r.mood] || MOODS.fun)+'</span>' +
           '<span class="m">'+PEOPLE_SVG+' '+fmt(r.listeners)+' مستمع</span>' +
-          '<span class="m"><span class="live-dot" style="width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block"></span> مباشر</span>' +
+          (r.listeners > 0 ? '<span class="m"><span class="live-dot" style="width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block"></span> مباشر</span>' : '<span class="m">فارغة حالياً</span>') +
           '<span class="room-id-chip' + (r.roomId === 888001 ? ' goldroom' : '') + '">Room ID: ' + (r.roomId || r.id) + '</span>' +
           '<span class="m">🏆 ' + fmt(r.cupPoints || 0) + '</span>' +
         '</div>';
@@ -9715,6 +9727,7 @@
     }
     if(typeof st.level !== "number" || st.level < 1 || st.level > 5) st.level = 1;
     if(typeof st.energy !== "number" || st.energy < 0) st.energy = 0;
+    st.energy = Math.min(st.energy, LAMP_LEVELS[st.level - 1].target); /* سقف طاقة ما بيتجاوز */
     if(!st.refreshAt || st.refreshAt < Date.now() - 24 * 3600 * 1000) st.refreshAt = Date.now() + 5 * 3600 * 1000;
     return st;
   }
@@ -9750,73 +9763,79 @@
     var heartGain = Math.max(1, Math.ceil((perRecipientValue || totalPrice) / 10));
     (recipients || []).filter(Boolean).forEach(function(p){ addHearts(p, heartGain); });
     var st = lampState(currentRoom);
-    st.energy += totalPrice;
+    var srv = (fromName === ME && window.__halaLamp) ? window.__halaLamp : null;
+    if(srv){
+      /* حالة الخادم هي الحقيقة: طاقة ضمن السقف ومساهمون حقيقيون */
+      window.__halaLamp = null;
+      st.level = Math.min(5, Math.max(1, srv.level || st.level));
+      st.energy = Math.min(srv.target || lampTarget(st), srv.energy || 0);
+      st.round = srv.round || st.round;
+      st.contrib = {};
+      (srv.contributors || []).forEach(function(c){ st.contrib[c.name] = c.value; });
+      if(srv.myContribution > 0) st.contrib[ME] = srv.myContribution;
+      if(srv.lastResult) st.lastResult = { at:srv.lastResult.at, level:srv.lastResult.level,
+        lines:["🪔 انفتح المصباح مستوى " + srv.lastResult.level + " — مكافأة الضربة الأخيرة <b>+" +
+          fmt(srv.lastResult.reward || 0) + " عملة</b> (10% من هدية " + fmt(srv.lastResult.triggerGift || 0) + ")."] };
+      saveLamp();
+      energyBanner(fromName, totalPrice);
+      renderSeats(); renderLampCorner();
+      if(srv.opened){
+        toast("🪔 انفتح المصباح! مكافأتك +" + fmt(srv.reward || 0) + " عملة (10% من هديتك) 🎉");
+        addNotification("🪔 مكافأة مصباح حلا", "انفتح المصباح وأخدت +" + fmt(srv.reward || 0) +
+          " عملة — 10% من قيمة هديتك " + fmt(totalPrice) + ".", "🪔", "rooms",
+          "lamp:" + (srv.lastResult ? srv.lastResult.at : Date.now()));
+        openLamp();
+      } else if(!$("lampOverlay").classList.contains("hidden")) renderLamp();
+      return;
+    }
+    /* بلا خادم (تجريبي): نفس القاعدة — سقف طاقة ومكافأة 10% من الهدية */
     st.contrib[fromName] = (st.contrib[fromName] || 0) + totalPrice;
+    st.energy = Math.min(lampTarget(st), st.energy + totalPrice);
     saveLamp();
     energyBanner(fromName, totalPrice);
-    renderSeats();
+    renderSeats(); renderLampCorner();
     if(st.energy >= lampTarget(st)){
-      setTimeout(function(){ if(currentRoom) openLampReward(fromName); }, 900);
+      setTimeout(function(){ if(currentRoom) openLampReward(fromName, totalPrice); }, 900);
     } else if(!$("lampOverlay").classList.contains("hidden")){
       renderLamp();
     }
   }
   function lampRewards(st){
-    var t = lampTarget(st);
-    return {
-      finalHit: Math.round(t * 0.05),
-      top: [Math.round(t * 0.08), Math.round(t * 0.05), Math.round(t * 0.03)],
-      luckMin: 30 * st.level, luckMax: 150 * st.level
-    };
+    /* المكافأة 10% من الهدية اللي فتحت المصباح — دائماً أقل من ثمنها */
+    return { pct:10 };
   }
-  function openLampReward(finalHitName){
+  function openLampReward(finalHitName, triggerGift){
     if(!currentRoom) return;
     var st = lampState(currentRoom);
     if(st.energy < lampTarget(st)) return;
-    var rw = lampRewards(st);
+    var reward = Math.floor((triggerGift || 0) * 0.10);
     var top = lampTop(st).slice(0, 3);
-    var overflow = st.energy - lampTarget(st);
-    var myGain = 0, lines = [];
-    lines.push("🪔 <b>انفتح المصباح السحري مستوى " + st.level + "!</b> قيمة الأمنية " + fmt(lampTarget(st)) + " طاقة.");
-    lines.push("⚡ الضربة الأخيرة: <b>" + esc(finalHitName) + "</b> — مكافأة مضمونة <b>" + fmt(rw.finalHit) + " عملة</b>.");
-    if(finalHitName === ME) myGain += rw.finalHit;
+    var myGain = finalHitName === ME ? reward : 0;
+    var lines = [];
+    lines.push("🪔 <b>انفتح المصباح السحري مستوى " + st.level + "!</b>");
+    lines.push("⚡ الضربة الأخيرة: <b>" + esc(finalHitName) + "</b> — مكافأة <b>" + fmt(reward) +
+      " عملة</b> (10% من هدية " + fmt(triggerGift || 0) + ").");
     top.forEach(function(c, i){
-      lines.push(["🥇","🥈","🥉"][i] + " المركز " + (i + 1) + ": <b>" + esc(c.name) + "</b> (" + fmt(c.value) + " طاقة) — <b>" + fmt(rw.top[i]) + " عملة</b>.");
-      if(c.name === ME) myGain += rw.top[i];
+      lines.push(["🥇","🥈","🥉"][i] + " المركز " + (i + 1) + ": <b>" + esc(c.name) + "</b> (" + fmt(c.value) + " طاقة).");
     });
-    /* مكافأة حظ لكل اللي بالغرفة: فرصتي أنا بتنحسب وبتنضاف فعلاً */
-    var luckChance = 0.3 + st.level * 0.05;
-    if(Math.random() < luckChance){
-      var luck = rw.luckMin + Math.floor(Math.random() * (rw.luckMax - rw.luckMin + 1));
-      myGain += luck;
-      lines.push("🍀 مكافأة الحظ وصلتك: <b>+" + fmt(luck) + " عملة</b> (فرصة كل اللي بالغرفة " + Math.round(luckChance * 100) + "%).");
-    } else {
-      lines.push("🍀 مكافأة الحظ هالمرة راحت لغيرك بالغرفة — الجولة الجاية فرصتك أكبر.");
-    }
-    if(st.level >= 4 && Math.random() < 0.25){
-      var rare = 500 * st.level;
-      myGain += rare;
-      lines.push("💎 مكافأة نادرة من مصباح مستوى " + st.level + ": <b>+" + fmt(rare) + " عملة</b>!");
-    }
     if(myGain > 0){
-      coins += myGain;
-      updateCoins();
-      lines.push("🪙 انضاف لرصيدك المحفوظ: <b>+" + fmt(myGain) + " عملة</b> — رصيدك هلأ " + fmt(coins) + ".");
+      window.__halaCoinLabel = "مكافأة مصباح حلا";
+      coins += myGain; updateCoins();
+      lines.push("🪙 انضاف لرصيدك: <b>+" + fmt(myGain) + " عملة</b>.");
+      addNotification("🪔 مكافأة مصباح حلا", "انفتح المصباح وأخدت +" + fmt(myGain) +
+        " عملة — 10% من قيمة هديتك " + fmt(triggerGift || 0) + ".", "🪔", "rooms", "lamp:" + Date.now());
     }
     st.lastResult = { at:Date.now(), level:st.level, finalHit:finalHitName, myGain:myGain, lines:lines };
     st.level = Math.min(5, st.level + 1);
-    st.energy = overflow;
+    st.energy = 0; /* بلا فائض فوق السقف */
     st.contrib = {};
     st.round = (st.round || 1) + 1;
     st.refreshAt = Date.now() + 5 * 3600 * 1000;
     saveLamp();
     addMsg("🪔 انفتح مصباح حلا السحري! الضربة الأخيرة لـ<b>" + esc(finalHitName) + "</b>" +
-      (myGain > 0 ? " — ووصلك <b>+" + fmt(myGain) + " عملة</b> 🎉" : " — بلشت جولة جديدة بمستوى أعلى"), "giftmsg");
-    toast(myGain > 0 ? "🪔 انفتح المصباح! +" + fmt(myGain) + " عملة لرصيدك 🎉" : "🪔 انفتح المصباح السحري وبلشت جولة جديدة!");
-    sndGift();
-    tone(784,0,.16,"triangle",.13); tone(988,.14,.16,"triangle",.13); tone(1319,.28,.3,"triangle",.14);
-    renderSeats();
-    openLamp();
+      (myGain > 0 ? " — ووصلك <b>+" + fmt(myGain) + " عملة</b> 🎉" : " — بلشت جولة جديدة"), "giftmsg");
+    toast(myGain > 0 ? "🪔 انفتح المصباح! +" + fmt(myGain) + " عملة 🎉" : "🪔 انفتح المصباح وبلشت جولة جديدة!");
+    sndGift(); renderSeats(); renderLampCorner(); openLamp();
   }
   function lampCountdown(st){
     var ms = Math.max(0, (st.refreshAt || 0) - Date.now());
@@ -9855,7 +9874,7 @@
         : '<span class="pod-ava" style="background:' + avaColor(c.name) + '">' + esc(c.name.charAt(0)) + '</span>';
       return '<div class="lamp-pod p' + r + '"><div class="pod-rank">' + ["👑 TOP 1","TOP 2","TOP 3"][r - 1] + '</div>' + ava +
         '<div class="pod-name">' + esc(c.name) + (c.name === ME ? " (أنت)" : "") + '</div>' +
-        '<div class="pod-val">⚡ ' + fmt(c.value) + ' · 🪙 ' + fmt(rw.top[r - 1]) + '</div></div>';
+        '<div class="pod-val">⚡ ' + fmt(c.value) + ' · 🪙 ' + '10% من هدية الفتح' + '</div></div>';
     }).join("") + '</div>'
       : '<p style="text-align:center;color:rgba(255,255,255,.75);font-weight:800;margin-top:12px">لسا ما حدا ضخّ طاقة هالجولة — ابعث أول هدية وتصدّر الترتيب ⚡</p>';
     var levels = '<div class="lamp-levels">' + LAMP_LEVELS.map(function(L){
@@ -9865,10 +9884,10 @@
     var rules = lampRulesOpen ? '<div class="lamp-rules"><h4>📜 قواعد المصباح السحري</h4><ol>' +
       '<li>بيكسب المصباح طاقة بعد ما أي حدا يبعت هدية بالغرفة — قيمة الهدية بالعملات هي كمية الطاقة.</li>' +
       '<li>بس يمتلى المصباح بالطاقة، بينفتح تلقائياً.</li>' +
-      '<li>كل ما ارتفع مستوى المصباح صارت المكافآت أكبر وأندر.</li>' +
+      '<li>مكافأة الفتح 10% من قيمة الهدية اللي كمّلت الطاقة، مرة وحدة لكل جولة.</li>' +
       '<li>اللي بيوجه الضربة الأخيرة للمصباح بياخد مكافأة مضمونة.</li>' +
-      '<li>أفضل ثلاثة مساهمين بالطاقة بهالجولة بياخدوا مكافآت حسب مراكزهم.</li>' +
-      '<li>كل اللي بالغرفة عندهم فرصة بمكافأة الحظ وقت الفتح.</li>' +
+      '<li>أفضل ثلاثة مساهمين بيظهروا بترتيب مساهمتهم الحقيقية.</li>' +
+      
       '<li>بتتجدد الجولة كل ٥ ساعات، وترتيب المساهمين بيتصفّر مع كل فتح.</li>' +
       '</ol></div>' : "";
     var result = st.lastResult && Date.now() - st.lastResult.at < 10 * 60 * 1000
@@ -9884,12 +9903,10 @@
       '<span>🪙 رصيدك: ' + fmt(coins) + '</span></div>' +
       levels + result +
       '<div class="lamp-sec">🏆 أفضل ٣ مساهمين في هذه الجولة</div>' + podium +
-      '<div class="lamp-sec">🎁 قائمة المكافآت عند الفتح</div>' +
+      '<div class="lamp-sec">🎁 مكافأة الفتح</div>' +
       '<div class="lamp-rewards">' +
-      '<div class="lamp-reward"><span class="lr-ic">⚡</span><span><b>الضربة الأخيرة</b> — مكافأة مضمونة <b>' + fmt(rw.finalHit) + ' عملة</b> للي بيكمّل الطاقة.</span></div>' +
-      '<div class="lamp-reward"><span class="lr-ic">🏆</span><span><b>أفضل ٣ مساهمين</b> — المركز الأول <b>' + fmt(rw.top[0]) + '</b>، التاني <b>' + fmt(rw.top[1]) + '</b>، التالت <b>' + fmt(rw.top[2]) + ' عملة</b>.</span></div>' +
-      '<div class="lamp-reward"><span class="lr-ic">🍀</span><span><b>مكافأة الحظ</b> — كل اللي بالغرفة عندهم فرصة ' + Math.round((0.3 + st.level * 0.05) * 100) + '% يربحوا <b>' + fmt(rw.luckMin) + '–' + fmt(rw.luckMax) + ' عملة</b>.</span></div>' +
-      '<div class="lamp-reward"><span class="lr-ic">💎</span><span><b>المكافأة النادرة</b> — من المستوى ٤ وطالع، فرصة مكافأة إضافية كبيرة وقت الفتح.</span></div>' +
+      '<div class="lamp-reward"><span class="lr-ic">⚡</span><span><b>الضربة الأخيرة</b> — مكافأة <b>10% من قيمة الهدية اللي فتحت المصباح</b>، دائماً أقل من ثمنها. وردة 100 بتفتح بمكافأة 10 بس.</span></div>' +
+      '<div class="lamp-reward"><span class="lr-ic">🏆</span><span><b>أفضل ٣ مساهمين</b> بيظهروا بمساهمتهم الحقيقية بهالجولة.</span></div>' +
       '</div>' + rules;
   }
   function openLamp(){
@@ -11179,7 +11196,7 @@
       });
     }
     var grid = $("shopGrid"); grid.innerHTML = "";
-    GIFTS.filter(function(g){ return g.type !== "lucky"; }).forEach(function(g){
+    GIFTS.filter(function(g,i,arr){ return g.type !== "lucky" && arr.findIndex(function(x){ return x.id===g.id||x.name===g.name; })===i; }).forEach(function(g){
       var own = giftInventory[g.id] || 0;
       var item = document.createElement("div"); item.className = "gift-item" + (g.type === "prince_cp" ? " prince-item" : "");
       item.innerHTML = (g.type === "prince_cp" ? '<span class="gift-prince-badge">CP 💞</span>' : '') + giftThumbHTML(g, false) + '<span class="gname">' + g.name + '</span>' +
@@ -11324,8 +11341,18 @@
     rows.push(meRow);
     return rows;
   }
+  var cupPeriod = "weekly";
+  document.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-cup-period]") : null;
+    if(!b) return;
+    cupPeriod = b.getAttribute("data-cup-period");
+    document.querySelectorAll("[data-cup-period]").forEach(function(x){
+      x.classList.toggle("on", x.getAttribute("data-cup-period") === cupPeriod);
+    });
+    renderAppCup();
+  });
   function cupRows50(){
-    var rows = serverRankRows("weekly", "cup");
+    var rows = serverRankRows(cupPeriod, "cup");
     if(!rows) return [];
     return rows.map(function(r){
       return { name:r.name, id:r.id, pts:r.val, val:r.val, valLabel:r.valLabel, me:!!r.me, sub:r.sub };
@@ -11346,13 +11373,13 @@
       }).slice(0, 50);
   }
   function supporterRows50(){
-    var agg = {};
-    rooms.forEach(function(r){ (r.supporters || []).forEach(function(x){ agg[x.name] = (agg[x.name] || 0) + x.value; }); });
-    var rows = Object.keys(agg).filter(function(n){ return n !== ME; })
-      .map(function(n){ return { name:n, val:agg[n], sub:"مجموع دعمه بكل الغرف" }; });
-    rows = rank50Fill(rows, { name:ME, val:(agg[ME] || 0) + myRoomCupGiven, me:true, sub:"مجموع دعمك بكل الغرف" });
-    rows.forEach(function(r){ if(r.val === undefined) r.val = r.pts || 0; if(!r.sub) r.sub = "مجموع دعمه بكل الغرف"; });
-    return rows.filter(function(r){ return r.val > 0; }).sort(function(a,b){ return b.val - a.val; }).slice(0, 50);
+    maybeFetchRankings("weekly", "support", function(){
+      var v = $("viewCup"); if(v && !v.classList.contains("hidden")) renderAppCup();
+    });
+    return (serverRankRows("weekly", "support") || []).map(function(r){
+      return { name:r.name, id:r.id, val:r.val, valLabel:r.valLabel, me:!!r.me,
+               sub:"دعم حقيقي هالأسبوع · " + (r.valLabel || "نطاق تقريبي") };
+    });
   }
   function starRows50(){
     return [{ name:ME, val:myCupPoints, me:true, sub:"نجم الأسبوع · نقاط نشاط وهدايا" }];
@@ -11374,7 +11401,7 @@
 
   function renderAppCup(){
     /* كأس التطبيق من الخادم: نقاط هدايا حقيقية هالأسبوع */
-    maybeFetchRankings("weekly", "cup", function(){
+    maybeFetchRankings(cupPeriod, "cup", function(){
       var v = $("viewCup");
       if(v && !v.classList.contains("hidden")) renderAppCup();
       else if(typeof renderPodium === "function") renderPodium();
@@ -11388,7 +11415,7 @@
         var d = document.createElement("button");
         d.type = "button";
         d.className = "leader-row" + (r.me ? " me-row" : "");
-        d.setAttribute("aria-label", "المركز " + (i + 1) + ": " + r.name + " — " + fmt(r.pts) + " نقطة");
+        d.setAttribute("aria-label", "المركز " + (i + 1) + ": " + r.name + " — " + (r.valLabel || "نطاق تقريبي"));
         d.innerHTML = '<span class="rank50-num">' + (i + 1) + '</span>' +
           '<span class="conv-ava rank50-ava" style="background:' + avaColor(r.name) + '">' +
             (r.me && myPhoto ? '<img src="' + esc(safeImgSrc(myPhoto)) + '" alt="" />' : esc(r.name.charAt(0))) + '</span>' +
@@ -11400,14 +11427,14 @@
         });
         wrap.appendChild(d);
       });
-      var cupMeta = serverRankMeta("weekly", "cup");
+      var cupMeta = serverRankMeta(cupPeriod, "cup");
       var myIdx = rows.findIndex(function(r){ return r.me; });
       var bar = $("appCupMyBar");
       if(bar){
-        var myRankCup = cupMeta.myRank || (myIdx >= 0 ? myIdx + 1 : 0);
+        var myRankCup = myIdx >= 0 ? myIdx + 1 : (cupMeta.myRank || 0);
         bar.innerHTML = '<div class="cup50-mybar"><span aria-hidden="true">👑</span>' +
           '<span>' + (myRankCup ? "مركزي بكأس التطبيق: #" + myRankCup + (cupMeta.total ? " من " + cupMeta.total : "")
-                                 : "لسا ما عندك نقاط كأس هالأسبوع — ابعت أو استلم هدية") + '</span>' +
+                                 : "لسا ما عندك نقاط كأس بهالفترة — ابعت أو استلم هدية") + '</span>' +
           '<span class="rank50-pts">' + (myIdx >= 0 ? esc(rows[myIdx].valLabel || fmt(rows[myIdx].pts)) + ' نقطة' : '') + '</span></div>';
       }
     }
@@ -11420,7 +11447,7 @@
         var d = document.createElement("button");
         d.type = "button";
         d.className = "leader-row" + (r.me ? " me-row" : "");
-        d.setAttribute("aria-label", "المركز " + (i + 1) + ": غرفة " + r.name + " — " + fmt(r.val) + " نقطة كأس");
+        d.setAttribute("aria-label", "المركز " + (i + 1) + ": غرفة " + r.name);
         d.innerHTML = '<span class="rank50-num">' + (medals[i] || (i + 1)) + '</span>' +
           '<span class="conv-ava rank50-ava" style="background:' + avaColor(r.name) + '">🎙️</span>' +
           '<span style="flex:1;min-width:0"><span class="rank50-name" style="display:block">' + esc(r.name) + (r.me ? ' 👑' : '') + '</span>' +
@@ -12532,7 +12559,8 @@
     xpHistory.push({ amt:amt, why:why });
     while(xpInLevel >= 1000){
       xpInLevel -= 1000; xpLevel++;
-      coins += 300; updateCoins();
+      if(!myAuthToken){ window.__halaCoinLabel = "مكافأة مستوى " + xpLevel; coins += 300; updateCoins(); }
+      /* بحساب حقيقي: الخادم بيقيد +300 باسم «مكافأة مستوى» مرة وحدة لكل مستوى */
       toast("🎉 مبروك! طلعت للمستوى Lv." + xpLevel + " — " + xpTitle() + " · مكافأة 300 عملة");
       sndGift();
       addNotification("⭐ ترقية مستوى!", "وصلت للمستوى Lv." + xpLevel + " (" + xpTitle() + ") وأخدت مكافأة 300 عملة.", "⭐", "profile");
@@ -12559,14 +12587,32 @@
     if(notifications.length > 30) notifications.pop();
     updateNotifBadge(); renderNotifications();
   }
+  var FAKE_NOTIF_RE = /سارة.*فتحت غرفة|سهرة الشام|يوسف.*(أهدى|نجمة|تستاهل)|نقاط CP|مغلف أحمر 411|إشعار تجريبي|فتحت غرفة غير موجودة/;
+  function purgeFakeNotifications(){
+    notifications = notifications.filter(function(n){
+      return !FAKE_NOTIF_RE.test((n.title || "") + " " + (n.txt || ""));
+    });
+    notifications.sort(function(a, b){ return (b.at || b.id || 0) - (a.at || a.id || 0); });
+  }
+  function notifTimeAr(n){
+    var at = Number(n.at) || 0;
+    if(!at) return n.time || "";
+    var mins = Math.floor((Date.now() - at) / 60000);
+    if(mins < 1) return "الآن";
+    if(mins < 60) return "من " + mins + " دقيقة";
+    var hrs = Math.floor(mins / 60);
+    if(hrs < 24) return "من " + hrs + " ساعة";
+    return "من " + Math.floor(hrs / 24) + " يوم";
+  }
   function renderNotifications(){
+    purgeFakeNotifications();
     var wrap = $("notifList"); if(!wrap) return;
     wrap.innerHTML = "";
     if(!notifications.length){ wrap.innerHTML = '<p class="sound-hint">ما عندك إشعارات حالياً.</p>'; return; }
     notifications.forEach(function(n){
       var item = document.createElement("button");
       item.className = "notif-item" + (n.unread ? " unread" : "");
-      item.innerHTML = '<span class="n-ic">' + n.icon + '</span><div class="n-body"><div class="n-title">' + esc(n.title) + (n.unread ? ' <span class="tag" style="background:#fde8e8;color:#b91c1c">جديد</span>' : '') + '</div><div class="n-txt">' + esc(n.txt) + '</div><div class="n-time">' + esc(n.time) + '</div></div>';
+      item.innerHTML = '<span class="n-ic">' + n.icon + '</span><div class="n-body"><div class="n-title">' + esc(n.title) + (n.unread ? ' <span class="tag" style="background:#fde8e8;color:#b91c1c">جديد</span>' : '') + '</div><div class="n-txt">' + esc(n.txt) + '</div><div class="n-time">' + esc(notifTimeAr(n)) + '</div></div>';
       item.addEventListener("click", function(){
         n.unread = false; updateNotifBadge(); renderNotifications();
         if(n.go && n.go.indexOf("room:") === 0){
@@ -12598,7 +12644,8 @@
     showView("settings");
     setTimeout(function(){
       var card = $("coinLogCard");
-      if(card) card.scrollIntoView({ behavior:"smooth", block:"start" });
+      window.scrollTo(0, 0);
+      if(card) card.scrollIntoView({ behavior:"auto", block:"start" });
       if(typeof refreshOperationsLog === "function") refreshOperationsLog();
     }, 120);
   };
@@ -12747,7 +12794,7 @@
     if(!env.parts.length){ toast("خلص المغلف للأسف — انفتح كله قبلك"); refreshEnvLeft(env); return; }
     var amt = env.parts.shift();
     env.claimedByMe = true;
-    coins += amt; updateCoins();
+    window.__halaCoinLabel = "مغلف أحمر"; coins += amt; updateCoins();
     addXP(25, "فتح مغلف أحمر من " + env.sender);
     if(btn){ btn.disabled = true; btn.textContent = "ربحت " + fmt(amt) + " عملة 🎉"; }
     refreshEnvLeft(env);
@@ -17366,7 +17413,10 @@
       var ids = {};
       notifications.forEach(function(n){ ids[n.id] = true; });
       saved.list.forEach(function(n){ if(n && !ids[n.id]) notifications.push(n); });
-      notifications.sort(function(a, b){ return b.id - a.id; });
+      notifications = notifications.filter(function(n){
+        return !/سارة.*فتحت غرفة|سهرة الشام|يوسف.*(أهدى|نجمة|تستاهل)|نقاط CP|مغلف أحمر 411|إشعار تجريبي/.test((n.title || "") + " " + (n.txt || ""));
+      });
+      notifications.sort(function(a, b){ return (b.at || b.id || 0) - (a.at || a.id || 0); });
       var seenNotif = {};
       notifications = notifications.filter(function(n){
         var kk = (n.title || "") + "|" + (n.txt || "");
@@ -17870,7 +17920,7 @@
   function saveCoinLog(list){
     var all = lsGet("hala-coin-log-v1", {});
     var seen = {};
-    list = list.filter(function(t){ var k = t.at + ":" + t.delta + ":" + t.balance;
+    list = list.filter(function(t){ var k = t.ref ? ("ref:" + t.ref) : (t.at + ":" + t.delta + ":" + t.balance);
       if(seen[k]) return false; seen[k] = true; return true; });
     all[myAccountId] = list.slice(0, 300);
     lsSet("hala-coin-log-v1", all);
@@ -17907,7 +17957,7 @@
     return list.map(function(t){
       var plus = t.delta > 0;
       return '<div style="display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px">' +
-        '<span style="flex:1;min-width:0"><b style="color:var(--ink)">' + esc(t.label) + '</b><br><small style="color:var(--ink3)">' + timeAr(t.at) + (t.ref ? ' · مرجع ' + esc(String(t.ref).slice(0, 24)) : '') + '</small></span>' +
+        '<span style="flex:1;min-width:0"><b style="color:var(--ink)">' + esc(t.label) + '</b><br><small style="color:var(--ink3)">' + timeAr(t.at) + (t.ref ? ' · مرجع ' + esc(String(t.ref)) : '') + '</small></span>' +
         '<b style="color:' + (plus ? "var(--green)" : "#dc2626") + '">' + (plus ? "+" : "") + fmt(t.delta) + ' 🪙</b>' +
         '<span style="color:var(--ink2);font-weight:800">الرصيد: ' + fmt(t.balance) + '</span></div>';
     }).join("");
@@ -17921,9 +17971,12 @@
     card.className = "auth-card"; card.id = "coinLogCard";
     card.innerHTML = '<h3>🧾 سجل العمليات الموحد</h3>' +
       '<p>كل عملية من الخادم مرة وحدة بمرجعها: شحن وهدايا وVIP وإطارات ومغلفات ومصباح وألعاب، مع رصيدك بعد كل عملية.</p>' +
-      '<div id="coinLogBox"></div>';
-    var auth = $("authCard");
-    if(auth && auth.parentNode === view) view.insertBefore(card, auth.nextSibling);
+      '<div id="coinLogBox"></div>' +
+      '<h3 style="margin-top:18px">🎁 سجل الهدايا — مرسلة ومستلمة</h3>' +
+      '<div id="giftLogBox"><p class="sound-hint">عم ينجاب سجل هداياك من الخادم…</p></div>';
+    var head = view.querySelector(".page-head");
+    if(head && head.nextSibling) view.insertBefore(card, head.nextSibling);
+    else if(view.firstChild) view.insertBefore(card, view.firstChild);
     else view.appendChild(card);
     renderCoinLogBox();
   })();
@@ -18228,7 +18281,24 @@
       renderAgencies();
     });
   }, 3000);
+  window.refreshGiftLog = function(){
+    if(!myAuthToken) return;
+    serverTry("/account/gifts", "GET", null).then(function(data){
+      var box = $("giftLogBox"); if(!box || !data) return;
+      var list = data.gifts || [];
+      if(!list.length){ box.innerHTML = '<p class="sound-hint">لسا ما في هدايا مرسلة أو مستلمة مسجلة.</p>'; return; }
+      box.innerHTML = list.slice(0, 50).map(function(g){
+        var sent = g.kind === "sent";
+        return '<div style="display:flex;gap:8px;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px">' +
+          '<span style="flex:1;min-width:0"><b>' + (sent ? "🎁 أهديت «" + esc(g.gift) + "» إلى " + esc(g.toName || "") :
+            "🎁 وصلتك هدية من " + esc(g.fromName || "")) + '</b><br><small style="color:var(--ink3)">' +
+            timeAr(g.at) + ' · مرجع ' + esc(String(g.ref || g.id || "")) + '</small></span>' +
+          '<b>' + fmt(sent ? g.value : g.share) + ' 🪙</b></div>';
+      }).join("");
+    });
+  };
   window.refreshOperationsLog = function(){
+    if(window.refreshGiftLog) window.refreshGiftLog();
     if(!myAuthToken) return;
     serverTry("/account/operations?limit=200", "GET", null).then(function(data){
       var list = data && (data.operations || data.entries);
@@ -19749,7 +19819,7 @@
   }
   function wealthAgencyRows50(){
     return AGENCIES.map(function(ag){
-      return { name:ag.name, val:ag.points * 10, ag:ag, me:ag.id === myAgencyId,
+      return { name:ag.name, val:ag.points * 10, valLabel:"نطاق تقريبي", ag:ag, me:ag.id === myAgencyId,
         sub:"الصاحب: " + ag.owner + " · " + ag.members.length + " عضو" };
     }).sort(function(a,b){ return b.val - a.val; }).slice(0, 50);
   }
@@ -19809,17 +19879,18 @@
           d.innerHTML = '<span class="vx-rank">' + (i + 1) + '</span>' +
             '<span class="vx-ava" style="background:' + avaColor(r.name) + '">' + esc((ag && vx.agencyLogo[ag.id]) || r.name.charAt(6) || r.name.charAt(0)) + '</span>' +
             '<span class="vx-body"><b>' + esc(r.name) + (r.me ? " (وكالتك)" : "") + '</b><small>' + esc(r.sub) + ' · المركز ' + (i + 1) + ' من 50</small></span>' +
-            '<span class="vx-val">🪙 ' + fmt(r.val) + '</span>';
+            '<span class="vx-val">🪙 ' + esc(r.valLabel || "نطاق تقريبي") + '</span>';
           d.addEventListener("click", function(){
             if(ag) showView("agencies");
-            else toast("🏢 " + r.name + " بالمركز " + (i + 1) + " بترتيب ثروة الوكالات — 🪙 " + fmt(r.val));
+            else toast("🏢 " + r.name + " بالمركز " + (i + 1) + " بترتيب ثروة الوكالات");
           });
           list.appendChild(d);
         });
       }
     }
     var wMeta = serverRankMeta(wPeriod, "wealth");
-    var myRank = wMeta.myRank || (rows.findIndex(function(r){ return r.me; }) + 1);
+    var _myIdxW = rows.findIndex(function(r){ return r.me; });
+    var myRank = _myIdxW >= 0 ? _myIdxW + 1 : (wMeta.myRank || 0);
     var myRow = rows.filter(function(r){ return r.me; })[0] || null;
     var bar = $("wealthMyBar");
     if(bar) bar.innerHTML = '<div class="vx-mybar"><span style="font-size:26px" aria-hidden="true">💎</span>' +
@@ -21203,6 +21274,7 @@
           delBtn.disabled = true;
           var rid = room.roomId || room.id;
           function finishDelete(){
+            if(typeof rsCloseAll === "function") rsCloseAll();
             rooms = rooms.filter(function(r){ return r !== room; });
             if(typeof saveMyRooms === "function") saveMyRooms();
             if(currentRoom === room && typeof leaveRoom === "function") leaveRoom();
@@ -25758,7 +25830,8 @@
     return { txt:cat === "entry" ? "ملكية دائمة · ٨ ثوانٍ" : "٣٠ يوم · دوّار ولامع", cls:"", btn:"شراء وتفعيل", btnCls:"" };
   }
   function renderHala3D(){
-    var sec = $("hala3dSec"); if(!sec) return;
+    var sec = $("hala3dSec"); if(sec){ sec.style.display="none"; } return; /* كل عنصر مرة وحدة: الدخوليات بتبويب دخولية وإدلب بصندوق الهدايا */
+    if(!sec) return;
     var grid = sec.querySelector(".h3d-grid"); if(!grid) return;
     if(!chessIsOwner() && myAuthToken && !chessElig.loading &&
        (!chessElig.at || Date.now() - chessElig.at >= 60000))
@@ -26789,6 +26862,12 @@
     if(!Array.isArray(S.hostLog)) S.hostLog = [];
     if(!Array.isArray(S.redeemLog)) S.redeemLog = [];
     if(!Array.isArray(S.vipHistory)) S.vipHistory = [];
+    if(Array.isArray(window.__halaVipHistory) && window.__halaVipHistory.length)
+      S.vipHistory = window.__halaVipHistory.map(function(h){
+        return { t:h.at || Date.now(), kind:h.kind || "تفعيل", tier:h.tier || "VIP",
+                 price:h.price || 0, who:h.toId ? ("ID " + h.toId) : "", ref:h.ref || h.id || "",
+                 durationDays:h.durationDays || 30, expiresAt:h.expiresAt || null };
+      }).slice(0, 50);
     S.hostGifts = Number(S.hostGifts) || 0;
     S.redeemPts = Number(S.redeemPts) || 0;
     /* أهداف مستويات الراتب الـ19 — نفس جدول صفحة الرواتب */
@@ -26944,6 +27023,8 @@
     }
     var _renderVipPageS1 = renderVipPage;
     renderVipPage = function(){
+      if(typeof refreshServerOwnership === "function")
+        refreshServerOwnership().then(function(ok){ if(ok && $("vipPageBody")) renderVipPage(); });
       _renderVipPageS1();
       var body = $("vipPageBody"); if(!body) return;
       var tierId = vipPageTier;
@@ -27435,9 +27516,18 @@
     function serverGameRows(){
       var h = window.HALA_GAMES_STATS && window.HALA_GAMES_STATS.history;
       if(!Array.isArray(h) || !h.length) return null;
-      var names = { "mini-dice":"🎲 نرد الحظ", "mini-lucky":"🍀 الرقم المحظوظ" };
+      var names = { "mini-dice":"🎲 نرد الحظ", "mini-lucky":"🍀 الرقم المحظوظ",
+        slots:"🎰 سلوتس", roulette:"🎡 روليت", "royal-roulette":"🎡 روليت الملكي",
+        slots777:"🎰 سلوتس 777", "slots777-fruit":"🍒 سلوتس 777 فواكه",
+        "royal-jackpot":"💰 الجاك بوت الملكي", blackjack:"🃏 بلاك جاك", baccarat:"🃏 باكارات",
+        "dice-luck":"🎲 نرد الحظ", crash:"🚀 صاروخ كراش", mines:"💣 ألغام الكنز",
+        plinko:"🔵 بلينكو", casino:"🎰 كازينو", "fairy-wheel":"🧚 عجلة فيري",
+        teenpatti:"🃏 تينباتي", "gift-rain":"🎁 مطر الهدايا", jewels:"💎 جواهر",
+        "royal-tower":"🏰 برج حلا الملكي", "eagle-race":"🦅 سباق نسور حلا",
+        "treasure-auction":"🏺 مزاد الكنز", "gem-memory":"🧠 ذاكرة الجواهر",
+        "king-timing":"👑 توقيت الملك", chess:"♟️ شطرنج", ludo:"🎲 لودو", carrom:"🎯 كيرم" };
       return h.map(function(e){
-        return { t:e.at, id:e.game, name:names[e.game] || e.game, emoji:"🎮",
+        return { t:e.at, id:e.game, name:names[e.game] || "🎮 لعبة حلا", emoji:"🎮",
                  bet:e.bet || 0, payout:e.payout || 0, net:(e.net != null ? e.net : (e.payout || 0) - (e.bet || 0)),
                  mult:e.bet ? Math.round((e.payout || 0) / e.bet * 100) / 100 : 0 };
       });
@@ -32719,7 +32809,7 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
  }
  window.HALA_LEVEL_CACHE=window.HALA_LEVEL_CACHE||{};
  window.HALA_FETCH_LEVEL=function(id){if(!id)return;fetch(API+"/levels/user?id="+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(j){if(j&&j.ok){window.HALA_LEVEL_CACHE[id]=j.level;document.querySelectorAll('[data-main-lvl="'+id+'"]').forEach(function(e){e.textContent="Lv."+j.level;});}}).catch(function(){});};
- var syncT=null,lastXp=-1;window.HALA_SYNC_XP=function(xp){xp=Math.floor(Number(xp)||0);if(xp===lastXp)return;lastXp=xp;clearTimeout(syncT);syncT=setTimeout(function(){var t=token();if(!t)return;fetch(API+"/levels/xp",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({xpTotal:xp})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)paint(j.levels);}).catch(function(){});},600);};
+ var syncT=null,lastXp=-1;window.HALA_SYNC_XP=function(xp){xp=Math.floor(Number(xp)||0);if(xp===lastXp)return;lastXp=xp;clearTimeout(syncT);syncT=setTimeout(function(){var t=token();if(!t)return;fetch(API+"/levels/xp",{method:"POST",headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({xpTotal:xp})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok){paint(j.levels);if(j.balance!=null&&window.HALA_BALANCE)window.HALA_BALANCE.adopt(j.balance);}}).catch(function(){});},600);};
  function paint(levels){ if(levels.main&&window.HALA_APPLY_MAIN_XP)window.HALA_APPLY_MAIN_XP(levels.main.xp);
   ["wealth","support","attraction"].forEach(function(k){var x=levels[k];if(!x)return;
    document.querySelectorAll('[data-hl="'+k+'Lvl"]').forEach(function(e){e.textContent="Lv."+x.level+(x.pinned?" 📌":"");});
