@@ -33282,4 +33282,214 @@ window.HALA_DESIGN={refresh:run};
 })();
 </script>
 
+<style id="hala-l100-css">
+.l100-wrap{margin-top:12px;color:#fff}
+.l100-title{font-weight:900;font-size:17px;margin:4px 2px 8px;color:#fde68a}
+.l100-grid{display:flex;gap:8px;flex-wrap:wrap}
+.l100-card{flex:1;min-width:150px;background:linear-gradient(150deg,#1e1040,#3b0764 60%,#500724);border:1px solid #f59e0b88;border-radius:16px;padding:12px;cursor:pointer}
+.l100-card b{font-size:15px}.l100-card small{opacity:.92}
+.l100-bar{height:8px;background:#0007;border-radius:99px;margin:8px 0;overflow:hidden}
+.l100-bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6);border-radius:99px}
+.l100-badge{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;background:#150a33cc;border:1px solid #f59e0b;border-radius:99px;padding:1px 6px 1px 2px;font-size:11px;font-weight:900;color:#fde68a;white-space:nowrap}
+.l100-badge svg{width:18px;height:18px;flex:none}
+.l100-big svg{width:54px;height:54px}
+.l100-legend svg{animation:l100glow 1.6s ease-in-out infinite alternate}
+@keyframes l100glow{from{filter:drop-shadow(0 0 2px #f59e0b)}to{filter:drop-shadow(0 0 9px #ec4899)}}
+.l100-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.l100-tabs button{background:#2a1656;color:#fff;border:1px solid #8b5cf6;border-radius:99px;padding:6px 12px;font-weight:800}
+.l100-tabs button.on{background:linear-gradient(90deg,#db2777,#7c3aed);border-color:#fbbf24}
+.l100-row{display:flex;align-items:center;gap:8px;background:#1c0f3d;border:1px solid #6d28d955;border-radius:14px;padding:8px 10px;margin:6px 0;color:#fff}
+.l100-modal{position:fixed;inset:0;background:#05020fd9;z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.l100-sheet{background:linear-gradient(180deg,#24104d,#12062e);color:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;border:1px solid #f59e0b;padding:18px}
+.l100-celebrate{background:linear-gradient(90deg,#b45309,#db2777,#7c3aed);border:1px solid #fde68a;border-radius:14px;padding:10px;text-align:center;font-weight:900;margin:8px 0}
+</style>
+<script id="hala-l100">
+(function(){
+var API="https://hala-chat-server-production.up.railway.app";
+var KINDS={support:{name:"الدعم",icon:"🛡️",how:"كل 100 عملة هدايا بتبعتها لمستخدم تاني = نقطة دعم وحدة. هدية لحالك أو مرفوضة ما بتنحسب."},
+charm:{name:"الجاذبية",icon:"🌹",how:"كل 100 عملة هدايا بتوصلك من مستخدم تاني = نقطة جاذبية وحدة. هدايا النظام والمكافآت والألعاب ما بتنحسب."},
+charge:{name:"الشحن",icon:"💎",how:"كل 1 دولار شحن حقيقي مؤكد = 100 نقطة شحن. طلب الشحن غير المدفوع ورصيد الإدارة ما بينحسبوا."}};
+var TIERCOL=[["#b45309","#92400e"],["#c0c0c0","#ec4899"],["#fbbf24","#f59e0b"],["#a78bfa","#fbbf24"],["#f59e0b","#ec4899"],["#fde68a","#22d3ee"]];
+function tier(l){return l>=100?6:l>=75?5:l>=50?4:l>=25?3:l>=10?2:1}
+function badgeSVG(kind,level){
+ var t=tier(level),c=TIERCOL[t-1],id=kind+t+level;
+ var inner="";
+ if(kind==="support"){
+  inner=(t>=2?'<path d="M6 22 Q1 16 5 10 Q10 15 13 18Z M42 22 Q47 16 43 10 Q38 15 35 18Z" fill="'+c[0]+'"/>':"")
+  +'<path d="M24 4 L38 9 V24 Q38 38 24 45 Q10 38 10 24 V9Z" fill="#150a33" stroke="'+c[0]+'" stroke-width="3"/>'
+  +(t>=3?'<path d="M16 17 L19 11 L24 16 L29 11 L32 17Z" fill="#fbbf24"/>':"")
+  +'<path d="M24 36 Q13 27 17 20 Q21 16 24 21 Q27 16 31 20 Q35 27 24 36Z" fill="#ec4899"/>';
+ }else if(kind==="charm"){
+  inner='<circle cx="24" cy="24" r="19" fill="#150a33" stroke="'+c[0]+'" stroke-width="3"/>'
+  +(t>=3?'<path d="M35 9 Q28 15 35 22 Q27 20 27 13 Q27 8 35 9Z" fill="#e9d5ff"/>':"")
+  +(t>=2?'<circle cx="15" cy="13" r="2" fill="#fff"/><circle cx="36" cy="34" r="2" fill="#f9a8d4"/>':"")
+  +(t>=4?'<path d="M24 38 Q11 28 16 19 Q20 14 24 20 Q28 14 32 19 Q37 28 24 38Z" fill="#db2777" stroke="#f9a8d4"/>'
+        :'<circle cx="24" cy="25" r="8" fill="#ec4899"/><circle cx="24" cy="25" r="4" fill="#be185d"/>');
+ }else{
+  inner='<path d="M24 3 L42 13 V35 L24 45 L6 35 V13Z" fill="#150a33" stroke="'+c[0]+'" stroke-width="3"/>'
+  +(t>=4?'<path d="M27 10 L17 27 H24 L21 39 L33 21 H26Z" fill="#22d3ee"/>'
+        :'<circle cx="24" cy="24" r="11" fill="'+c[0]+'"/><text x="24" y="29" text-anchor="middle" font-size="13" font-weight="900" fill="#150a33">ح</text>')
+  +(t>=3?'<path d="M24 8 L29 15 H19Z" fill="#67e8f9"/>':"");
+ }
+ return '<svg viewBox="0 0 48 48" aria-hidden="true">'+inner+'</svg>';
+}
+function badgeHTML(kind,level,big){
+ return '<span class="l100-badge'+(big?" l100-big":"")+(level>=100?" l100-legend":"")+'" title="لفل '+KINDS[kind].name+' '+level+'">'
+  +badgeSVG(kind,level)+'<span>'+level+'</span></span>';
+}
+window.HALA_BADGE=badgeHTML;
+function token(){try{var j=JSON.parse(localStorage.getItem("hala-chat-identity-v2")||"null");return j;}catch(e){return null}}
+function fmt(n){return Number(n||0).toLocaleString("en")}
+var myLevels=null;
+function sectionHTML(){
+ return '<div class="l100-wrap" data-l100-section><div class="l100-title">👑 لفل 100 · الدعم والجاذبية والشحن</div>'
+ +'<div data-l100-celebrate></div><div class="l100-grid">'
+ +Object.keys(KINDS).map(function(k){
+   return '<div class="l100-card" data-l100-card="'+k+'" role="button" tabindex="0">'
+   +'<div data-l100-badge="'+k+'">'+badgeHTML(k,1,true)+'</div>'
+   +'<b>'+KINDS[k].icon+' لفل '+KINDS[k].name+' <span data-l100-lvl="'+k+'">Lv.1</span></b>'
+   +'<div data-l100-title="'+k+'" style="color:#fde68a;font-weight:800"></div>'
+   +'<div class="l100-bar"><i data-l100-bar="'+k+'" style="width:0%"></i></div>'
+   +'<small data-l100-sub="'+k+'">عم ينجاب من الخادم…</small></div>';}).join("")
+ +'</div><label style="display:block;margin-top:8px;font-size:13px">شارة المايك: '
+ +'<select data-l100-pick style="background:#2a1656;color:#fff;border:1px solid #8b5cf6;border-radius:10px;padding:5px">'
+ +'<option value="auto">الأعلى تلقائياً</option><option value="support">الدعم</option>'
+ +'<option value="charm">الجاذبية</option><option value="charge">الشحن</option></select></label></div>';
+}
+function ensure(){
+ var targets=[];
+ var lvl=document.querySelector(".lvl-wrap");
+ if(lvl)targets.push(lvl.parentNode);
+ var view=document.getElementById("viewLevel"); if(view)targets.push(view);
+ var badges=document.getElementById("viewBadges"); if(badges)targets.push(badges);
+ targets.forEach(function(t,i){
+  if(!t||t.querySelector(":scope > [data-l100-section]"))return;
+  var d=document.createElement("div");d.innerHTML=sectionHTML();
+  var sec=d.firstChild;
+  if(i===0&&lvl&&lvl.nextSibling)t.insertBefore(sec,lvl.nextSibling);else t.appendChild(sec);
+ });
+ document.querySelectorAll("[data-l100-pick]").forEach(function(sel){
+  sel.value=localStorage.getItem("hala-badge-kind")||"auto";
+  sel.onchange=function(){localStorage.setItem("hala-badge-kind",sel.value);decorate(true);};
+ });
+ document.querySelectorAll("[data-l100-card]").forEach(function(card){
+  if(card.dataset.bound)return;card.dataset.bound=1;
+  card.addEventListener("click",function(){explain(card.dataset.l100Card);});
+ });
+ rankBlock();
+}
+function paint(l){
+ myLevels=l;ensure();
+ Object.keys(KINDS).forEach(function(k){
+  var x=l[k];if(!x)return;
+  document.querySelectorAll('[data-l100-badge="'+k+'"]').forEach(function(e){e.innerHTML=badgeHTML(k,x.level,true);});
+  document.querySelectorAll('[data-l100-lvl="'+k+'"]').forEach(function(e){e.textContent="Lv."+x.level;});
+  document.querySelectorAll('[data-l100-title="'+k+'"]').forEach(function(e){e.textContent=x.title?("👑 "+x.title):"";});
+  document.querySelectorAll('[data-l100-bar="'+k+'"]').forEach(function(e){e.style.width=(x.progress||0)+"%";});
+  document.querySelectorAll('[data-l100-sub="'+k+'"]').forEach(function(e){
+   e.textContent=fmt(x.points)+" نقطة"+(x.max?" · الحد الأقصى 👑":" · باقي "+fmt(x.remaining)+" نقطة للفل "+(x.level+1));});
+ });
+ try{
+  var prev=JSON.parse(localStorage.getItem("hala-l100-prev")||"null");
+  var msgs=[];
+  if(prev)Object.keys(KINDS).forEach(function(k){
+   if(l[k].level>prev[k]){
+    if([25,50,75,100].includes(l[k].level))msgs.push("🎉 مبروك! وصلت لفل "+l[k].level+" بال"+KINDS[k].name+(l[k].title?" · "+l[k].title:""));
+    else if(Math.floor(l[k].level/10)>Math.floor(prev[k]/10))msgs.push("✨ تغيّرت شارة "+KINDS[k].name+" — صرت لفل "+l[k].level);
+    else msgs.push("⬆️ صرت لفل "+l[k].level+" بال"+KINDS[k].name);
+   }});
+  if(msgs.length)document.querySelectorAll("[data-l100-celebrate]").forEach(function(e){
+   e.innerHTML=msgs.map(function(m){return '<div class="l100-celebrate">'+m+"</div>"}).join("");});
+  var cur={};Object.keys(KINDS).forEach(function(k){cur[k]=l[k].level;});
+  localStorage.setItem("hala-l100-prev",JSON.stringify(cur));
+ }catch(e){}
+}
+function explain(kind){
+ var x=myLevels&&myLevels[kind];
+ var d=document.createElement("div");d.className="l100-modal";
+ d.innerHTML='<div class="l100-sheet"><div style="display:flex;justify-content:space-between;align-items:center">'
+ +'<h3 style="margin:0">'+KINDS[kind].icon+' لفل '+KINDS[kind].name+'</h3>'
+ +'<button style="background:none;border:0;color:#fff;font-size:22px" aria-label="إغلاق">✕</button></div>'
+ +'<p>'+KINDS[kind].how+'</p>'
+ +'<p>النقاط المطلوبة للفل = 25 × اللفل × اللفل. لفل 10 بده 2,500 نقطة، ولفل 50 بده 62,500، ولفل 100 بده 250,000 نقطة.</p>'
+ +(x?'<p><b>أنت:</b> لفل '+x.level+' · '+fmt(x.points)+' نقطة'+(x.max?' · الحد الأقصى 👑':' · باقي '+fmt(x.remaining)+' نقطة للفل '+(x.level+1))+'</p>':"")
+ +'<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">'
+ +[1,10,25,50,75,100].map(function(l){return '<div style="text-align:center">'+badgeHTML(kind,l,true)+'<div><small>Lv.'+l+'</small></div></div>';}).join("")
+ +'</div></div>';
+ d.addEventListener("click",function(e){if(e.target===d||e.target.tagName==="BUTTON")d.remove();});
+ document.body.appendChild(d);
+}
+/* Mic / profile / search: one small badge next to the main-level chip */
+var badgeCache={};
+function topKind(badges,id){
+ var me=token();var pick=localStorage.getItem("hala-badge-kind")||"auto";
+ if(me&&String(me.id)===String(id)&&pick!=="auto"&&badges[pick])return pick;
+ return Object.keys(KINDS).sort(function(a,b){return (badges[b].level-badges[a].level);})[0];
+}
+function decorate(force){
+ document.querySelectorAll("[data-main-lvl]").forEach(function(el){
+  var id=el.getAttribute("data-main-lvl");if(!id||id==="undefined"||id==="null")return;
+  var apply=function(badges){
+   if(!badges)return;var k=topKind(badges,id);
+   var old=el.parentNode&&el.parentNode.querySelector(':scope > [data-l100-mic="'+id+'"]');
+   var html=badgeHTML(k,badges[k].level,false);
+   if(old){if(force||old.dataset.kind!==k||old.dataset.level!=badges[k].level){old.outerHTML=html.replace('class="l100-badge','data-l100-mic="'+id+'" data-kind="'+k+'" data-level="'+badges[k].level+'" class="l100-badge');}return;}
+   if(el.parentNode)el.insertAdjacentHTML("afterend",html.replace('class="l100-badge','data-l100-mic="'+id+'" data-kind="'+k+'" data-level="'+badges[k].level+'" class="l100-badge'));
+  };
+  if(badgeCache[id]){apply(badgeCache[id]);return;}
+  if(badgeCache[id]===null)return;badgeCache[id]=null;
+  fetch(API+"/levels100/user?id="+encodeURIComponent(id)).then(function(r){return r.json();})
+   .then(function(j){badgeCache[id]=(j&&j.ok)?j.badges:false;apply(badgeCache[id]);})
+   .catch(function(){badgeCache[id]=false;});
+ });
+}
+/* Rankings: support / charm / charge, daily/weekly/monthly/all */
+var rankKind="support",rankPeriod="weekly";
+function rankBlock(){
+ var view=document.getElementById("viewRanks");if(!view||document.getElementById("l100Ranks"))return;
+ var d=document.createElement("div");d.id="l100Ranks";d.className="l100-wrap";
+ d.innerHTML='<div class="l100-title">🏅 ترتيب لفل 100</div>'
+ +'<div class="l100-tabs" data-l100-rk>'+Object.keys(KINDS).map(function(k){
+   return '<button data-k="'+k+'"'+(k===rankKind?' class="on"':"")+'>'+KINDS[k].icon+" "+KINDS[k].name+"</button>";}).join("")+"</div>"
+ +'<div class="l100-tabs" data-l100-rp>'+[["daily","يومي"],["weekly","أسبوعي"],["monthly","شهري"],["all","كلي"]].map(function(p){
+   return '<button data-p="'+p[0]+'"'+(p[0]===rankPeriod?' class="on"':"")+">"+p[1]+"</button>";}).join("")+"</div>"
+ +'<div data-l100-rows><small>عم ينجاب الترتيب من الخادم…</small></div>';
+ view.appendChild(d);
+ d.querySelectorAll("[data-l100-rk] button").forEach(function(b){b.onclick=function(){rankKind=b.dataset.k;rankBlockPaint();loadRanks();};});
+ d.querySelectorAll("[data-l100-rp] button").forEach(function(b){b.onclick=function(){rankPeriod=b.dataset.p;rankBlockPaint();loadRanks();};});
+ loadRanks();
+}
+function rankBlockPaint(){
+ document.querySelectorAll("[data-l100-rk] button").forEach(function(b){b.classList.toggle("on",b.dataset.k===rankKind);});
+ document.querySelectorAll("[data-l100-rp] button").forEach(function(b){b.classList.toggle("on",b.dataset.p===rankPeriod);});
+}
+function loadRanks(){
+ var box=document.querySelector("[data-l100-rows]");if(!box)return;
+ var cat=rankKind==="charm"?"attraction":rankKind;
+ var me=token();
+ fetch(API+"/rankings?period="+rankPeriod+"&category="+cat+"&limit=50",
+  {headers:me&&me.token?{Authorization:"Bearer "+me.token}:{}})
+ .then(function(r){return r.json();}).then(function(j){
+  var rows=(j&&j.rankings)||[];
+  box.innerHTML=rows.length?rows.map(function(x){
+   var b=x.badges&&x.badges[rankKind];
+   return '<div class="l100-row"><b>#'+x.rank+'</b><span style="flex:1">'+String(x.name||"").replace(/</g,"&lt;")
+    +'<br><small>ID: '+x.id+"</small></span>"
+    +(b?badgeHTML(rankKind,b.level,false):"")
+    +'<b>'+(x.points!=null?fmt(x.points)+" نقطة":(x.scoreLabel||""))+"</b></div>";}).join("")
+   :"<small>لسا ما في ترتيب بهالفترة.</small>";
+ }).catch(function(){box.innerHTML="<small>ما وصل الترتيب، جرّب بعد شوي.</small>";});
+}
+function load(){
+ ensure();decorate(false);
+ var me=token();if(!me||!me.token)return;
+ fetch(API+"/levels100/me",{headers:{Authorization:"Bearer "+me.token}})
+  .then(function(r){return r.json();}).then(function(j){if(j&&j.ok)paint(j.levels100);}).catch(function(){});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",load);else load();
+setInterval(load,20000);
+var moT=null;new MutationObserver(function(){clearTimeout(moT);moT=setTimeout(function(){ensure();decorate(false);},700);}).observe(document.body,{childList:true,subtree:true});
+window.HALA_L100={refresh:load,badge:badgeHTML};
+})();
+</script>
 </html>

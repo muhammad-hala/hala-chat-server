@@ -66,9 +66,9 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[];
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -243,7 +243,8 @@ function scoreBucket(score){
 }
 function rankingData(period,category,limit,myId){
   const now=new Date(); let since;
-  if(period==='monthly'){ since=new Date(now.getFullYear(),now.getMonth(),1).getTime(); }
+  if(period==='all'){ since=0; }
+  else if(period==='monthly'){ since=new Date(now.getFullYear(),now.getMonth(),1).getTime(); }
   else if(period==='weekly'){ since=Date.now()-7*864e5; }
   else { const d=new Date(now); d.setHours(0,0,0,0); since=d.getTime(); period='daily'; }
   const totals={};
@@ -257,7 +258,8 @@ function rankingData(period,category,limit,myId){
     const amt=Math.abs(Number(e.amount)||0);
     const giftVal=Math.max(amt,Math.floor(Number(e.giftValue)||0));
     if(category==='support'){ if(e.type==='gift-send') add(e.userId,giftVal); }
-    else if(category==='attraction'){ if(e.type==='gift-host-60') add(e.userId,amt/0.6); }
+    else if(category==='attraction'){ if(e.type==='gift-host-60') add(e.userId,Math.max(Math.floor(Number(e.giftValue)||0),amt/0.6)); }
+    else if(category==='charge'){ if(['topup','agent-topup'].includes(e.type)) add(e.userId,amt); }
     else if(category==='cup'){
       if(e.type==='gift-send') add(e.userId,giftVal);
       else if(e.type==='gift-host-60') add(e.userId,amt/0.6);
@@ -273,6 +275,10 @@ function rankingData(period,category,limit,myId){
     }
     else { if(['topup','agent-topup'].includes(e.type)&&String(e.userId)!=='1') add(e.userId,amt); }
   }
+  if(period==='all'&&['support','attraction','charge'].includes(category)){
+    const kind=category==='attraction'?'charm':category;
+    for(const uid of Object.keys(accounts)){ const pts=levels100Of(uid)[kind].points; if(pts>0&&!isTestAcct(uid)) totals[uid]=Math.max(totals[uid]||0,pts*100); }
+  }
   const sorted=Object.entries(totals).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   const myRank=myId?((sorted.findIndex(([id])=>String(id)===String(resolveAccountId(String(myId))))+1)||null):null;
   const rows=sorted.slice(0,Math.min(50,Math.max(1,limit||50)))
@@ -280,7 +286,7 @@ function rankingData(period,category,limit,myId){
       rank:i+1,id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
       photo:(accounts[id]&&accounts[id].photo)||null,
       level:(typeof userLevels==='function'?userLevels(id).main.level:null),
-      vip:serverVipLevel(id),scoreBucket:sb.bucket,scoreLabel:sb.label,rangeLabel:sb.label}; });
+      vip:serverVipLevel(id),badges:badgesPublic(id),points:['support','attraction','charge','topup'].includes(category)?Math.floor(score/100):null,scoreBucket:sb.bucket,scoreLabel:sb.label,rangeLabel:sb.label}; });
   return {rows,myRank,total:sorted.length};
 }
 function rankingRows(period,category,limit){ return rankingData(period,category,limit,null).rows; }
@@ -488,7 +494,7 @@ app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.crede
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } if(banned[fromId]){ banned[toId]=banned[fromId]; delete banned[fromId]; } rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
-app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner',level:userLevels('1').main.level}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member',level:userLevels(id).main.level}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
+app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner',level:userLevels('1').main.level,badges:badgesPublic('1')}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member',level:userLevels(id).main.level,badges:badgesPublic(id)}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
 app.get('/rooms', (req,res)=>{ purgeTempRooms(); res.json({ok:true,rooms:Object.values(roomRegistry).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
@@ -818,13 +824,13 @@ app.post('/gifts/send',(req,res)=>{
     sender.inventory[invGiftId]=Math.max(0,Math.floor(Number(sender.inventory[invGiftId])||0)-invQty);
     if(!sender.inventory[invGiftId]) delete sender.inventory[invGiftId];
   } else sender.coins-=amount;
-  sender.updatedAt=at; addSupportPoints(auth.id,amount);
+  sender.updatedAt=at; addSupportPoints(auth.id,amount); const lvlBefore=levels100Of(auth.id); awardLevel100(auth.id,'support',amount,giftId,'gift-send');
   const recipient=ensureAccount(toId); recipient.coins=(recipient.coins||0)+host; recipient.updatedAt=at;
-  addAttractionPoints(toId,amount);
+  addAttractionPoints(toId,amount); awardLevel100(toId,'charm',amount,giftId,'gift-receive');
   if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>String(m.userId)===toId); if(mem) mem.points=(mem.points||0)+host; }
   const giftName=String(req.body.giftName||req.body.gift||'gift').slice(0,60);
   pushLedger({id:giftId+'-send',userId:String(auth.id),amount:fromInventory?0:-amount,type:'gift-send',note:giftName,at,operationId:opId,toId,giftId:invGiftId||null,qty:invQty,giftValue:amount,fromInventory});
-  pushLedger({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at,operationId:opId,fromId:String(auth.id)});
+  pushLedger({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at,operationId:opId,fromId:String(auth.id),giftValue:amount});
   if(agency&&agencyShare) pushLedger({id:giftId+'-agency',userId:String(agency.ownerId),amount:agencyShare,type:'gift-agency-20',note:agency.name,at,operationId:opId});
   if(appShare) pushLedger({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at,operationId:opId});
   notifyBalance(toId,host,'gift-host-60'); notifyBalance(auth.id,fromInventory?0:-amount,'gift-send');
@@ -854,7 +860,7 @@ app.post('/gifts/send',(req,res)=>{
     }
     lampOut={...lampPublic(lampRoomId,auth.id),opened,reward};
   }
-  const out={ok:true,giftId,amount,fromInventory,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
+  const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
   rememberProcessed('gift-send',auth.id,opId,out); scheduleSave(); res.json(out);
 });
 
@@ -1151,8 +1157,8 @@ app.post('/contest/claim',(req,res)=>{
 
 /* ===== Rankings daily/monthly (no balance, bucketed scores) ===== */
 app.get('/rankings',(req,res)=>{
-  const period=['daily','weekly','monthly'].includes(req.query.period)?req.query.period:'daily';
-  const category=['support','attraction','topup','wealth','cup'].includes(req.query.category)?req.query.category:'support';
+  const period=['daily','weekly','monthly','all'].includes(req.query.period)?req.query.period:'daily';
+  const category=['support','attraction','topup','charge','wealth','cup'].includes(req.query.category)?req.query.category:'support';
   const auth=verifyToken(bearer(req));
   const data=rankingData(period,category,Number(req.query.limit)||50,auth?auth.id:null);
   res.json({ok:true,period,category,rankings:data.rows,myRank:data.myRank,total:data.total});
@@ -1169,7 +1175,7 @@ app.get('/rankings/monthly',(req,res)=>res.json({ok:true,period:'monthly',
 
 app.post('/topup/request',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const opId=opIdFromReq(req); if(opId){ const ex=topupRequests.find(r=>r.userId===String(auth.id)&&r.operationId===opId); if(ex) return res.json({ok:true,duplicate:true,request:ex}); } const coins=Math.floor(Number(req.body.coins)); if(!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid coins'}); const r={id:'TOP-'+crypto.randomBytes(6).toString('hex').toUpperCase(),userId:String(auth.id),name:auth.name||'',coins,price:String(req.body.price||'').slice(0,30),method:String(req.body.method||'agent').slice(0,30),status:'pending',at:Date.now(),operationId:opId}; topupRequests.push(r); res.json({ok:true,request:r}); });
 app.get('/topup/requests',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?topupRequests:topupRequests.filter(r=>r.userId===auth.id); res.json({ok:true,requests:list.slice(-200).reverse()}); });
-app.post('/topup/approve',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'}); const r=topupRequests.find(x=>x.id===String(req.body.id||req.body.requestId||'')); if(!r) return res.status(404).json({ok:false,error:'not found'}); if(r.status!=='pending') return res.json({ok:true,duplicate:true,request:r,balance:ensureAccount(r.userId).coins}); r.status=(req.body.reject||req.body.action==='reject')?'rejected':'approved'; r.decidedAt=Date.now(); if(r.status==='approved'&&!ledger.some(e=>e.id===r.id)){ const acct=ensureAccount(r.userId); acct.coins=(acct.coins||0)+r.coins; acct.updatedAt=Date.now(); pushLedger({id:r.id,userId:String(r.userId),amount:r.coins,type:'topup',note:r.price,at:Date.now(),operationId:opIdFromReq(req)}); notifyBalance(r.userId,r.coins,'topup'); } res.json({ok:true,request:r,balance:ensureAccount(r.userId).coins}); });
+app.post('/topup/approve',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'}); const r=topupRequests.find(x=>x.id===String(req.body.id||req.body.requestId||'')); if(!r) return res.status(404).json({ok:false,error:'not found'}); if(r.status!=='pending') return res.json({ok:true,duplicate:true,request:r,balance:ensureAccount(r.userId).coins}); r.status=(req.body.reject||req.body.action==='reject')?'rejected':'approved'; r.decidedAt=Date.now(); if(r.status==='approved'&&!ledger.some(e=>e.id===r.id)){ const acct=ensureAccount(r.userId); acct.coins=(acct.coins||0)+r.coins; acct.updatedAt=Date.now(); awardLevel100(r.userId,'charge',r.coins,r.id,'topup-approved'); pushLedger({id:r.id,userId:String(r.userId),amount:r.coins,type:'topup',note:r.price,at:Date.now(),operationId:opIdFromReq(req)}); notifyBalance(r.userId,r.coins,'topup'); } res.json({ok:true,request:r,balance:ensureAccount(r.userId).coins}); });
 app.post('/topup/agent-login',(req,res)=>{ const code=String(req.body.code||''); const expected=process.env.AGENT_CODE||''; if(!expected||code!==expected) return res.status(401).json({ok:false,error:'invalid agent code'}); res.json({ok:true,agent:true}); });
 app.post('/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const r={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,targetId:String(req.body.targetId||'').slice(0,30),reason:String(req.body.reason||'').slice(0,300),status:'open',at:Date.now()}; reports.push(r); res.json({ok:true,report:r}); });
 app.get('/admin/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'reports')) return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,reports:reports.slice().reverse()}); });
@@ -1203,7 +1209,7 @@ app.post('/admin/user-action',(req,res)=>{ const auth=requireAuth(req,res); if(!
 app.post('/admin/agents',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const action=String(req.body.action||'create'); const id=String(req.body.id||'').trim(); if(action==='create'){ const name=String(req.body.name||'').trim().slice(0,40); const password=String(req.body.password||''); if(!id||!name||password.length<6) return res.status(400).json({ok:false,error:'id name password required'}); if(topupAgents[id]) return res.status(409).json({ok:false,error:'agent exists'}); const salt=crypto.randomBytes(16).toString('hex'); topupAgents[id]={name,salt,passHash:hashPass(password,salt),balance:Math.max(0,Math.floor(Number(req.body.balance)||0)),commission:Math.min(50,Math.max(0,Number(req.body.commission)||5)),earned:0,createdAt:Date.now()}; audit('agent-create',id+' '+name); } else if(action==='add-balance'){ const a=topupAgents[id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); const amount=Math.floor(Number(req.body.amount)); if(!Number.isFinite(amount)||amount===0) return res.status(400).json({ok:false,error:'invalid amount'}); a.balance=Math.max(0,(a.balance||0)+amount); audit('agent-balance',id+' '+(amount>0?'+':'')+amount); } else if(action==='reset-password'){ const a=topupAgents[id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); const password=String(req.body.password||''); if(password.length<6) return res.status(400).json({ok:false,error:'password too short'}); a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); audit('agent-reset',id); } else return res.status(400).json({ok:false,error:'unknown action'}); const a=topupAgents[id]; res.json({ok:true,agent:{id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0}}); });
 app.post('/agent/login',(req,res)=>{ const id=String(req.body.id||'').trim(); const password=String(req.body.password||''); const a=topupAgents[id]; if(!a) return res.status(401).json({ok:false,error:'wrong login'}); const given=Buffer.from(hashPass(password,a.salt)),expected=Buffer.from(a.passHash); if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); res.json({ok:true,id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0,token:signToken({id,role:'agent',name:a.name})}); });
 app.get('/agent/me',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='agent') return res.status(403).json({ok:false,error:'forbidden'}); const a=topupAgents[auth.id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); res.json({ok:true,id:auth.id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0,charges:agentCharges.filter(c=>c.agentId===auth.id).slice().reverse().slice(0,100)}); });
-app.post('/agent/charge',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='agent') return res.status(403).json({ok:false,error:'forbidden'}); const a=topupAgents[auth.id]; const userId=resolveAccountId(String(req.body.userId||'').trim()); const coins=Math.floor(Number(req.body.coins)); const opId=opIdFromReq(req); const dup=processedResult('agent-charge',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); if(!a||!userId||!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid charge'}); if(userId!=='1'&&!authAccounts[userId]) return res.status(404).json({ok:false,error:'user not found'}); if(banned[userId]) return res.status(403).json({ok:false,error:'user banned'}); const chargeId=opId?('AG-'+crypto.createHash('sha256').update(auth.id+':'+opId).digest('hex').slice(0,16).toUpperCase()):('AG-'+crypto.randomBytes(6).toString('hex').toUpperCase()); const existingCharge=agentCharges.find(c=>c.id===chargeId); if(existingCharge){ const out={ok:true,duplicate:true,charge:existingCharge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); return res.json(out); } if((a.balance||0)<coins) return res.status(400).json({ok:false,error:'insufficient agent balance'}); a.balance-=coins; const commissionCoins=Math.floor(coins*(a.commission||0)/100); a.earned=(a.earned||0)+commissionCoins; const acct=ensureAccount(userId); acct.coins=(acct.coins||0)+coins; acct.updatedAt=Date.now(); const charge={id:chargeId,agentId:String(auth.id),agentName:a.name,userId,userName:acct.name||'',coins,commissionCoins,at:Date.now(),operationId:opId}; agentCharges.push(charge); pushLedger({id:charge.id,userId,amount:coins,type:'agent-topup',note:a.name,at:charge.at,operationId:opId}); notifyBalance(userId,coins,'agent-topup'); const out={ok:true,charge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); scheduleSave(); res.json(out); });
+app.post('/agent/charge',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='agent') return res.status(403).json({ok:false,error:'forbidden'}); const a=topupAgents[auth.id]; const userId=resolveAccountId(String(req.body.userId||'').trim()); const coins=Math.floor(Number(req.body.coins)); const opId=opIdFromReq(req); const dup=processedResult('agent-charge',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); if(!a||!userId||!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid charge'}); if(userId!=='1'&&!authAccounts[userId]) return res.status(404).json({ok:false,error:'user not found'}); if(banned[userId]) return res.status(403).json({ok:false,error:'user banned'}); const chargeId=opId?('AG-'+crypto.createHash('sha256').update(auth.id+':'+opId).digest('hex').slice(0,16).toUpperCase()):('AG-'+crypto.randomBytes(6).toString('hex').toUpperCase()); const existingCharge=agentCharges.find(c=>c.id===chargeId); if(existingCharge){ const out={ok:true,duplicate:true,charge:existingCharge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); return res.json(out); } if((a.balance||0)<coins) return res.status(400).json({ok:false,error:'insufficient agent balance'}); a.balance-=coins; const commissionCoins=Math.floor(coins*(a.commission||0)/100); a.earned=(a.earned||0)+commissionCoins; const acct=ensureAccount(userId); acct.coins=(acct.coins||0)+coins; acct.updatedAt=Date.now(); const charge={id:chargeId,agentId:String(auth.id),agentName:a.name,userId,userName:acct.name||'',coins,commissionCoins,at:Date.now(),operationId:opId}; agentCharges.push(charge); awardLevel100(userId,'charge',coins,charge.id,'agent-topup'); pushLedger({id:charge.id,userId,amount:coins,type:'agent-topup',note:a.name,at:charge.at,operationId:opId}); notifyBalance(userId,coins,'agent-topup'); const out={ok:true,charge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); scheduleSave(); res.json(out); });
 app.get('/gifts/catalog',(req,res)=>res.json({ok:true,gifts:giftCatalog}));
 app.post('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'gifts'))return res.status(403).json({ok:false});const name=String(req.body.name||'').trim().slice(0,60),price=Math.max(0,Math.floor(Number(req.body.price)||0)),cat=String(req.body.category||'custom').slice(0,30),icon=String(req.body.icon||'🎁').slice(0,10);if(!name)return res.status(400).json({ok:false});let g=giftCatalog.find(x=>x.name===name);if(g){g.price=price;g.category=cat;g.icon=icon}else giftCatalog.push({id:'g'+Date.now(),name,price,category:cat,icon});audit('gift-save',name+' '+price);res.json({ok:true,gifts:giftCatalog})});
 app.post('/admin/user-password',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||''),pw=String(req.body.password||'');if(!authAccounts[id]||pw.length<6)return res.status(400).json({ok:false});authAccounts[id].salt=require('crypto').randomBytes(16).toString('hex');authAccounts[id].passHash=hashPass(pw,authAccounts[id].salt);audit('user-password',id);res.json({ok:true})});
@@ -1865,7 +1871,7 @@ function userLevels(id){
  att.name=c.attractionNames[att.level-1];att.pinned=!!pin.attraction;
  const mainXp=Math.max(0,Math.floor(Number(a.mainXp)||0));
  const main={level:Math.floor(mainXp/1000)+1,xp:mainXp,xpInLevel:mainXp%1000,nextAt:(Math.floor(mainXp/1000)+1)*1000};
- return {main,support:sup,wealth:wea,attraction:att};}
+ return {main,support:sup,wealth:wea,attraction:att,lvl100:levels100Of(id)};}
 function addSupportPoints(id,amount){
  amount=Math.floor(Number(amount)||0);if(amount<=0||!id)return;
  accounts[String(id)]=accounts[String(id)]||{coins:0};
@@ -1874,9 +1880,129 @@ function addAttractionPoints(id,amount){
  amount=Math.floor(Number(amount)||0);if(amount<=0||!id)return;
  accounts[String(id)]=accounts[String(id)]||{coins:0};
  accounts[String(id)].attractionPoints=Math.max(0,Math.floor(Number(accounts[String(id)].attractionPoints)||0))+amount;}
+
+/* ===== Levels 100: support / charm / charge (server-only) =====
+   Points: gift coins/100 sent = support, gift coins/100 received = charm,
+   confirmed top-up coins/100 = charge ($1=10,000 coins -> 100 pts).
+   Level L needs 25*L*L points, cap 100. Coins accumulate so fractions
+   are never lost. Every award is one log entry keyed by operation ref;
+   repeats/refunds/manual edits are explicit log entries, never silent. */
+const L100_KINDS=['support','charm','charge'];
+const L100_TITLES={support:'ملك الدعم',charm:'أسطورة الجاذبية',charge:'ملك الشحن'};
+function l100Tier(level){ return level>=100?6:level>=75?5:level>=50?4:level>=25?3:level>=10?2:1; }
+function l100FromPoints(kind,points,coins){
+ points=Math.max(0,Math.floor(Number(points)||0));
+ const level=Math.min(100,Math.max(1,Math.floor(Math.sqrt(points/25))));
+ const currentAt=level<=1?0:25*level*level;
+ const nextAt=level>=100?null:25*(level+1)*(level+1);
+ return {kind,level,points,coins:Math.max(0,Math.floor(Number(coins)||0)),
+  currentAt,nextAt,remaining:nextAt?Math.max(0,nextAt-points):0,
+  progress:nextAt?Math.min(100,Math.floor((points-currentAt)/Math.max(1,nextAt-currentAt)*100)):100,
+  tier:l100Tier(level),max:level>=100,title:level>=100?L100_TITLES[kind]:null};
+}
+function ensureLvl100(id){
+ id=String(resolveAccountId(String(id))); const acct=ensureAccount(id);
+ if(acct.lvl100&&acct.lvl100.v===1) return acct.lvl100;
+ const st={v:1,supportCoins:0,charmCoins:0,chargeCoins:0,manual:{support:0,charm:0,charge:0}};
+ const sentVal={};
+ for(const e of ledger) if(e.type==='gift-send') sentVal[String(e.id).replace(/-send$/,'')]=Math.max(Math.abs(Number(e.amount)||0),Math.floor(Number(e.giftValue)||0));
+ for(const e of ledger){
+  if(String(resolveAccountId(String(e.userId||'')))!==id) continue;
+  if(e.type==='gift-send'){ const v=Math.max(Math.abs(Number(e.amount)||0),Math.floor(Number(e.giftValue)||0));
+   if(v>0){ st.supportCoins+=v; logLevel100(id,'support',v,String(e.id).replace(/-send$/,''),'backfill-gift-send',e.at,true); } }
+  else if(e.type==='gift-host-60'){ const v=Math.max(Math.floor(Number(e.giftValue)||0),sentVal[String(e.id).replace(/-host$/,'')]||Math.round(Math.abs(Number(e.amount)||0)/0.6));
+   if(v>0&&String(e.fromId||'')!==id){ st.charmCoins+=v; logLevel100(id,'charm',v,String(e.id).replace(/-host$/,''),'backfill-gift-receive',e.at,true); } }
+  else if(['topup','agent-topup'].includes(e.type)&&Number(e.amount)>0){
+   st.chargeCoins+=Math.floor(Number(e.amount)); logLevel100(id,'charge',Math.floor(Number(e.amount)),String(e.id),'backfill-topup',e.at,true); }
+ }
+ acct.lvl100=st; return st;
+}
+function logLevel100(userId,kind,coinsDelta,ref,source,at,backfill,extra){
+ const id='l100:'+kind+':'+String(userId)+':'+String(ref);
+ if(level100Log.some(e=>e.id===id)) return null;
+ const entry={id,userId:String(userId),kind,coinsDelta:Math.floor(Number(coinsDelta)||0),
+  pointsDelta:Math.floor(Math.abs(Number(coinsDelta)||0)/100)*(Number(coinsDelta)<0?-1:1),
+  ref:String(ref),source:source||'',at:at||Date.now(),backfill:!!backfill,...(extra||{})};
+ level100Log.push(entry);
+ if(level100Log.length>50000) level100Log=level100Log.slice(-50000);
+ return entry;
+}
+function awardLevel100(userId,kind,coins,ref,source){
+ userId=String(resolveAccountId(String(userId))); coins=Math.floor(Number(coins)||0);
+ if(!L100_KINDS.includes(kind)||!coins||!ref) return null;
+ const st=ensureLvl100(userId);
+ const entry=logLevel100(userId,kind,coins,ref,source,Date.now(),false);
+ if(!entry) return null; /* same ref already counted once */
+ st[kind+'Coins']=Math.max(0,(st[kind+'Coins']||0)+coins);
+ return entry;
+}
+function levels100Of(id){
+ id=String(resolveAccountId(String(id))); const st=ensureLvl100(id); const out={};
+ for(const k of L100_KINDS){
+  const coins=Math.max(0,Math.floor(Number(st[k+'Coins'])||0));
+  const pts=Math.max(0,Math.floor(coins/100)+Math.floor(Number((st.manual||{})[k])||0));
+  out[k]=l100FromPoints(k,pts,coins);
+ }
+ return out;
+}
+function badgesPublic(id){ const l=levels100Of(id); const out={};
+ for(const k of L100_KINDS) out[k]={level:l[k].level,tier:l[k].tier,title:l[k].title};
+ return out;
+}
+app.get('/levels100/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ res.json({ok:true,id:String(auth.id),levels100:levels100Of(auth.id),
+  log:level100Log.filter(e=>e.userId===String(auth.id)).slice(-50).reverse()});});
+app.get('/levels100/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));
+ if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});
+ res.json({ok:true,id,levels100:levels100Of(id),badges:badgesPublic(id)});});
+app.get('/admin/levels100',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+ const id=String(resolveAccountId(String(req.query.id||'').trim()));
+ if(id&&(authAccounts[id]||accounts[id])) return res.json({ok:true,id,
+  name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||'',
+  levels100:levels100Of(id),log:level100Log.filter(e=>e.userId===id).slice(-100).reverse()});
+ const users=Object.keys(accounts).map(uid=>({id:uid,
+  name:(authAccounts[uid]&&authAccounts[uid].name)||(accounts[uid]&&accounts[uid].name)||'',
+  levels100:levels100Of(uid)}))
+  .sort((a,b)=>(b.levels100.support.points+b.levels100.charm.points+b.levels100.charge.points)
+               -(a.levels100.support.points+a.levels100.charm.points+a.levels100.charge.points)).slice(0,100);
+ res.json({ok:true,users,log:level100Log.slice(-100).reverse()});});
+app.post('/admin/levels100/adjust',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+ const id=String(resolveAccountId(String(req.body.id||'').trim()));
+ const kind=String(req.body.kind||''); const delta=Math.floor(Number(req.body.pointsDelta));
+ const reason=String(req.body.reason||'').trim().slice(0,200);
+ if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'الآيدي مو موجود'});
+ if(!L100_KINDS.includes(kind)||!Number.isFinite(delta)||delta===0||Math.abs(delta)>1000000)
+  return res.status(400).json({ok:false,error:'نوع أو نقاط غير صالحة'});
+ if(!reason)return res.status(400).json({ok:false,error:'لازم سبب مكتوب للتعديل اليدوي'});
+ const opId=opIdFromReq(req)||crypto.randomBytes(8).toString('hex');
+ const st=ensureLvl100(id);
+ const entry=logLevel100(id,kind,delta*100,'manual:'+opId,'manual-adjust',Date.now(),false,{reason,by:String(auth.id),manualPoints:delta});
+ if(entry){ st.manual[kind]=Math.floor(Number(st.manual[kind])||0)+delta;
+  audit('levels100-adjust',id+' '+kind+' '+(delta>0?'+':'')+delta+' — '+reason); scheduleSave(); }
+ res.json({ok:true,duplicate:!entry,id,levels100:levels100Of(id),entry});});
+app.post('/admin/levels100/refund',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;
+ if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+ const ref=String(req.body.ref||'').trim(); const reason=String(req.body.reason||'').trim().slice(0,200);
+ if(!ref||!reason)return res.status(400).json({ok:false,error:'لازم مرجع العملية وسبب الاسترداد'});
+ const originals=level100Log.filter(e=>e.ref===ref&&!e.refundOf);
+ if(!originals.length)return res.status(404).json({ok:false,error:'ما لقينا عملية بهالمرجع'});
+ const done=[];
+ for(const o of originals){
+  const st=ensureLvl100(o.userId);
+  const entry=logLevel100(o.userId,o.kind,-o.coinsDelta,ref+':refund','refund',Date.now(),false,{reason,by:String(auth.id),refundOf:o.id});
+  if(entry){ if(o.manualPoints) st.manual[o.kind]=Math.floor(Number(st.manual[o.kind])||0)-o.manualPoints;
+   else st[o.kind+'Coins']=Math.max(0,(st[o.kind+'Coins']||0)-o.coinsDelta);
+   done.push(entry); }
+ }
+ if(done.length){ audit('levels100-refund',ref+' — '+reason); scheduleSave(); }
+ res.json({ok:true,duplicate:!done.length,refunded:done,
+  levels100:done.length?levels100Of(done[0].userId):null});});
+
 app.get('/levels/config',(req,res)=>{const c=levelCfg();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames});});
 app.get('/levels/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,id:String(auth.id),levels:userLevels(auth.id)});});
-app.get('/levels/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});const l=userLevels(id);res.json({ok:true,id,level:l.main.level,levels:{main:l.main,support:{level:l.support.level,name:l.support.name},wealth:{level:l.wealth.level,name:l.wealth.name},attraction:{level:l.attraction.level,name:l.attraction.name}}});});
+app.get('/levels/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});const l=userLevels(id);res.json({ok:true,id,level:l.main.level,levels:{main:l.main,support:{level:l.support.level,name:l.support.name},wealth:{level:l.wealth.level,name:l.wealth.name},attraction:{level:l.attraction.level,name:l.attraction.name},lvl100:l.lvl100}});});
 app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);const acct=ensureAccount(id);const incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(acct.mainXp)||0));const rewards=[];
   if(incoming>before){acct.mainXp=incoming;
     const fromLvl=Math.floor(before/1000)+1,toLvl=Math.floor(incoming/1000)+1;
@@ -2545,12 +2671,12 @@ io.on('connection', (socket) => {
     const room = getRoom(currentRoom);
     const cleanMeta = sanitizeMeta(meta);
     const prevUser = room.users.get(socket.id);
-    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
-    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, level: verifiedId?userLevels(verifiedId).main.level:1, roomId: currentRoom });
+    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
+    socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, roomId: currentRoom });
     const state = {
       authStale: !!(token && !auth),
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1) })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
       seats: room.seats
     };
     socket.emit('room-state', state);
@@ -2597,13 +2723,13 @@ io.on('connection', (socket) => {
           }
         }
       }
-      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
+      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
       socket.join(currentRoom);
-      socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, level: auth?userLevels(auth.id).main.level:1, roomId: currentRoom });
+      socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, roomId: currentRoom });
     }
     const state = {
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1) })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
       seats: room.seats
     };
     socket.emit('room-state', state);
