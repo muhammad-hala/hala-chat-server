@@ -21,7 +21,7 @@ let loginAttempts = [];
 let authAccounts = {}; // id -> {name, passHash, salt, createdAt}
 let idAliases = {}; // old account id -> current account id (tokens issued before an admin ID change)
 let roomRegistry = {};
-let ledger=[]; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
+let ledger=[]; let rewardClaims={}; let serverEnvelopes={}; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 function signToken(payload){ const body=Buffer.from(JSON.stringify({...payload,exp:Date.now()+1000*60*60*24*30})).toString('base64url'); const sig=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); return body+'.'+sig; }
 function ensureKnownIdAliases(){
@@ -67,8 +67,8 @@ function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ow
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
 let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={};
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,gameStatsStore,lampRooms,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -571,7 +571,7 @@ app.post('/account/state', (req, res) => {
   if(typeof prev.coins==='number'&&finalCoins<prev.coins&&prev.coins-finalCoins>1000000)finalCoins=prev.coins;
   // Client-synced gains (tasks/rewards) are capped per save; real credits
   // (top-up/agent/admin/gift/game/contest) move server-side, not via delta.
-  if(typeof prev.coins==='number'&&finalCoins>prev.coins+1000000)finalCoins=prev.coins+1000000;
+  if(typeof prev.coins==='number'&&finalCoins>prev.coins)finalCoins=prev.coins; /* client sync can never mint: rewards/credits are server endpoints */
   accounts[id] = { ...prev, coins: finalCoins, name: String(req.body.name || '').slice(0, 30) || prev.name || null, photo, updatedAt: Number(req.body.updatedAt) || Date.now() };
   if (req.body.social && typeof req.body.social === 'object') accounts[id].social = req.body.social;
   // Royal badge is server-granted only (ID 1/2 by default or admin grant);
@@ -581,7 +581,7 @@ app.post('/account/state', (req, res) => {
   if (req.body.royalBadge && typeof req.body.royalBadge === 'object' && badgeAllowed) accounts[id].royalBadge = req.body.royalBadge;
   if(!badgeAllowed) accounts[id].royalBadge = null;
   const appliedDelta=(typeof prev.coins==='number')?finalCoins-prev.coins:0;
-  if(appliedDelta!==0) pushLedger({id:stateOpId?('state:'+id+':'+stateOpId):('state:'+id+':'+crypto.randomBytes(8).toString('hex')),userId:id,amount:appliedDelta,type:'account-state',note:(/^[\u0600-\u06FF0-9 \-·×+]{2,80}$/.test(String(req.body.label||'').trim())?String(req.body.label).trim():'مزامنة رصيد'),at:Date.now(),operationId:stateOpId});
+  if(appliedDelta!==0) pushLedger({id:stateOpId?('state:'+id+':'+stateOpId):('state:'+id+':'+crypto.randomBytes(8).toString('hex')),userId:id,amount:appliedDelta,type:'account-state',note:(/^[\u0600-\u06FF0-9 \-·×+]{2,80}$/.test(String(req.body.label||'').trim())?String(req.body.label).trim():'تعديل رصيد محلي'),at:Date.now(),operationId:stateOpId});
   const ownNow=ownershipOf(id);
   const stateOut={ ok: true, id, coins: accounts[id].coins, name: accounts[id].name, photo: accounts[id].photo, updatedAt: accounts[id].updatedAt, social: accounts[id].social || null, royalBadge: accounts[id].royalBadge || null, grants: ownNow.grants, owned: ownNow.owned, active: ownNow.active, activeFrame: ownNow.activeFrame, activeEntrance: ownNow.activeEntrance, inventory: ownNow.inventory, vipHistory: ownNow.vipHistory, vip: ownNow.vip, vipTier: ownNow.vipTier };
   rememberProcessed('account-state',id,stateOpId,stateOut);
@@ -636,7 +636,10 @@ function opLabel(e){
     case 'agent-topup': return '💳 شحن عن طريق وكيل'+(note?' — '+note:'');
     case 'contest-prize': return '🏆 جائزة مسابقة'+(note?' — '+note:'');
     case 'admin-adjust': case 'adjust': return '🛡️ تعديل رصيد من الإدارة';
-    case 'account-state': return note||'مزامنة رصيد';
+    case 'account-state': return (!note||note==='مزامنة رصيد')?'🧾 عملية رصيد (سجل قديم)':note;
+    case 'reward-quiz': return '❓ مكافأة تحدي الأسئلة';
+    case 'reward-wheel': return '🎡 مكافأة عجلة الحظ';
+    case 'reward-task': return '🎯 مكافأة مهمة'+(note?' — '+note:'');
     case 'envelope': return '🧧 مغلف أحمر'+(note?' — '+note:'');
     case 'lamp': return '🪔 مكافأة مصباح حلا'+(note?' — '+note:'');
     case 'level-reward': return '⭐ مكافأة مستوى'+(note?' — '+note:'');
@@ -856,6 +859,66 @@ app.post('/gifts/send',(req,res)=>{
 });
 
 /* Mini room games (dice/lucky): server decides, one debit, payout, net. */
+
+/* ===== Server rewards: quiz / wheel / tasks / envelopes =====
+   One operationId = one credit. Daily caps + cooldowns server-side;
+   client can no longer mint via local coins+= or account-state delta. */
+const QUIZ_ANSWERS=[1,2,0,1,0,1];
+const WHEEL_PRIZES_S=[{label:'٥٠ عملة',coins:50},{label:'٢٥٠ عملة',coins:250},{label:'وردة 🎁',gift:'rose'},{label:'١٠٠٠ عملة',coins:1000},{label:'١٠٠ عملة',coins:100},{label:'نجمة 🎁',gift:'star'},{label:'٥٠٠ عملة',coins:500},{label:'صندوق مفاجأة 🎁',coins:333}];
+const TASK_REWARDS={t_gift3:150,t_gift10:500,t_mic:100,t_voice:200,t_charge:250};
+function dayKey(){ return new Date().toISOString().slice(0,10); }
+function rewardState(id){ const k=id+':'+dayKey(); if(!rewardClaims[k])rewardClaims[k]={quizCoins:0,quizAt:0,wheel:0,tasks:{}}; return rewardClaims[k]; }
+app.get('/rewards/state',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const st=rewardState(String(auth.id));
+  res.json({ok:true,quiz:{earnedToday:st.quizCoins,cap:3600,cooldownUntil:st.quizAt?st.quizAt+60000:0},wheel:{spinsLeft:Math.max(0,3-st.wheel)},balance:ensureAccount(auth.id).coins}); });
+app.post('/rewards/claim',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const kind=String(req.body.kind||''); const opId=opIdFromReq(req);
+  if(!opId) return res.status(400).json({ok:false,error:'operationId required'});
+  const dup=processedResult('reward-'+kind,auth.id,opId); if(dup) return res.json({...dup,duplicate:true});
+  const acct=ensureAccount(auth.id), st=rewardState(String(auth.id)); let amount=0,note='',extra={};
+  if(kind==='quiz'){ const qi=Math.floor(Number(req.body.questionId)), ans=Math.floor(Number(req.body.answerIndex));
+    if(!(qi>=0&&qi<QUIZ_ANSWERS.length)) return res.status(400).json({ok:false,error:'سؤال غير صالح'});
+    if(Date.now()-st.quizAt<60000) return res.status(429).json({ok:false,error:'استنى دقيقة بين كل سؤال وسؤال',retryAfterMs:60000-(Date.now()-st.quizAt)});
+    st.quizAt=Date.now();
+    if(ans!==QUIZ_ANSWERS[qi]){ const out={ok:true,correct:false,amount:0,balance:acct.coins,earnedToday:st.quizCoins,cap:3600}; rememberProcessed('reward-quiz',auth.id,opId,out); scheduleSave(); return res.json(out); }
+    if(st.quizCoins>=3600) return res.status(429).json({ok:false,error:'وصلت سقف أسئلة اليوم (3,600) — ارجع بكرا',earnedToday:st.quizCoins,cap:3600});
+    amount=Math.min(1200,3600-st.quizCoins); st.quizCoins+=amount; note='إجابة صحيحة'; extra={correct:true,earnedToday:st.quizCoins,cap:3600};
+  } else if(kind==='wheel'){ if(st.wheel>=3) return res.status(429).json({ok:false,error:'خلصت لفّات اليوم — ارجع بكرا',spinsLeft:0});
+    const idx=Math.floor(Math.random()*WHEEL_PRIZES_S.length), pr=WHEEL_PRIZES_S[idx]; st.wheel++;
+    amount=pr.coins||0; note=pr.label; extra={index:idx,prize:pr,spinsLeft:3-st.wheel};
+    if(pr.gift){ acct.inventory=acct.inventory||{}; acct.inventory[pr.gift]=(acct.inventory[pr.gift]||0)+1; }
+  } else if(kind==='task'){ const tid=String(req.body.taskId||''); if(!(tid in TASK_REWARDS)) return res.status(400).json({ok:false,error:'مهمة غير صالحة'});
+    if(st.tasks[tid]) return res.status(429).json({ok:false,error:'جمعت مكافأة هالمهمة اليوم'});
+    st.tasks[tid]=Date.now(); amount=TASK_REWARDS[tid]; note=tid;
+  } else return res.status(400).json({ok:false,error:'نوع مكافأة غير صالح'});
+  const eid='reward:'+kind+':'+auth.id+':'+opId;
+  if(!ledger.some(e=>e.id===eid)){ acct.coins=(acct.coins||0)+amount; acct.updatedAt=Date.now();
+    pushLedger({id:eid,userId:String(auth.id),amount,type:'reward-'+kind,note,at:Date.now(),operationId:opId}); }
+  const out={ok:true,amount,balance:acct.coins,...extra}; rememberProcessed('reward-'+kind,auth.id,opId,out); scheduleSave(); res.json(out); });
+app.post('/envelope/create',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const opId=opIdFromReq(req); if(!opId) return res.status(400).json({ok:false,error:'operationId required'});
+  const dup=processedResult('envelope-create',auth.id,opId); if(dup) return res.json({...dup,duplicate:true});
+  const total=Math.floor(Number(req.body.total)),count=Math.floor(Number(req.body.count));
+  if(!(total>=50&&count>=1&&count<=20&&total>=count)) return res.status(400).json({ok:false,error:'مغلف غير صالح'});
+  const acct=ensureAccount(auth.id); if((acct.coins||0)<total) return res.status(400).json({ok:false,error:'رصيدك ما بيكفي',balance:acct.coins});
+  const parts=[]; let left=total; const equal=req.body.type==='equal';
+  for(let i=0;i<count;i++){ if(i===count-1)parts.push(left); else if(equal){const v=Math.floor(total/count);parts.push(v);left-=v;}
+    else{const mx=Math.max(1,Math.floor(left/(count-i)*1.8));const v=1+Math.floor(Math.random()*mx);parts.push(v);left-=v;} }
+  acct.coins-=total; acct.updatedAt=Date.now();
+  const env={id:'ENV-'+crypto.randomBytes(6).toString('hex').toUpperCase(),senderId:String(auth.id),sender:auth.name||'',total,count,msg:String(req.body.msg||'').slice(0,120),parts,claimed:{},at:Date.now(),roomId:String(req.body.roomId||'').slice(0,40)};
+  serverEnvelopes[env.id]=env;
+  pushLedger({id:'envelope-create:'+auth.id+':'+opId,userId:String(auth.id),amount:-total,type:'envelope',note:'إنشاء مغلف أحمر',at:Date.now(),operationId:opId});
+  const out={ok:true,envelope:{id:env.id,total,count,left:parts.length},balance:acct.coins};
+  rememberProcessed('envelope-create',auth.id,opId,out); scheduleSave(); res.json(out); });
+app.post('/envelope/claim',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const env=serverEnvelopes[String(req.body.id||'')]; if(!env) return res.status(404).json({ok:false,error:'المغلف مو موجود'});
+  if(env.senderId===String(auth.id)) return res.status(400).json({ok:false,error:'مغلفك أنت — ما فيك تفتحه'});
+  if(env.claimed[auth.id]!=null) return res.json({ok:true,duplicate:true,amount:env.claimed[auth.id],left:env.parts.length,balance:ensureAccount(auth.id).coins});
+  if(!env.parts.length) return res.status(400).json({ok:false,error:'خلص المغلف',left:0});
+  const amt=env.parts.shift(); env.claimed[auth.id]=amt; const acct=ensureAccount(auth.id);
+  acct.coins=(acct.coins||0)+amt; acct.updatedAt=Date.now();
+  pushLedger({id:'envelope-claim:'+env.id+':'+auth.id,userId:String(auth.id),amount:amt,type:'envelope',note:'فتح مغلف أحمر من '+(env.sender||env.senderId),at:Date.now()});
+  scheduleSave(); res.json({ok:true,amount:amt,left:env.parts.length,balance:acct.coins}); });
+
 app.post('/mini/play',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
   const opId=opIdFromReq(req); const dup=processedResult('mini-play',auth.id,opId);
