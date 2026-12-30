@@ -429,6 +429,66 @@ function sanitizeMeta(meta) {
    navigator.connection; iOS/Safari usually hide both. Never put this in
    room meta: meta is broadcast to other room users. */
 function cleanDeviceText(v,max=80){ const t=String(v||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,max); return t||null; }
+
+/* HALA_DEVICE_INFO_V2: friendly phone name + country/ISP from the IP itself.
+   Browsers hide carrier + exact model name and often report only a code
+   (M2103K19C) or a fake "K"; the IP still tells country + internet company.
+   Country/ISP come from ipwho.is (free, no key), cached per IP, admin-only. */
+const DEVICE_MODEL_NAMES={
+  'M2103K19C':'Xiaomi Redmi Note 10 5G','M2103K19G':'Xiaomi Redmi Note 10 5G',
+  'M2103K19I':'Xiaomi Redmi Note 10T 5G','M2101K6G':'Xiaomi Redmi Note 10 Pro',
+  'M2101K7AG':'Xiaomi Redmi Note 10','M2101K7BG':'Xiaomi Redmi Note 10S',
+  'RMX3636':'realme 11 4G','RMX3710':'realme C55','RMX3834':'realme C67',
+  'SM-A165':'Samsung Galaxy A16','SM-A166':'Samsung Galaxy A16 5G',
+  'SM-A155':'Samsung Galaxy A15','SM-A156':'Samsung Galaxy A15 5G',
+  'SM-A145':'Samsung Galaxy A14','SM-A146':'Samsung Galaxy A14 5G',
+  'SM-A055':'Samsung Galaxy A05','SM-A065':'Samsung Galaxy A06',
+  'SM-S918':'Samsung Galaxy S23 Ultra','SM-S928':'Samsung Galaxy S24 Ultra',
+  'SM-S938':'Samsung Galaxy S25 Ultra','SM-A356':'Samsung Galaxy A35 5G',
+  'SM-A556':'Samsung Galaxy A55 5G','SM-A546':'Samsung Galaxy A54 5G'
+};
+function friendlyModelName(model){
+  const m=String(model||'').trim(); if(!m) return null;
+  if(/^(k|android|mobile|wv)$/i.test(m)) return null; // Chrome's fake model
+  const up=m.toUpperCase();
+  if(DEVICE_MODEL_NAMES[up]) return DEVICE_MODEL_NAMES[up];
+  for(const k of Object.keys(DEVICE_MODEL_NAMES)) if(up.startsWith(k)) return DEVICE_MODEL_NAMES[k];
+  if(/^RMX\d/i.test(m)) return 'realme '+m;
+  if(/^CPH\d/i.test(m)) return 'OPPO '+m;
+  if(/^SM-/i.test(m)) return 'Samsung Galaxy '+m;
+  if(/^(M\d{4}|2[123]\d{3}[A-Z])/i.test(m)) return 'Xiaomi/Redmi '+m;
+  if(/^V\d{4}/i.test(m)) return 'vivo '+m;
+  return m;
+}
+const COUNTRY_AR={DE:'ألمانيا',SY:'سوريا',EG:'مصر',TR:'تركيا',SA:'السعودية',AE:'الإمارات',IQ:'العراق',LB:'لبنان',JO:'الأردن',PS:'فلسطين',KW:'الكويت',QA:'قطر',BH:'البحرين',OM:'عُمان',YE:'اليمن',LY:'ليبيا',TN:'تونس',DZ:'الجزائر',MA:'المغرب',SD:'السودان',NL:'هولندا',SE:'السويد',FR:'فرنسا',GB:'بريطانيا',US:'أمريكا',AT:'النمسا',CH:'سويسرا',BE:'بلجيكا',DK:'الدنمارك',NO:'النرويج',FI:'فنلندا',IT:'إيطاليا',ES:'إسبانيا',GR:'اليونان',CY:'قبرص'};
+function flagEmoji(code){ const c=String(code||'').toUpperCase(); if(!/^[A-Z]{2}$/.test(c)) return null; return String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65,0x1F1E6+c.charCodeAt(1)-65); }
+function clientIpFromHeaders(headers={}){
+  let ip=String(headers['x-forwarded-for']||'').split(',')[0].trim();
+  ip=ip.replace(/^::ffff:/i,'');
+  if(!ip||/^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|localhost)/i.test(ip)) return null;
+  return ip.slice(0,45);
+}
+const ipInfoCache=new Map(); // ip -> {at, info|null}
+function lookupIpInfo(ip){
+  if(!ip) return Promise.resolve(null);
+  const hit=ipInfoCache.get(ip);
+  if(hit&&Date.now()-hit.at<24*3600*1000) return Promise.resolve(hit.info);
+  if(hit&&hit.pending) return hit.pending;
+  const pending=(async()=>{
+    try{
+      const r=await fetch('https://ipwho.is/'+encodeURIComponent(ip),{signal:AbortSignal.timeout(4000)});
+      const j=await r.json();
+      if(!j||j.success===false||!j.country_code) throw new Error('no geo');
+      const code=String(j.country_code).toUpperCase();
+      const info={ipCountry:COUNTRY_AR[code]||cleanDeviceText(j.country),ipCountryCode:code,
+        ipFlag:flagEmoji(code),ipCity:cleanDeviceText(j.city),
+        isp:cleanDeviceText(j.connection&&(j.connection.isp||j.connection.org))};
+      ipInfoCache.set(ip,{at:Date.now(),info}); return info;
+    }catch(e){ ipInfoCache.set(ip,{at:Date.now()-23*3600*1000,info:null}); return null; }
+  })();
+  ipInfoCache.set(ip,{at:Date.now(),pending});
+  return pending;
+}
 function deviceInfoFromHeaders(headers={}){
   const ua=String(headers['user-agent']||''); const out={};
   const modelHeader=cleanDeviceText(String(headers['sec-ch-ua-model']||'').replace(/^"|"$/g,''));
@@ -458,27 +518,55 @@ function deviceInfoFromHeaders(headers={}){
 }
 function sanitizeDeviceInfo(input,headers){
   const src=(input&&typeof input==='object')?input:{}; const out={...deviceInfoFromHeaders(headers||{})};
-  for(const k of ['model','platform','platformVersion','architecture','bitness','browser','browserVersion','networkType','effectiveType','country','flag','device','os','entry','entryKind','timezone','language']){
+  for(const k of ['model','platform','platformVersion','architecture','bitness','browser','browserVersion','networkType','effectiveType','country','flag','device','os','entry','entryKind','timezone','language','carrier']){
     const v=cleanDeviceText(src[k]); if(v) out[k]=v;
   }
   if(typeof src.mobile==='boolean') out.mobile=src.mobile;
   if(typeof src.saveData==='boolean') out.saveData=src.saveData;
   for(const k of ['downlink','rtt']){ const n=Number(src[k]); if(Number.isFinite(n)&&n>=0&&n<100000) out[k]=Math.round(n*100)/100; }
-  // Some Android Chrome builds report a generic model; keep it honest.
-  if(out.model && /^(android|mobile|wv)$/i.test(out.model)) delete out.model;
+  // Some Android Chrome builds report a generic/fake model; keep it honest.
+  if(out.model && /^(android|mobile|wv|k)$/i.test(out.model)) delete out.model;
+  // The Android app sends "Cellular · <carrier>"; split it into real fields.
+  if(out.networkType){
+    const cm=String(out.networkType).match(/^(cellular|wifi|wi-fi|ethernet)\s*[·|\-]\s*(.+)$/i);
+    if(cm){ out.networkType=cm[1].toLowerCase().replace('wi-fi','wifi'); if(!out.carrier) out.carrier=cleanDeviceText(cm[2]); }
+    else out.networkType=String(out.networkType).toLowerCase().replace('wi-fi','wifi');
+  }
+  const friendly=friendlyModelName(out.model||out.device);
+  if(friendly) out.modelName=friendly;
   return Object.keys(out).length?out:null;
 }
 function saveDeviceInfo(userId,input,headers,source){
   const id=String(userId||''); if(!id) return null;
-  const info=sanitizeDeviceInfo(input,headers); if(!info) return null;
+  const info=sanitizeDeviceInfo(input,headers)||{};
+  const ip=clientIpFromHeaders(headers||{});
+  if(!Object.keys(info).length&&!ip) return null;
   const prev=(authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo)||{};
   const merged={...prev,...info,updatedAt:Date.now(),source:cleanDeviceText(source,30)||prev.source||null};
+  if(ip&&ip!==prev.ip){ merged.ip=ip; delete merged.ipCountry; delete merged.ipCountryCode; delete merged.ipFlag; delete merged.ipCity; delete merged.isp; }
   if(authAccounts[id]) authAccounts[id].deviceInfo=merged;
   if(accounts[id]) accounts[id].deviceInfo=merged;
   if(authAccounts[id]||accounts[id]) scheduleSave();
+  if(ip&&(!merged.ipCountry||ip!==prev.ip)){
+    lookupIpInfo(ip).then(geo=>{
+      if(!geo) return;
+      const cur=(authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo);
+      if(!cur||cur.ip!==ip) return; // moved on meanwhile; don't stamp stale geo
+      Object.assign(cur,geo);
+      if(authAccounts[id]) authAccounts[id].deviceInfo=cur;
+      if(accounts[id]) accounts[id].deviceInfo=cur;
+      scheduleSave();
+    }).catch(()=>{});
+  }
   return merged;
 }
-function deviceInfoOf(id){ return (authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo)||null; }
+function deviceInfoOf(id){
+  const d=(authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo)||null;
+  if(!d) return null;
+  const out={...d};
+  if(!out.modelName){ const f=friendlyModelName(out.model||out.device); if(f) out.modelName=f; }
+  return out;
+}
 
 /* ===== Maintenance mode (2026-12-22, Postgres disk-full incident) =====
    ON when MAINTENANCE=1 in env, or automatically when a DB snapshot save
@@ -1320,7 +1408,7 @@ app.get('/frame/top1',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) re
 app.get('/frame/top-girl',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const top=topupLeader(true); const eligible=String(auth.id)==='1'||(!!top&&top.id===String(auth.id)); res.json({ok:true,eligible,topId:top?top.id:null,myCoins:monthlyTopupCoins(auth.id)}); });
 app.post('/admin/grant',(req,res)=>{ const auth=requireAuth(req,res); if(!hasPerm(auth,'grant')) return res.status(403).json({ok:false,error:'forbidden'}); const id=String(req.body.id||''); if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const item=String(req.body.item||'').slice(0,60); if(!id||!item) return res.status(400).json({ok:false}); const acct=ensureAccount(id); acct.grants=acct.grants||[]; if(req.body.revoke){ acct.grants=acct.grants.filter(x=>x!==item); if(item==='vip5'&&acct.vip===5){acct.vip=0;acct.vipTier=null;} if(acct.owned&&acct.owned[item]&&acct.owned[item].grant) delete acct.owned[item]; } else { if(!acct.grants.includes(item)) acct.grants.push(item); if(item==='vip5'){acct.vip=5;acct.vipTier='royal';} if(STORE_CATALOG[item]){acct.owned=acct.owned||{};acct.owned[item]={at:Date.now(),grant:true,expiresAt:null};} } audit('grant',id+' '+item); scheduleSave(); res.json({ok:true,id,grants:acct.grants,...ownershipOf(id)}); });
 app.post('/admin/swap-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||''); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'not found'}); const tmp='tmp'+Date.now(); if(authAccounts[toId]){authAccounts[tmp]=authAccounts[toId]; if(accounts[toId])accounts[tmp]=accounts[toId];} authAccounts[toId]=authAccounts[fromId]; if(accounts[fromId])accounts[toId]=accounts[fromId]; delete authAccounts[fromId]; delete accounts[fromId]; if(authAccounts[tmp]){authAccounts[fromId]=authAccounts[tmp]; if(accounts[tmp])accounts[fromId]=accounts[tmp]; delete authAccounts[tmp]; delete accounts[tmp];} for(const k of Object.keys(idAliases)){ if(idAliases[k]===fromId) idAliases[k]=toId; else if(idAliases[k]===toId) idAliases[k]=fromId; } idAliases[fromId]=toId; if(authAccounts[fromId]) idAliases[toId]=fromId; else delete idAliases[toId]; audit('swap-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
-app.get('/admin/overview',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const isOwner=auth.role==='owner'; const myPerms=isOwner?['ban','adjust','grant','gifts','reports','rooms']:(superAdmins[auth.id]?.perms||[]); if(!isOwner&&!superAdmins[auth.id]) return res.status(403).json({ok:false,error:'forbidden'}); const days={}; ledger.forEach(e=>{ const d=new Date(e.at||Date.now()).toISOString().slice(0,10); days[d]=days[d]||{day:d,gifts:0,topups:0,appShare:0}; if(e.type==='gift-send')days[d].gifts+=Math.abs(e.amount); if(e.type==='topup')days[d].topups+=e.amount; if(e.type==='gift-app-20')days[d].appShare+=e.amount; }); const onlineMap=new Map(); for(const [roomId,room] of Object.entries(rooms)) for(const [sid,u] of room.users.entries()){ const uid=u.userId?String(u.userId):null; const key=uid||('guest:'+sid); const isPresence=String(roomId).includes('hala-presence'); const entry={roomId:isPresence?null:roomId,roomName:isPresence?'برا الغرف (الرئيسية)':(roomRegistry[String(roomId).replace(/^hala-room-/,'')]?.name||roomId),userId:uid,id:uid,name:(uid&&authAccounts[uid]?.name)||u.name||'زائر',...(uid?displayIdOf(uid):{displayId:null,displayIdMode:'numeric',specialId:null}),role:u.role,seat:u.seat,meta:u.meta,deviceInfo:{...(uid?deviceInfoOf(uid)||{}:{}),...(u.deviceInfo||{}),...((u.meta&&u.meta.country)?{country:u.meta.country,flag:u.meta.flag}:{})},ip:u.ip,joinedAt:u.joinedAt}; const prev=onlineMap.get(key); if(!prev||(prev.roomId===null&&entry.roomId!==null)) onlineMap.set(key,entry); } const online=[...onlineMap.values()]; const payload={ok:true,me:{id:auth.id,role:auth.role,perms:myPerms},stats:{users:Object.keys(authAccounts).length,online:online.length,rooms:Object.keys(roomRegistry).length,liveRooms:Object.keys(rooms).length,reports:reports.filter(r=>r.status==='open').length,pendingTopups:topupRequests.filter(r=>r.status==='pending').length,ledger:ledger.length,banned:Object.keys(banned).length},chart:Object.values(days).sort((a,b)=>a.day.localeCompare(b.day)).slice(-14),online,accounts:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt,lastSeen:a.lastSeen||null,lastLogin:a.lastLogin||null,coins:accounts[id]?accounts[id].coins:null,banned:!!(banned[id]&&(!banned[id].until||banned[id].until>Date.now())),banUntil:banned[id]?.until||null,entryMethod:a.googleSub?'Google':a.phone?'هاتف':'اسم وكلمة مرور',photo:(accounts[id]&&accounts[id].photo)||a.photo||null,vip:(accounts[id]&&accounts[id].vip)||0,grants:(accounts[id]&&accounts[id].grants)||[],specialId:(accounts[id]&&accounts[id].specialId)||a.specialId||null,deviceInfo:deviceInfoOf(id),country:(deviceInfoOf(id)&&deviceInfoOf(id).country)||null,flag:(deviceInfoOf(id)&&deviceInfoOf(id).flag)||null,...displayIdOf(id)})),specialIds:Object.entries(authAccounts).filter(([id,a])=>(accounts[id]&&accounts[id].specialId)||a.specialId).map(([id,a])=>({id,name:a.name,...displayIdOf(id)})),specialIdAudit:auditLog.filter(a=>String(a.action).startsWith('special-id')).slice().reverse().slice(0,100),rooms:Object.values(roomRegistry).map(publicRoom),reports:reports.slice().reverse().slice(0,100),topups:topupRequests.slice().reverse().slice(0,100),agents:Object.entries(topupAgents).map(([id,a])=>({id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0})),agentCharges:agentCharges.slice().reverse().slice(0,100),audit:auditLog.slice().reverse().slice(0,100)}; if(!isOwner){ payload.agents=[]; payload.agentCharges=[]; payload.audit=[]; if(!myPerms.includes('adjust')) payload.topups=[]; if(!myPerms.includes('reports')) payload.reports=[]; if(!myPerms.includes('rooms')) payload.rooms=[]; payload.online=payload.online.map(u=>{const {ip,meta,deviceInfo,...rest}=u; return rest;}); payload.accounts=payload.accounts.map(a=>({...a,coins:myPerms.includes('adjust')?a.coins:null,entryMethod:null,lastLogin:null,deviceInfo:null})); } res.json(payload); });
+app.get('/admin/overview',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const isOwner=auth.role==='owner'; const myPerms=isOwner?['ban','adjust','grant','gifts','reports','rooms']:(superAdmins[auth.id]?.perms||[]); if(!isOwner&&!superAdmins[auth.id]) return res.status(403).json({ok:false,error:'forbidden'}); const days={}; ledger.forEach(e=>{ const d=new Date(e.at||Date.now()).toISOString().slice(0,10); days[d]=days[d]||{day:d,gifts:0,topups:0,appShare:0}; if(e.type==='gift-send')days[d].gifts+=Math.abs(e.amount); if(e.type==='topup')days[d].topups+=e.amount; if(e.type==='gift-app-20')days[d].appShare+=e.amount; }); const onlineMap=new Map(); for(const [roomId,room] of Object.entries(rooms)) for(const [sid,u] of room.users.entries()){ const uid=u.userId?String(u.userId):null; const key=uid||('guest:'+sid); const isPresence=String(roomId).includes('hala-presence'); const entry={roomId:isPresence?null:roomId,roomName:isPresence?'برا الغرف (الرئيسية)':(roomRegistry[String(roomId).replace(/^hala-room-/,'')]?.name||roomId),userId:uid,id:uid,name:(uid&&authAccounts[uid]?.name)||u.name||'زائر',...(uid?displayIdOf(uid):{displayId:null,displayIdMode:'numeric',specialId:null}),role:u.role,seat:u.seat,meta:u.meta,deviceInfo:{...(uid?deviceInfoOf(uid)||{}:{}),...(u.deviceInfo||{}),...((u.meta&&u.meta.country)?{country:u.meta.country,flag:u.meta.flag}:{})},ip:u.ip,joinedAt:u.joinedAt}; const prev=onlineMap.get(key); if(!prev||(prev.roomId===null&&entry.roomId!==null)) onlineMap.set(key,entry); } const online=[...onlineMap.values()]; const payload={ok:true,me:{id:auth.id,role:auth.role,perms:myPerms},stats:{users:Object.keys(authAccounts).length,online:online.length,rooms:Object.keys(roomRegistry).length,liveRooms:Object.keys(rooms).length,reports:reports.filter(r=>r.status==='open').length,pendingTopups:topupRequests.filter(r=>r.status==='pending').length,ledger:ledger.length,banned:Object.keys(banned).length},chart:Object.values(days).sort((a,b)=>a.day.localeCompare(b.day)).slice(-14),online,accounts:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt,lastSeen:a.lastSeen||null,lastLogin:a.lastLogin||null,coins:accounts[id]?accounts[id].coins:null,banned:!!(banned[id]&&(!banned[id].until||banned[id].until>Date.now())),banUntil:banned[id]?.until||null,entryMethod:a.googleSub?'Google':a.phone?'هاتف':'اسم وكلمة مرور',photo:(accounts[id]&&accounts[id].photo)||a.photo||null,vip:(accounts[id]&&accounts[id].vip)||0,grants:(accounts[id]&&accounts[id].grants)||[],specialId:(accounts[id]&&accounts[id].specialId)||a.specialId||null,deviceInfo:deviceInfoOf(id),country:(deviceInfoOf(id)&&(deviceInfoOf(id).ipCountry||deviceInfoOf(id).country))||null,flag:(deviceInfoOf(id)&&(deviceInfoOf(id).ipFlag||deviceInfoOf(id).flag))||null,...displayIdOf(id)})),specialIds:Object.entries(authAccounts).filter(([id,a])=>(accounts[id]&&accounts[id].specialId)||a.specialId).map(([id,a])=>({id,name:a.name,...displayIdOf(id)})),specialIdAudit:auditLog.filter(a=>String(a.action).startsWith('special-id')).slice().reverse().slice(0,100),rooms:Object.values(roomRegistry).map(publicRoom),reports:reports.slice().reverse().slice(0,100),topups:topupRequests.slice().reverse().slice(0,100),agents:Object.entries(topupAgents).map(([id,a])=>({id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0})),agentCharges:agentCharges.slice().reverse().slice(0,100),audit:auditLog.slice().reverse().slice(0,100)}; if(!isOwner){ payload.agents=[]; payload.agentCharges=[]; payload.audit=[]; if(!myPerms.includes('adjust')) payload.topups=[]; if(!myPerms.includes('reports')) payload.reports=[]; if(!myPerms.includes('rooms')) payload.rooms=[]; payload.online=payload.online.map(u=>{const {ip,meta,deviceInfo,...rest}=u; return rest;}); payload.accounts=payload.accounts.map(a=>({...a,coins:myPerms.includes('adjust')?a.coins:null,entryMethod:null,lastLogin:null,deviceInfo:null,country:null,flag:null})); } res.json(payload); });
 
 
 const RESERVED_SPECIAL_IDS=new Set(['admin','administrator','support','system','hala','halachat','hala-chat','official','owner','moderator','mod','staff','help','root','superadmin','super-admin','management','security','verified','vip','king']);
