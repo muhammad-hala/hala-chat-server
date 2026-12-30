@@ -424,6 +424,62 @@ function sanitizeMeta(meta) {
   return Object.keys(out).length ? out : null;
 }
 
+/* HALA_DEVICE_NETWORK_V1: admin-only device/network info.
+   Browsers may expose model via UA-CH (Chrome/Android) and network via
+   navigator.connection; iOS/Safari usually hide both. Never put this in
+   room meta: meta is broadcast to other room users. */
+function cleanDeviceText(v,max=80){ const t=String(v||'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,max); return t||null; }
+function deviceInfoFromHeaders(headers={}){
+  const ua=String(headers['user-agent']||''); const out={};
+  const modelHeader=cleanDeviceText(String(headers['sec-ch-ua-model']||'').replace(/^"|"$/g,''));
+  if(modelHeader) out.model=modelHeader;
+  const platHeader=cleanDeviceText(String(headers['sec-ch-ua-platform']||'').replace(/^"|"$/g,''));
+  if(platHeader) out.platform=platHeader;
+  if(!out.model){
+    let m=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+    if(m && !/^(wv|mobile)$/i.test(m[1].trim())) out.model=cleanDeviceText(m[1]);
+    else if(/iPhone/i.test(ua)) out.model='iPhone';
+    else if(/iPad/i.test(ua)) out.model='iPad';
+  }
+  if(!out.platform){
+    if(/Android/i.test(ua)) out.platform='Android';
+    else if(/iPhone|iPad|iPod/i.test(ua)) out.platform='iOS';
+    else if(/Windows/i.test(ua)) out.platform='Windows';
+    else if(/Mac OS X/i.test(ua)) out.platform='macOS';
+    else if(/Linux/i.test(ua)) out.platform='Linux';
+  }
+  let v=ua.match(/Android\s+([0-9.]+)/i)||ua.match(/OS\s+([0-9_]+)\s+like Mac OS X/i);
+  if(v) out.platformVersion=cleanDeviceText(v[1].replace(/_/g,'.'));
+  let b=ua.match(/(Chrome|CriOS|Firefox|FxiOS|EdgA|SamsungBrowser)\/([0-9.]+)/i);
+  if(b){ out.browser=cleanDeviceText(b[1]==='CriOS'?'Chrome':b[1]==='FxiOS'?'Firefox':b[1]==='EdgA'?'Edge':b[1]); out.browserVersion=cleanDeviceText(b[2]); }
+  else if(/Safari\//i.test(ua)){ out.browser='Safari'; const sv=ua.match(/Version\/([0-9.]+)/i); if(sv) out.browserVersion=cleanDeviceText(sv[1]); }
+  if(/Mobile|Android|iPhone/i.test(ua)) out.mobile=true;
+  return out;
+}
+function sanitizeDeviceInfo(input,headers){
+  const src=(input&&typeof input==='object')?input:{}; const out={...deviceInfoFromHeaders(headers||{})};
+  for(const k of ['model','platform','platformVersion','architecture','bitness','browser','browserVersion','networkType','effectiveType']){
+    const v=cleanDeviceText(src[k]); if(v) out[k]=v;
+  }
+  if(typeof src.mobile==='boolean') out.mobile=src.mobile;
+  if(typeof src.saveData==='boolean') out.saveData=src.saveData;
+  for(const k of ['downlink','rtt']){ const n=Number(src[k]); if(Number.isFinite(n)&&n>=0&&n<100000) out[k]=Math.round(n*100)/100; }
+  // Some Android Chrome builds report a generic model; keep it honest.
+  if(out.model && /^(android|mobile|wv)$/i.test(out.model)) delete out.model;
+  return Object.keys(out).length?out:null;
+}
+function saveDeviceInfo(userId,input,headers,source){
+  const id=String(userId||''); if(!id) return null;
+  const info=sanitizeDeviceInfo(input,headers); if(!info) return null;
+  const prev=(authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo)||{};
+  const merged={...prev,...info,updatedAt:Date.now(),source:cleanDeviceText(source,30)||prev.source||null};
+  if(authAccounts[id]) authAccounts[id].deviceInfo=merged;
+  if(accounts[id]) accounts[id].deviceInfo=merged;
+  if(authAccounts[id]||accounts[id]) scheduleSave();
+  return merged;
+}
+function deviceInfoOf(id){ return (authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo)||null; }
+
 /* ===== Maintenance mode (2026-12-22, Postgres disk-full incident) =====
    ON when MAINTENANCE=1 in env, or automatically when a DB snapshot save
    has failed (MAINTENANCE_AUTO=0 disables the auto part). While ON, every
@@ -487,6 +543,7 @@ app.get('/admin/users', (req, res) => {
 });
 
 
+app.post('/auth/device-info',(req,res)=>{ const auth=verifyToken(bearer(req)); if(!auth||!auth.id) return res.status(401).json({ok:false,error:'unauthorized'}); const info=saveDeviceInfo(auth.id,req.body&&req.body.deviceInfo,req.headers,'presence'); res.json({ok:true,deviceInfo:info}); });
 app.post('/auth/register', (req,res)=>{
   const name=String((req.body&&req.body.name)||'').trim().slice(0,30);
   const password=String((req.body&&req.body.password)||'');
@@ -497,7 +554,7 @@ app.post('/auth/register', (req,res)=>{
   let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]||Object.values(roomRegistry).some(r=>String(r.roomId)===id));
   const salt=crypto.randomBytes(16).toString('hex');
   delete idAliases[id]; authAccounts[id]={name,salt,passHash:hashPass(password,salt),createdAt:Date.now()};
-  accounts[id]={coins:12450,name,photo:null,updatedAt:Date.now()};
+  accounts[id]={coins:12450,name,photo:null,updatedAt:Date.now()}; saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'register');
   res.json({ok:true,id,name,token:signToken({id,role:'member',name})});
 });
 app.post('/auth/login', (req,res)=>{
@@ -506,7 +563,7 @@ app.post('/auth/login', (req,res)=>{
   const entry=Object.entries(authAccounts).find(([id,a])=>id===login||a.name===login||a.phone===login.replace(/[^+0-9]/g,''));
   if(!entry) return res.status(401).json({ok:false,error:'wrong login'});
   const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); const given=Buffer.from(hashPass(password,a.salt)), expected=Buffer.from(a.passHash);
-  if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'});
+  if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'login');
   res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})});
 });
 
@@ -518,7 +575,7 @@ app.get('/auth/me',(req,res)=>{ const auth=verifyToken(bearer(req)); if(!auth||!
 
 app.post('/auth/link-phone',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const password=String(req.body.password||''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(password.length<6) return res.status(400).json({ok:false,error:'password too short'}); if(Object.entries(authAccounts).some(([id,a])=>id!==auth.id&&a.phone===phone)) return res.status(409).json({ok:false,error:'phone already linked'}); const a=authAccounts[auth.id]||(authAccounts[auth.id]={name:auth.name||'مستخدم حلا',createdAt:Date.now()}); a.phone=phone; a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); res.json({ok:true,id:auth.id,phone}); });
 
-app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com') return res.status(401).json({ok:false,error:'invalid google token'}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; } const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
+app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com') return res.status(401).json({ok:false,error:'invalid google token'}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; } const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'google-login'); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } if(banned[fromId]){ banned[toId]=banned[fromId]; delete banned[fromId]; } rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
@@ -1263,7 +1320,7 @@ app.get('/frame/top1',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) re
 app.get('/frame/top-girl',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const top=topupLeader(true); const eligible=String(auth.id)==='1'||(!!top&&top.id===String(auth.id)); res.json({ok:true,eligible,topId:top?top.id:null,myCoins:monthlyTopupCoins(auth.id)}); });
 app.post('/admin/grant',(req,res)=>{ const auth=requireAuth(req,res); if(!hasPerm(auth,'grant')) return res.status(403).json({ok:false,error:'forbidden'}); const id=String(req.body.id||''); if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const item=String(req.body.item||'').slice(0,60); if(!id||!item) return res.status(400).json({ok:false}); const acct=ensureAccount(id); acct.grants=acct.grants||[]; if(req.body.revoke){ acct.grants=acct.grants.filter(x=>x!==item); if(item==='vip5'&&acct.vip===5){acct.vip=0;acct.vipTier=null;} if(acct.owned&&acct.owned[item]&&acct.owned[item].grant) delete acct.owned[item]; } else { if(!acct.grants.includes(item)) acct.grants.push(item); if(item==='vip5'){acct.vip=5;acct.vipTier='royal';} if(STORE_CATALOG[item]){acct.owned=acct.owned||{};acct.owned[item]={at:Date.now(),grant:true,expiresAt:null};} } audit('grant',id+' '+item); scheduleSave(); res.json({ok:true,id,grants:acct.grants,...ownershipOf(id)}); });
 app.post('/admin/swap-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||''); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'not found'}); const tmp='tmp'+Date.now(); if(authAccounts[toId]){authAccounts[tmp]=authAccounts[toId]; if(accounts[toId])accounts[tmp]=accounts[toId];} authAccounts[toId]=authAccounts[fromId]; if(accounts[fromId])accounts[toId]=accounts[fromId]; delete authAccounts[fromId]; delete accounts[fromId]; if(authAccounts[tmp]){authAccounts[fromId]=authAccounts[tmp]; if(accounts[tmp])accounts[fromId]=accounts[tmp]; delete authAccounts[tmp]; delete accounts[tmp];} for(const k of Object.keys(idAliases)){ if(idAliases[k]===fromId) idAliases[k]=toId; else if(idAliases[k]===toId) idAliases[k]=fromId; } idAliases[fromId]=toId; if(authAccounts[fromId]) idAliases[toId]=fromId; else delete idAliases[toId]; audit('swap-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
-app.get('/admin/overview',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const isOwner=auth.role==='owner'; const myPerms=isOwner?['ban','adjust','grant','gifts','reports','rooms']:(superAdmins[auth.id]?.perms||[]); if(!isOwner&&!superAdmins[auth.id]) return res.status(403).json({ok:false,error:'forbidden'}); const days={}; ledger.forEach(e=>{ const d=new Date(e.at||Date.now()).toISOString().slice(0,10); days[d]=days[d]||{day:d,gifts:0,topups:0,appShare:0}; if(e.type==='gift-send')days[d].gifts+=Math.abs(e.amount); if(e.type==='topup')days[d].topups+=e.amount; if(e.type==='gift-app-20')days[d].appShare+=e.amount; }); const onlineMap=new Map(); for(const [roomId,room] of Object.entries(rooms)) for(const [sid,u] of room.users.entries()){ const uid=u.userId?String(u.userId):null; const key=uid||('guest:'+sid); const isPresence=String(roomId).includes('hala-presence'); const entry={roomId:isPresence?null:roomId,roomName:isPresence?'برا الغرف (الرئيسية)':(roomRegistry[String(roomId).replace(/^hala-room-/,'')]?.name||roomId),userId:uid,id:uid,name:(uid&&authAccounts[uid]?.name)||u.name||'زائر',...(uid?displayIdOf(uid):{displayId:null,displayIdMode:'numeric',specialId:null}),role:u.role,seat:u.seat,meta:u.meta,ip:u.ip,joinedAt:u.joinedAt}; const prev=onlineMap.get(key); if(!prev||(prev.roomId===null&&entry.roomId!==null)) onlineMap.set(key,entry); } const online=[...onlineMap.values()]; const payload={ok:true,me:{id:auth.id,role:auth.role,perms:myPerms},stats:{users:Object.keys(authAccounts).length,online:online.length,rooms:Object.keys(roomRegistry).length,liveRooms:Object.keys(rooms).length,reports:reports.filter(r=>r.status==='open').length,pendingTopups:topupRequests.filter(r=>r.status==='pending').length,ledger:ledger.length,banned:Object.keys(banned).length},chart:Object.values(days).sort((a,b)=>a.day.localeCompare(b.day)).slice(-14),online,accounts:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt,lastSeen:a.lastSeen||null,lastLogin:a.lastLogin||null,coins:accounts[id]?accounts[id].coins:null,banned:!!(banned[id]&&(!banned[id].until||banned[id].until>Date.now())),banUntil:banned[id]?.until||null,entryMethod:a.googleSub?'Google':a.phone?'هاتف':'اسم وكلمة مرور',photo:(accounts[id]&&accounts[id].photo)||a.photo||null,vip:(accounts[id]&&accounts[id].vip)||0,grants:(accounts[id]&&accounts[id].grants)||[],specialId:(accounts[id]&&accounts[id].specialId)||a.specialId||null,...displayIdOf(id)})),specialIds:Object.entries(authAccounts).filter(([id,a])=>(accounts[id]&&accounts[id].specialId)||a.specialId).map(([id,a])=>({id,name:a.name,...displayIdOf(id)})),specialIdAudit:auditLog.filter(a=>String(a.action).startsWith('special-id')).slice().reverse().slice(0,100),rooms:Object.values(roomRegistry).map(publicRoom),reports:reports.slice().reverse().slice(0,100),topups:topupRequests.slice().reverse().slice(0,100),agents:Object.entries(topupAgents).map(([id,a])=>({id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0})),agentCharges:agentCharges.slice().reverse().slice(0,100),audit:auditLog.slice().reverse().slice(0,100)}; if(!isOwner){ payload.agents=[]; payload.agentCharges=[]; payload.audit=[]; if(!myPerms.includes('adjust')) payload.topups=[]; if(!myPerms.includes('reports')) payload.reports=[]; if(!myPerms.includes('rooms')) payload.rooms=[]; payload.online=payload.online.map(u=>{const {ip,meta,...rest}=u; return rest;}); payload.accounts=payload.accounts.map(a=>({...a,coins:myPerms.includes('adjust')?a.coins:null,entryMethod:null,lastLogin:null})); } res.json(payload); });
+app.get('/admin/overview',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const isOwner=auth.role==='owner'; const myPerms=isOwner?['ban','adjust','grant','gifts','reports','rooms']:(superAdmins[auth.id]?.perms||[]); if(!isOwner&&!superAdmins[auth.id]) return res.status(403).json({ok:false,error:'forbidden'}); const days={}; ledger.forEach(e=>{ const d=new Date(e.at||Date.now()).toISOString().slice(0,10); days[d]=days[d]||{day:d,gifts:0,topups:0,appShare:0}; if(e.type==='gift-send')days[d].gifts+=Math.abs(e.amount); if(e.type==='topup')days[d].topups+=e.amount; if(e.type==='gift-app-20')days[d].appShare+=e.amount; }); const onlineMap=new Map(); for(const [roomId,room] of Object.entries(rooms)) for(const [sid,u] of room.users.entries()){ const uid=u.userId?String(u.userId):null; const key=uid||('guest:'+sid); const isPresence=String(roomId).includes('hala-presence'); const entry={roomId:isPresence?null:roomId,roomName:isPresence?'برا الغرف (الرئيسية)':(roomRegistry[String(roomId).replace(/^hala-room-/,'')]?.name||roomId),userId:uid,id:uid,name:(uid&&authAccounts[uid]?.name)||u.name||'زائر',...(uid?displayIdOf(uid):{displayId:null,displayIdMode:'numeric',specialId:null}),role:u.role,seat:u.seat,meta:u.meta,deviceInfo:u.deviceInfo||(uid?deviceInfoOf(uid):null),ip:u.ip,joinedAt:u.joinedAt}; const prev=onlineMap.get(key); if(!prev||(prev.roomId===null&&entry.roomId!==null)) onlineMap.set(key,entry); } const online=[...onlineMap.values()]; const payload={ok:true,me:{id:auth.id,role:auth.role,perms:myPerms},stats:{users:Object.keys(authAccounts).length,online:online.length,rooms:Object.keys(roomRegistry).length,liveRooms:Object.keys(rooms).length,reports:reports.filter(r=>r.status==='open').length,pendingTopups:topupRequests.filter(r=>r.status==='pending').length,ledger:ledger.length,banned:Object.keys(banned).length},chart:Object.values(days).sort((a,b)=>a.day.localeCompare(b.day)).slice(-14),online,accounts:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt,lastSeen:a.lastSeen||null,lastLogin:a.lastLogin||null,coins:accounts[id]?accounts[id].coins:null,banned:!!(banned[id]&&(!banned[id].until||banned[id].until>Date.now())),banUntil:banned[id]?.until||null,entryMethod:a.googleSub?'Google':a.phone?'هاتف':'اسم وكلمة مرور',photo:(accounts[id]&&accounts[id].photo)||a.photo||null,vip:(accounts[id]&&accounts[id].vip)||0,grants:(accounts[id]&&accounts[id].grants)||[],specialId:(accounts[id]&&accounts[id].specialId)||a.specialId||null,deviceInfo:deviceInfoOf(id),...displayIdOf(id)})),specialIds:Object.entries(authAccounts).filter(([id,a])=>(accounts[id]&&accounts[id].specialId)||a.specialId).map(([id,a])=>({id,name:a.name,...displayIdOf(id)})),specialIdAudit:auditLog.filter(a=>String(a.action).startsWith('special-id')).slice().reverse().slice(0,100),rooms:Object.values(roomRegistry).map(publicRoom),reports:reports.slice().reverse().slice(0,100),topups:topupRequests.slice().reverse().slice(0,100),agents:Object.entries(topupAgents).map(([id,a])=>({id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0})),agentCharges:agentCharges.slice().reverse().slice(0,100),audit:auditLog.slice().reverse().slice(0,100)}; if(!isOwner){ payload.agents=[]; payload.agentCharges=[]; payload.audit=[]; if(!myPerms.includes('adjust')) payload.topups=[]; if(!myPerms.includes('reports')) payload.reports=[]; if(!myPerms.includes('rooms')) payload.rooms=[]; payload.online=payload.online.map(u=>{const {ip,meta,deviceInfo,...rest}=u; return rest;}); payload.accounts=payload.accounts.map(a=>({...a,coins:myPerms.includes('adjust')?a.coins:null,entryMethod:null,lastLogin:null,deviceInfo:null})); } res.json(payload); });
 
 
 const RESERVED_SPECIAL_IDS=new Set(['admin','administrator','support','system','hala','halachat','hala-chat','official','owner','moderator','mod','staff','help','root','superadmin','super-admin','management','security','verified','vip','king']);
@@ -2735,7 +2792,7 @@ io.on('connection', (socket) => {
   let songLastAt = 0;
 
   socket.on('join-room', (payload = {}, ack) => {
-    const { roomId, name, meta, token, userId, role } = payload;
+    const { roomId, name, meta, token, userId, role, deviceInfo } = payload;
     const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest';
     if (!roomId) return;
     userName = String(name || 'ضيف').slice(0, 30);
@@ -2768,9 +2825,9 @@ io.on('connection', (socket) => {
     }
     if (verifiedId) socket.join('user:' + verifiedId);
     const room = getRoom(currentRoom);
-    const cleanMeta = sanitizeMeta(meta);
+    const cleanMeta = sanitizeMeta(meta); const cleanDeviceInfo = verifiedId ? saveDeviceInfo(verifiedId,deviceInfo,socket.handshake.headers,'presence') : sanitizeDeviceInfo(deviceInfo,socket.handshake.headers);
     const prevUser = room.users.get(socket.id);
-    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
+    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, deviceInfo: cleanDeviceInfo, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
     socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, roomId: currentRoom });
     const state = {
       authStale: !!(token && !auth),
@@ -2826,7 +2883,7 @@ io.on('connection', (socket) => {
           }
         }
       }
-      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
+      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), deviceInfo: auth ? saveDeviceInfo(auth.id,payload.deviceInfo,socket.handshake.headers,'presence') : sanitizeDeviceInfo(payload.deviceInfo,socket.handshake.headers), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
       socket.join(currentRoom);
       socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, roomId: currentRoom });
     }
@@ -2846,6 +2903,7 @@ io.on('connection', (socket) => {
     const room = getRoom(currentRoom);
     const user = room.users.get(socket.id);
     if (!user) return;
+    if(meta&&typeof meta==='object'&&meta.deviceInfo){ user.deviceInfo=user.userId?saveDeviceInfo(user.userId,meta.deviceInfo,socket.handshake.headers,'presence'):sanitizeDeviceInfo(meta.deviceInfo,socket.handshake.headers); meta=meta.meta||user.meta; }
     user.meta = sanitizeMeta(meta);
     io.to(currentRoom).emit('user-meta', { id: socket.id, name: userName, meta: user.meta });
   });
