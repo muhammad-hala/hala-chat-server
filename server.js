@@ -1288,8 +1288,8 @@ app.post('/admin/create-room',(req,res)=>{const auth=requireAuth(req,res);if(!au
 const ADMIN_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings','contests'];
 app.get('/content/:section',(req,res)=>{const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});res.json({ok:true,section:sec,items:(adminCollections[sec]||[]).filter(x=>x.enabled!==false)})});
 app.get('/admin/collections',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,collections:adminCollections})});
-app.post('/admin/collections/:section',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false,error:'unknown section'});const title=String(req.body.title||'').trim().slice(0,120);if(!title)return res.status(400).json({ok:false,error:'title required'});adminCollections[sec]=adminCollections[sec]||[];const id=String(req.body.id||'').trim().slice(0,60)||('c'+crypto.randomBytes(6).toString('hex'));let item=adminCollections[sec].find(x=>x.id===id);const data={id,title,value:String(req.body.value||'').slice(0,300),url:String(req.body.url||'').slice(0,500),price:Math.max(0,Math.floor(Number(req.body.price)||0)),enabled:req.body.enabled!==false,updatedAt:Date.now()};if(item)Object.assign(item,data);else{item={...data,createdAt:Date.now()};adminCollections[sec].push(item)}audit('collection-'+sec,title);res.json({ok:true,item,items:adminCollections[sec]})});
-app.delete('/admin/collections/:section/:id',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});adminCollections[sec]=(adminCollections[sec]||[]).filter(x=>x.id!==req.params.id);audit('collection-delete-'+sec,req.params.id);res.json({ok:true,items:adminCollections[sec]})});
+app.post('/admin/collections/:section',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false,error:'unknown section'});const title=String(req.body.title||'').trim().slice(0,120);if(!title)return res.status(400).json({ok:false,error:'title required'});adminCollections[sec]=adminCollections[sec]||[];const id=String(req.body.id||'').trim().slice(0,60)||('c'+crypto.randomBytes(6).toString('hex'));let item=adminCollections[sec].find(x=>x.id===id);const data={id,title,value:String(req.body.value||'').slice(0,1200),url:String(req.body.url||'').slice(0,500),price:Math.max(0,Math.floor(Number(req.body.price)||0)),enabled:req.body.enabled!==false,updatedAt:Date.now()};if(item)Object.assign(item,data);else{item={...data,createdAt:Date.now()};adminCollections[sec].push(item)}audit('collection-'+sec,title);scheduleSave();try{io.emit('content-update',{section:sec,at:Date.now()});}catch(e){}res.json({ok:true,item,items:adminCollections[sec]})});
+app.delete('/admin/collections/:section/:id',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});adminCollections[sec]=(adminCollections[sec]||[]).filter(x=>x.id!==req.params.id);audit('collection-delete-'+sec,req.params.id);scheduleSave();try{io.emit('content-update',{section:sec,at:Date.now()});}catch(e){}res.json({ok:true,items:adminCollections[sec]})});
 function hasPerm(auth,perm){return auth&&(auth.role==='owner'||(superAdmins[auth.id]&&superAdmins[auth.id].perms.includes(perm)))}
 app.post('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!auth||auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||'');if(!req.body.revoke&&!authAccounts[id])return res.status(404).json({ok:false,error:'account not found'});if(req.body.revoke){delete superAdmins[id]}else{const perms=Array.isArray(req.body.perms)?req.body.perms.filter(x=>['ban','adjust','grant','gifts','reports','rooms','room-id','room-delete','agents','overview'].includes(x)):[];superAdmins[id]={perms,at:Date.now()}}audit('super-admin',id);res.json({ok:true,superAdmins})});
 app.get('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!auth||auth.role!=='owner')return res.status(403).json({ok:false});res.json({ok:true,superAdmins})});
@@ -2144,6 +2144,30 @@ function getRoom(roomId) {
   return rooms[roomId];
 }
 
+/* ===== HALA_ROOM_SONG_V1: أغنية الغرفة — واحد بيشغّل والكل بيسمع =====
+   الحالة بالذاكرة بس (متل الغرف الحية). الأغنية رابط https صوتي:
+   إما من قسم الأغاني بلوحة التحكم (/content/songs) أو رابط بيلصقه
+   المستخدم. ملف MP3 من الجهاز ما بينبعت للباقيين (رابطه محلي بس). */
+const roomSongs = {}; // roomKey -> {songId,title,url,by,byId,controllerSid,playing,position,startedAt,updatedAt}
+function roomSongPublic(roomKey){
+  const st = roomSongs[roomKey];
+  if(!st) return null;
+  const pos = st.playing ? st.position + Math.max(0,(Date.now()-st.startedAt)/1000) : st.position;
+  return { roomId:roomKey, songId:st.songId||null, title:st.title, url:st.url,
+           by:st.by, byId:st.byId||null, playing:!!st.playing,
+           position:Math.round(pos*10)/10, serverNow:Date.now(), updatedAt:st.updatedAt };
+}
+function roomSongBroadcast(roomKey){
+  io.to(roomKey).emit('room-song', roomSongPublic(roomKey) || { roomId:roomKey, playing:false, stopped:true, serverNow:Date.now() });
+}
+function roomSongCanControl(st, socket, userId){
+  if(!st) return true;
+  if(st.controllerSid === socket.id) return true;
+  if(userId && st.byId && String(userId) === String(st.byId)) return true;
+  /* المشغّل طلع/انقطع: أي حدا بالغرفة بيقدر يوقف أو يبدّل */
+  return !(st.controllerSid && io.sockets.sockets.has(st.controllerSid));
+}
+
 
 /* ===== Stage 1 online games: chess + ludo (server-authoritative) =====
    Tables live in memory on this server instance. Every move/dice roll is
@@ -2705,6 +2729,10 @@ io.on('connection', (socket) => {
   attachGameHandlers(socket);
   let currentRoom = null;
   let userName = 'ضيف';
+  let songRoom = null;      /* HALA_ROOM_SONG_V1: قناة أغنية منفصلة عن حضور الغرفة */
+  let songUserId = null;
+  let songName = 'ضيف';
+  let songLastAt = 0;
 
   socket.on('join-room', (payload = {}, ack) => {
     const { roomId, name, meta, token, userId, role } = payload;
@@ -2748,7 +2776,8 @@ io.on('connection', (socket) => {
       authStale: !!(token && !auth),
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
-      seats: room.seats
+      seats: room.seats,
+      song: roomSongPublic(currentRoom)
     };
     socket.emit('room-state', state);
     emitPresence(currentRoom);
@@ -2764,7 +2793,7 @@ io.on('connection', (socket) => {
       room.users.delete(socket.id);
       socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
       io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
-      if (room.users.size === 0) delete rooms[currentRoom];
+      if (room.users.size === 0) { delete rooms[currentRoom]; delete roomSongs[currentRoom]; }
     }
     const leftKey=currentRoom;
     socket.leave(currentRoom);
@@ -2804,7 +2833,8 @@ io.on('connection', (socket) => {
     const state = {
       roomId: currentRoom,
       users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
-      seats: room.seats
+      seats: room.seats,
+      song: roomSongPublic(currentRoom)
     };
     socket.emit('room-state', state);
     emitPresence(currentRoom);
@@ -2857,6 +2887,70 @@ io.on('connection', (socket) => {
     io.to(currentRoom).emit('chat', msg);
   });
 
+  /* HALA_ROOM_SONG_V1: الانضمام لقناة الأغنية بس — بلا ما يظهر
+     كمستخدم تاني بالغرفة وبلا ما يطرد اتصال الغرفة الأساسي */
+  socket.on('song-join', (payload = {}) => {
+    const key = String(payload.roomId || '').slice(0, 80);
+    if (!/^hala-room-[0-9]{1,10}$/.test(key)) return;
+    const auth = verifyToken(payload.token);
+    songUserId = auth ? auth.id : null;
+    songName = String((auth && authAccounts[auth.id] && authAccounts[auth.id].name) || payload.name || 'ضيف').slice(0, 30);
+    if (songRoom && songRoom !== key) socket.leave(songRoom);
+    songRoom = key;
+    socket.join(songRoom);
+    socket.emit('room-song', roomSongPublic(songRoom) || { roomId:songRoom, playing:false, stopped:true, serverNow:Date.now() });
+  });
+
+  socket.on('song-leave', () => {
+    if (songRoom) socket.leave(songRoom);
+    songRoom = null;
+  });
+
+  socket.on('room-song', (payload = {}) => {
+    if (!songRoom || maintenanceOn()) return;
+    const now = Date.now();
+    if (now - songLastAt < 700) return;   /* ضد السبام */
+    songLastAt = now;
+    const action = String(payload.action || '');
+    const st = roomSongs[songRoom];
+    if (action === 'play') {
+      let title = String(payload.title || '').trim().slice(0, 80);
+      let url = String(payload.url || '').trim().slice(0, 500);
+      let songId = payload.songId ? String(payload.songId).slice(0, 60) : null;
+      if (songId) {
+        const item = ((adminCollections && adminCollections.songs) || [])
+          .find(x => String(x.id) === songId && x.enabled !== false);
+        if (!item) return socket.emit('error', { message:'الأغنية مو موجودة بقائمة حلا شات' });
+        title = String(item.title || 'أغنية').slice(0, 80);
+        url = String(item.url || item.value || '').trim().slice(0, 500);
+      }
+      if (!/^https:\/\/[^\s"'<>]+$/i.test(url))
+        return socket.emit('error', { message:'رابط الأغنية لازم يكون https صوتي مباشر' });
+      roomSongs[songRoom] = { songId, title: title || 'أغنية', url,
+        by: songName, byId: songUserId, controllerSid: socket.id,
+        playing: true, position: Math.max(0, Number(payload.position) || 0),
+        startedAt: now, updatedAt: now };
+      roomSongBroadcast(songRoom);
+      return;
+    }
+    if (!st) return;
+    if (!roomSongCanControl(st, socket, songUserId))
+      return socket.emit('error', { message:'بس اللي شغّل الأغنية بيقدر يوقفها أو يبدّلها' });
+    if (action === 'pause') {
+      st.position = st.playing ? st.position + Math.max(0, (now - st.startedAt) / 1000) : st.position;
+      st.playing = false; st.startedAt = now; st.updatedAt = now;
+    } else if (action === 'resume') {
+      st.playing = true; st.startedAt = now; st.updatedAt = now;
+      st.controllerSid = socket.id;
+    } else if (action === 'seek') {
+      st.position = Math.max(0, Math.min(86400, Number(payload.position) || 0));
+      st.startedAt = now; st.updatedAt = now;
+    } else if (action === 'stop') {
+      delete roomSongs[songRoom];
+    } else return;
+    roomSongBroadcast(songRoom);
+  });
+
   socket.on('gift', ({ to, gift, price } = {}) => {
     if (!currentRoom || maintenanceOn()) return;
     io.to(currentRoom).emit('gift', { from: socket.id, fromName: userName, to, gift, price, at: Date.now() });
@@ -2872,7 +2966,7 @@ io.on('connection', (socket) => {
     socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
     io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
     const discKey=currentRoom;
-    if (room.users.size === 0) delete rooms[currentRoom];
+    if (room.users.size === 0) { delete rooms[currentRoom]; delete roomSongs[currentRoom]; }
     emitPresence(discKey);
   });
 });
