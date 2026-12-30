@@ -1686,7 +1686,7 @@ app.post('/admin/social-tasks/review',(req,res)=>{ const auth=requireAuth(req,re
 function youtubeCfg(){
   if(!youtubeConfig||typeof youtubeConfig!=='object')youtubeConfig={};
   youtubeConfig.enabled=youtubeConfig.enabled!==false;
-  youtubeConfig.requiredLevel=Math.min(100,Math.max(1,Math.floor(Number(youtubeConfig.requiredLevel==null?30:youtubeConfig.requiredLevel))||30));
+  delete youtubeConfig.requiredLevel; /* HALA_YOUTUBE_NO_LEVEL_GATE_V2 */
   return youtubeConfig;
 }
 function ytRoomOwnerId(roomId){ const r=roomRegistry[String(roomId)]; return r?String(r.ownerId||''):''; }
@@ -1701,13 +1701,13 @@ function ytCanControl(roomId,userId,role){
 function ytPermissionInfo(roomId,auth){
   const cfg=youtubeCfg(); const oid=ytRoomOwnerId(roomId);
   const isOwner=!!auth&&(auth.role==='owner'||String(auth.id)==='1'||String(auth.id)===oid);
-  return {enabled:cfg.enabled,requiredLevel:cfg.requiredLevel,ownerId:oid||null,
+  return {enabled:cfg.enabled,ownerId:oid||null,
     ownerSupportLevel:ytOwnerSupportLevel(roomId),eligible:ytRoomEligible(roomId),
     isOwner,canControl:ytCanControl(roomId,auth?auth.id:null,auth?auth.role:null),
     perms:isOwner?Object.keys(youtubePerms[String(roomId)]||{}):[]};
 }
 app.get('/youtube/config',(req,res)=>{ const cfg=youtubeCfg();
-  res.json({ok:true,enabled:cfg.enabled,requiredLevel:cfg.requiredLevel}); });
+  res.json({ok:true,enabled:cfg.enabled}); });
 app.get('/youtube/permission',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
   const roomId=String(req.query.roomId||'').replace(/^hala-room-/,'');
   if(!/^[0-9]{1,10}$/.test(roomId))return res.status(400).json({ok:false,error:'غرفة غير صالحة'});
@@ -1734,8 +1734,6 @@ app.post('/admin/youtube/config',(req,res)=>{ const auth=requireAuth(req,res); i
   if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
   const cfg=youtubeCfg();
   if(req.body.enabled!==undefined)cfg.enabled=req.body.enabled!==false;
-  if(req.body.requiredLevel!==undefined)
-    cfg.requiredLevel=Math.min(100,Math.max(1,Math.floor(Number(req.body.requiredLevel))||30));
   audit('youtube-config',JSON.stringify(cfg)); scheduleSave();
   try{io.emit('yt-permission-refresh',{});}catch(e){}
   res.json({ok:true,config:cfg}); });
@@ -2464,8 +2462,11 @@ function levels100Of(id){
  id=String(resolveAccountId(String(id))); const st=ensureLvl100(id); const out={};
  for(const k of L100_KINDS){
   const coins=Math.max(0,Math.floor(Number(st[k+'Coins'])||0));
-  const pts=Math.max(0,Math.floor(coins/100)+Math.floor(Number((st.manual||{})[k])||0));
+  let pts=Math.max(0,Math.floor(coins/100)+Math.floor(Number((st.manual||{})[k])||0));
+  /* HALA_ID3_LEVEL100_FIXED_V1: owner order 2026-12-30 — ID 3 support level pinned at 100 */
+  if(id==='3'&&k==='support') pts=Math.max(pts,250000);
   out[k]=l100FromPoints(k,pts,coins);
+  if(id==='3'&&k==='support'){ out[k].level=100; out[k].pinned=true; out[k].max=true; }
  }
  return out;
 }
