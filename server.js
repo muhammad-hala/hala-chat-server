@@ -21,6 +21,7 @@ let loginAttempts = [];
 let authAccounts = {}; // id -> {name, passHash, salt, createdAt}
 let idAliases = {}; // old account id -> current account id (tokens issued before an admin ID change)
 let roomRegistry = {};
+let roomTombstones = {}; // roomId -> {roomId,ownerId,name,at} deleted rooms never auto-return
 let ledger=[]; let rewardClaims={}; let serverEnvelopes={}; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 function signToken(payload){ const body=Buffer.from(JSON.stringify({...payload,exp:Date.now()+1000*60*60*24*30})).toString('base64url'); const sig=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); return body+'.'+sig; }
@@ -60,15 +61,18 @@ function liveListeners(roomId){
   }
   return seen.size+anon;
 }
-function publicRoom(r){ return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ownerName:r.ownerName,cover:r.cover||null,category:r.category||null,hasPassword:!!r.passHash,entrance:r.entrance||'none',listeners:liveListeners(r.roomId),updatedAt:r.updatedAt}; }
+function publicRoom(r){ const oid=String(r.ownerId||''); return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ownerName:r.ownerName,cover:r.cover||null,category:r.category||null,hasPassword:!!r.passHash,entrance:r.entrance||'none',seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(r.seatCount))?Number(r.seatCount):8,listeners:liveListeners(r.roomId),ownerLevel:(oid&&typeof userLevels==='function')?userLevels(oid).main.level:1,ownerBadges:(oid&&typeof badgesPublic==='function')?badgesPublic(oid):null,updatedAt:r.updatedAt}; }
+function tombstoneRoom(roomId,ownerId,name){ roomId=String(roomId||''); if(!roomId) return; roomTombstones[roomId]={roomId,ownerId:String(ownerId||''),name:String(name||'').slice(0,60),at:Date.now()}; }
+function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(roomId||'')]; if(!t) return false; return (!t.name||!name||t.name===String(name).trim())&&(!t.ownerId||!ownerId||String(t.ownerId)===String(ownerId)); }
 
 
 
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
+let dbHealthy=null, dbLastSaveOkAt=0, dbLastSaveError=''; // null=unknown yet
 let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[];
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -281,13 +285,15 @@ function rankingData(period,category,limit,myId){
   }
   const sorted=Object.entries(totals).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   const myRank=myId?((sorted.findIndex(([id])=>String(id)===String(resolveAccountId(String(myId))))+1)||null):null;
+  const myScore=myId?Math.floor(totals[String(resolveAccountId(String(myId)))]||0):0;
+  const myPoints=['support','attraction','charge','topup'].includes(category)?Math.floor(myScore/100):null;
   const rows=sorted.slice(0,Math.min(50,Math.max(1,limit||50)))
     .map(([id,score],i)=>{ const sb=scoreBucket(score); return {
       rank:i+1,id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
       photo:(accounts[id]&&accounts[id].photo)||null,
       level:(typeof userLevels==='function'?userLevels(id).main.level:null),
       vip:serverVipLevel(id),badges:badgesPublic(id),points:['support','attraction','charge','topup'].includes(category)?Math.floor(score/100):null,scoreBucket:sb.bucket,scoreLabel:sb.label,rangeLabel:sb.label}; });
-  return {rows,myRank,total:sorted.length};
+  return {rows,myRank,total:sorted.length,myScore,myPoints};
 }
 function rankingRows(period,category,limit){ return rankingData(period,category,limit,null).rows; }
 /* Real games stats: persistent aggregate (casinoLog is capped, stats are not),
@@ -349,7 +355,7 @@ function runTempRoomMigration(){
   return removed;
 }
 
-function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); }catch(e){ console.error('db save failed',e.message); } },800); }
+function scheduleSave(){ if(!dbPool) return; clearTimeout(saveTimer); saveTimer=setTimeout(async()=>{ try{ await dbPool.query('INSERT INTO hala_kv(key,value) VALUES($1,$2) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value',['state',JSON.stringify(snapshotState())]); if(dbHealthy!==true) console.log('db save ok'); dbHealthy=true; dbLastSaveOkAt=Date.now(); dbLastSaveError=''; }catch(e){ dbHealthy=false; dbLastSaveError=String(e&&e.message||e).slice(0,200); console.error('db save failed',e.message); } },800); }
 async function initDb(){ if(!process.env.DATABASE_URL) { console.log('No DATABASE_URL: in-memory state only'); return; } try{ const {Pool}=require('pg'); dbPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL.includes('railway')?{rejectUnauthorized:false}:undefined}); await dbPool.query('CREATE TABLE IF NOT EXISTS hala_kv(key TEXT PRIMARY KEY,value JSONB NOT NULL)'); const r=await dbPool.query('SELECT value FROM hala_kv WHERE key=$1',['state']); if(r.rows[0]) applyState(r.rows[0].value); console.log('Postgres persistence ready'); }catch(e){ console.error('db init failed',e.message); dbPool=null; } }
 // One-time owner-ordered grant (2026-12-20): +1,000,000,000 coins to ID 2.
 // Idempotent: the persisted migrations flag and the deterministic ledger id
@@ -418,8 +424,30 @@ function sanitizeMeta(meta) {
   return Object.keys(out).length ? out : null;
 }
 
+/* ===== Maintenance mode (2026-12-22, Postgres disk-full incident) =====
+   ON when MAINTENANCE=1 in env, or automatically when a DB snapshot save
+   has failed (MAINTENANCE_AUTO=0 disables the auto part). While ON, every
+   money-moving POST is refused with 503 BEFORE it can debit/credit, so no
+   new balance/gift/topup operation can be lost unsaved. Reads, login,
+   rooms, chat and voice signalling keep working. New registrations are
+   also refused (a new account + starting coins would not be saved).
+   Nothing here deletes or rewrites existing data. */
+const MAINTENANCE_MSG='حلا شات بوضع صيانة مؤقتاً لحماية رصيدك. الهدايا والشحن والشراء والألعاب موقوفة حالياً، ورصيدك محفوظ متل ما هو. جرّب بعد شوي.';
+function maintenanceOn(){
+  if(/^(1|true|yes)$/i.test(String(process.env.MAINTENANCE||''))) return true;
+  if(process.env.MAINTENANCE_AUTO!=='0' && dbPool && dbHealthy===false) return true;
+  return false;
+}
+const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)))/;
+app.use((req,res,next)=>{
+  if(req.method==='POST' && maintenanceOn() && MONEY_POST.test(req.path)){
+    return res.status(503).json({ok:false,error:'maintenance',message:MAINTENANCE_MSG});
+  }
+  next();
+});
+app.get('/maintenance',(req,res)=>res.json({ok:true,maintenance:maintenanceOn(),message:maintenanceOn()?MAINTENANCE_MSG:'',db:{configured:!!dbPool,healthy:dbHealthy,lastSaveOkAt:dbLastSaveOkAt||null}}));
 app.get('/', (req, res) => res.json({ ok: true, app: 'hala-chat-server', rooms: Object.keys(rooms) }));
-app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy }));
 
 app.post('/admin-login', (req, res) => {
   const now = Date.now();
@@ -494,24 +522,31 @@ app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.crede
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } if(banned[fromId]){ banned[toId]=banned[fromId]; delete banned[fromId]; } rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
-app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner',level:userLevels('1').main.level,badges:badgesPublic('1')}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member',level:userLevels(id).main.level,badges:badgesPublic(id)}}); } const room=Object.values(roomRegistry).find(r=>String(r.roomId)===q||r.name===q); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
-app.get('/rooms', (req,res)=>{ purgeTempRooms(); res.json({ok:true,rooms:Object.values(roomRegistry).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
+app.get('/auth/lookup',(req,res)=>{ let q=String(req.query.id||req.query.q||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if(!q) return res.status(400).json({ok:false,error:'query required'}); if(q==='1') return res.json({ok:true,user:{id:'1',name:(accounts['1']&&accounts['1'].name)||'محمد',photo:(accounts['1']&&accounts['1'].photo)||null,role:'owner',level:userLevels('1').main.level,badges:badgesPublic('1')}}); const entry=Object.entries(authAccounts).find(([id,a])=>id===q||a.name===q)||Object.entries(authAccounts).find(([id,a])=>a.name&&a.name.includes(q)); if(entry){ const [id,a]=entry; return res.json({ok:true,user:{id,name:a.name,photo:(accounts[id]&&accounts[id].photo)||null,role:'member',level:userLevels(id).main.level,badges:badgesPublic(id)}}); } const room=Object.values(roomRegistry).find(r=>(String(r.roomId)===q||r.name===q)&&!roomTombstoned(r.roomId,r.name,r.ownerId)); if(room) return res.json({ok:true,room:publicRoom(room)}); res.status(404).json({ok:false,error:'not found'}); });
+app.get('/rooms', (req,res)=>{ purgeTempRooms(); res.json({ok:true,rooms:Object.values(roomRegistry).filter(r=>!roomTombstoned(r.roomId,r.name,r.ownerId)).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,200).map(publicRoom)}); });
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
   const roomId=String((req.body&&req.body.roomId)||'').slice(0,80); const name=String((req.body&&req.body.name)||'').trim().slice(0,60);
   if(!roomId||!name) return res.status(400).json({ok:false,error:'room required'});
   if(isBlockedRoomName(name)) return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});
+  /* Deleted room stays deleted: automatic re-register (stale local copy
+     syncing after refresh) is refused; only an explicit create flow
+     sending recreate:true may bring the same id back. */
+  if(roomTombstoned(roomId,name,auth.id)&&!(req.body&&req.body.recreate===true))
+    return res.status(410).json({ok:false,error:'هالغرفة انحذفت نهائياً',deleted:true,roomId});
+  if(req.body&&req.body.recreate===true) delete roomTombstones[roomId];
   const existing=roomRegistry[roomId];
   if(existing&&existing.ownerId!==auth.id&&auth.role!=='owner') return res.status(403).json({ok:false,error:'not owner'});
   const password=String((req.body&&req.body.password)||'');
-  roomRegistry[roomId]={roomId,name,ownerId:existing?existing.ownerId:auth.id,ownerName:String((req.body&&req.body.ownerName)||auth.name||'').slice(0,30),cover:typeof req.body.cover==='string'&&req.body.cover.length<900000?req.body.cover:(existing?existing.cover:null),category:String((req.body&&req.body.category)||'').slice(0,30)||null,entrance:String((req.body&&req.body.entrance)||(existing?existing.entrance:'')||'none').slice(0,60),passHash:password?crypto.createHash('sha256').update(password).digest('hex'):(existing?existing.passHash:null),updatedAt:Date.now()};
+  roomRegistry[roomId]={roomId,name,ownerId:existing?existing.ownerId:auth.id,ownerName:String((req.body&&req.body.ownerName)||auth.name||'').slice(0,30),cover:typeof req.body.cover==='string'&&req.body.cover.length<900000?req.body.cover:(existing?existing.cover:null),category:String((req.body&&req.body.category)||'').slice(0,30)||null,entrance:String((req.body&&req.body.entrance)||(existing?existing.entrance:'')||'none').slice(0,60),seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(req.body&&req.body.seatCount))?Number(req.body.seatCount):(existing?existing.seatCount:8),passHash:password?crypto.createHash('sha256').update(password).digest('hex'):(existing?existing.passHash:null),updatedAt:Date.now()};
   res.json({ok:true,room:publicRoom(roomRegistry[roomId])});
 });
 app.delete('/rooms/:roomId', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
-  const r=roomRegistry[req.params.roomId]; if(!r) return res.json({ok:true,deleted:req.params.roomId});
+  const r=roomRegistry[req.params.roomId]; if(!r){ tombstoneRoom(req.params.roomId,auth.id,''); scheduleSave(); return res.json({ok:true,deleted:req.params.roomId}); }
   const isAppOwner=auth.role==='owner'||String(auth.id)==='1';
   if(String(r.ownerId)!==String(auth.id)&&!isAppOwner) return res.status(403).json({ok:false,error:'not owner'});
+  tombstoneRoom(req.params.roomId,r.ownerId,r.name);
   delete roomRegistry[req.params.roomId];
   try{ for(const key of [String(req.params.roomId),'hala-room-'+req.params.roomId]){ io.to(key).emit('room-closed',{roomId:String(req.params.roomId),by:String(auth.id),deleted:true,at:Date.now()}); io.in(key).socketsLeave(key); } }catch(e){}
   delete rooms[req.params.roomId]; delete rooms['hala-room-'+req.params.roomId];
@@ -528,6 +563,7 @@ function closeRoomHandler(req,res){
   const isAppOwner=auth.role==='owner'||String(auth.id)==='1';
   if(r&&!isAppOwner&&String(r.ownerId)!==String(auth.id)) return res.status(403).json({ok:false,error:'not owner'});
   if(!r&&!isAppOwner) return res.status(404).json({ok:false,error:'room not found'});
+  if(req.body&&req.body.deleted===true) tombstoneRoom(roomId,r?r.ownerId:auth.id,r?r.name:'');
   delete roomRegistry[roomId];
   try{ for(const key of [roomId,'hala-room-'+roomId]){ io.to(key).emit('room-closed',{roomId,by:String(auth.id),at:Date.now()}); io.in(key).socketsLeave(key); } }catch(e){}
   delete rooms[roomId]; delete rooms['hala-room-'+roomId];
@@ -763,6 +799,7 @@ function lampRoomState(roomId){
   let st=lampRooms[k];
   if(!st||typeof st!=='object') st=lampRooms[k]={level:1,energy:0,contrib:{},round:1,lastResult:null,refreshAt:Date.now()+5*3600*1000};
   if(!st.contrib||typeof st.contrib!=='object') st.contrib={};
+  if(st.refreshAt&&st.refreshAt<Date.now()){ st.energy=0; st.contrib={}; st.round=(st.round||1)+1; st.refreshAt=Date.now()+5*3600*1000; }
   st.level=Math.min(5,Math.max(1,Math.floor(Number(st.level)||1)));
   const target=LAMP_TARGETS[st.level-1];
   st.energy=Math.min(target,Math.max(0,Math.floor(Number(st.energy)||0)));
@@ -874,19 +911,30 @@ const WHEEL_PRIZES_S=[{label:'٥٠ عملة',coins:50},{label:'٢٥٠ عملة',
 const TASK_REWARDS={t_gift3:150,t_gift10:500,t_mic:100,t_voice:200,t_charge:250};
 function dayKey(){ return new Date().toISOString().slice(0,10); }
 function rewardState(id){ const k=id+':'+dayKey(); if(!rewardClaims[k])rewardClaims[k]={quizCoins:0,quizAt:0,wheel:0,tasks:{}}; return rewardClaims[k]; }
-app.get('/rewards/state',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const st=rewardState(String(auth.id));
+/* Cap/cooldown/spins come from the real ledger (incl. earnings from an
+   earlier session today), never only from this session's counter. */
+function startOfToday(){ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function rewardLedgerToday(id,type){ const from=startOfToday(); return ledger.filter(e=>String(resolveAccountId(String(e.userId||'')))===String(id)&&e.type===type&&e.at>=from); }
+function syncRewardState(id){ const st=rewardState(String(id));
+  const quiz=rewardLedgerToday(id,'reward-quiz');
+  st.quizCoins=Math.max(st.quizCoins||0,quiz.reduce((a,e)=>a+Math.max(0,Number(e.amount)||0),0));
+  const lastQuiz=quiz.reduce((a,e)=>Math.max(a,e.at||0),0);
+  st.quizAt=Math.max(st.quizAt||0,lastQuiz);
+  st.wheel=Math.max(st.wheel||0,rewardLedgerToday(id,'reward-wheel').length);
+  return st; }
+app.get('/rewards/state',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const st=syncRewardState(String(auth.id));
   res.json({ok:true,quiz:{earnedToday:st.quizCoins,cap:3600,cooldownUntil:st.quizAt?st.quizAt+60000:0},wheel:{spinsLeft:Math.max(0,3-st.wheel)},balance:ensureAccount(auth.id).coins}); });
 app.post('/rewards/claim',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   const kind=String(req.body.kind||''); const opId=opIdFromReq(req);
   if(!opId) return res.status(400).json({ok:false,error:'operationId required'});
   const dup=processedResult('reward-'+kind,auth.id,opId); if(dup) return res.json({...dup,duplicate:true});
-  const acct=ensureAccount(auth.id), st=rewardState(String(auth.id)); let amount=0,note='',extra={};
+  const acct=ensureAccount(auth.id), st=syncRewardState(String(auth.id)); let amount=0,note='',extra={};
   if(kind==='quiz'){ const qi=Math.floor(Number(req.body.questionId)), ans=Math.floor(Number(req.body.answerIndex));
     if(!(qi>=0&&qi<QUIZ_ANSWERS.length)) return res.status(400).json({ok:false,error:'سؤال غير صالح'});
-    if(Date.now()-st.quizAt<60000) return res.status(429).json({ok:false,error:'استنى دقيقة بين كل سؤال وسؤال',retryAfterMs:60000-(Date.now()-st.quizAt)});
+    if(st.quizCoins>=3600) return res.status(429).json({ok:false,error:'وصلت سقف أسئلة اليوم (3,600) — ارجع بكرا',earnedToday:st.quizCoins,cap:3600});
+    if(Date.now()-st.quizAt<60000) return res.status(429).json({ok:false,error:'استنى دقيقة بين كل سؤال وسؤال',retryAfterMs:60000-(Date.now()-st.quizAt),earnedToday:st.quizCoins,cap:3600});
     st.quizAt=Date.now();
     if(ans!==QUIZ_ANSWERS[qi]){ const out={ok:true,correct:false,amount:0,balance:acct.coins,earnedToday:st.quizCoins,cap:3600}; rememberProcessed('reward-quiz',auth.id,opId,out); scheduleSave(); return res.json(out); }
-    if(st.quizCoins>=3600) return res.status(429).json({ok:false,error:'وصلت سقف أسئلة اليوم (3,600) — ارجع بكرا',earnedToday:st.quizCoins,cap:3600});
     amount=Math.min(1200,3600-st.quizCoins); st.quizCoins+=amount; note='إجابة صحيحة'; extra={correct:true,earnedToday:st.quizCoins,cap:3600};
   } else if(kind==='wheel'){ if(st.wheel>=3) return res.status(429).json({ok:false,error:'خلصت لفّات اليوم — ارجع بكرا',spinsLeft:0});
     const idx=Math.floor(Math.random()*WHEEL_PRIZES_S.length), pr=WHEEL_PRIZES_S[idx]; st.wheel++;
@@ -899,6 +947,8 @@ app.post('/rewards/claim',(req,res)=>{ const auth=requireAuth(req,res); if(!auth
   const eid='reward:'+kind+':'+auth.id+':'+opId;
   if(!ledger.some(e=>e.id===eid)){ acct.coins=(acct.coins||0)+amount; acct.updatedAt=Date.now();
     pushLedger({id:eid,userId:String(auth.id),amount,type:'reward-'+kind,note,at:Date.now(),operationId:opId}); }
+  if(kind==='quiz'||kind==='wheel'){ const ge={id:eid,userId:String(auth.id),game:kind==='quiz'?'quiz':'wheel',bet:0,payout:amount,net:amount,result:kind==='quiz'?'تحدي أسئلة — إجابة صحيحة':'عجلة الحظ — '+note,detail:{},clientRequestId:opId,at:Date.now()};
+    if(!casinoLog.some(e=>e.id===eid)){ try{gameStats();}catch(e){} casinoLog.push(ge); if(casinoLog.length>5000)casinoLog=casinoLog.slice(-5000); try{recordGameStat(ge);}catch(e){} } }
   const out={ok:true,amount,balance:acct.coins,...extra}; rememberProcessed('reward-'+kind,auth.id,opId,out); scheduleSave(); res.json(out); });
 app.post('/envelope/create',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   const opId=opIdFromReq(req); if(!opId) return res.status(400).json({ok:false,error:'operationId required'});
@@ -930,16 +980,18 @@ app.post('/mini/play',(req,res)=>{
   const opId=opIdFromReq(req); const dup=processedResult('mini-play',auth.id,opId);
   if(dup) return res.json({...dup,duplicate:true});
   const game=String(req.body.game||'');
-  const conf={dice:{bet:500,name:'نرد الحظ'},lucky:{bet:400,name:'الرقم المحظوظ'}}[game];
+  const base={dice:{name:'نرد الحظ'},lucky:{name:'الرقم المحظوظ'}}[game];
+  const betRaw=Math.floor(Number(req.body.bet)||100);
+  const conf=base?{name:base.name,bet:Math.min(100000,Math.max(100,betRaw))}:null;
   if(!conf) return res.status(400).json({ok:false,error:'لعبة غير معروفة'});
   const acct=ensureAccount(auth.id);
   if((acct.coins||0)<conf.bet) return res.status(400).json({ok:false,error:'رصيدك ما بيكفي',balance:acct.coins});
   let payout=0,result='',detail={};
   if(game==='dice'){ const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b;
-    payout=sum>=9?1500:sum===7?1000:0; result='المجموع '+sum; detail={a,b,sum}; }
+    payout=sum>=9?conf.bet*3:sum===7?conf.bet*2:0; result='المجموع '+sum; detail={a,b,sum}; }
   else { const pick=Math.min(6,Math.max(1,Math.floor(Number(req.body.pick)||1)));
     const n=1+Math.floor(Math.random()*6);
-    payout=n===pick?2000:Math.abs(n-pick)===1?600:0; result='طلع '+n; detail={n,pick}; }
+    payout=n===pick?conf.bet*5:Math.abs(n-pick)===1?Math.floor(conf.bet*1.5):0; result='طلع '+n; detail={n,pick}; }
   const at=Date.now(); const eid='mini:'+auth.id+':'+(opId||crypto.randomBytes(8).toString('hex'));
   acct.coins-=conf.bet; pushLedger({id:eid+'-bet',userId:String(auth.id),amount:-conf.bet,type:'mini-'+game+'-bet',note:conf.name,at,operationId:opId});
   if(payout>0){ acct.coins+=payout; pushLedger({id:eid+'-win',userId:String(auth.id),amount:payout,type:'mini-'+game+'-win',note:result,at,operationId:opId}); }
@@ -1161,7 +1213,7 @@ app.get('/rankings',(req,res)=>{
   const category=['support','attraction','topup','charge','wealth','cup'].includes(req.query.category)?req.query.category:'support';
   const auth=verifyToken(bearer(req));
   const data=rankingData(period,category,Number(req.query.limit)||50,auth?auth.id:null);
-  res.json({ok:true,period,category,rankings:data.rows,myRank:data.myRank,total:data.total});
+  res.json({ok:true,period,category,rankings:data.rows,myRank:data.myRank,total:data.total,myScore:data.myScore,myPoints:data.myPoints});
 });
 app.get('/rankings/weekly',(req,res)=>res.json({ok:true,period:'weekly',
   support:rankingRows('weekly','support',50),attraction:rankingRows('weekly','attraction',50),
@@ -1194,6 +1246,13 @@ app.post('/translate', async (req,res)=>{ const text=String(req.body.text||'').s
 app.post('/push/subscribe', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; pushSubs.push({userId:auth.id,sub:req.body.subscription||null,at:Date.now()}); res.json({ok:true}); });
 app.get('/admin/backup', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,at:Date.now(),accounts:Object.fromEntries(Object.entries(accounts).map(([id,a])=>[id,{coins:a.coins,name:a.name,updatedAt:a.updatedAt}])),authUsers:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt})),rooms:Object.values(roomRegistry).map(publicRoom),ledger,reports,agencies:Object.values(agencies),groups:Object.values(groups)}); });
 
+/* Full-state backup/restore (owner only). The download contains password
+   hashes: treat it as a secret, keep it offline, never commit it.
+   Restore only works while maintenance is ON and needs confirm:'RESTORE',
+   so it cannot be triggered accidentally during normal operation. */
+app.get('/admin/backup/full', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,at:Date.now(),maintenance:maintenanceOn(),dbHealthy,state:snapshotState()}); });
+app.post('/admin/backup/restore', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!maintenanceOn()) return res.status(409).json({ok:false,error:'restore only during maintenance'}); if(!req.body||req.body.confirm!=='RESTORE'||!req.body.state||typeof req.body.state!=='object') return res.status(400).json({ok:false,error:'confirm RESTORE and state required'}); applyState(req.body.state); audit('backup-restore','full state restored by owner'); scheduleSave(); res.json({ok:true,restoredAt:Date.now(),users:Object.keys(authAccounts).length,ledger:ledger.length}); });
+
 function audit(action,detail){ auditLog.push({id:crypto.randomBytes(6).toString('hex'),action,detail:String(detail||'').slice(0,200),at:Date.now()}); auditLog=auditLog.slice(-500); }
 
 app.post('/admin/reset-password',(req,res)=>{ const t=String(req.body.token||''); const h=crypto.createHash('sha256').update(t).digest('hex'); if(h!=='329fdcdaf8178b7238f80e02f8dc638242c188848e5e2055c268e6713358a092') return res.status(403).json({ok:false,error:'invalid reset token'}); const password=String(req.body.password||''); if(password.length<8) return res.status(400).json({ok:false,error:'password too short'}); const salt=crypto.randomBytes(16).toString('hex'); adminPassHash=salt+':'+hashPass(password,salt); audit('admin-password-reset','owner'); res.json({ok:true}); });
@@ -1213,7 +1272,7 @@ app.post('/agent/charge',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)
 app.get('/gifts/catalog',(req,res)=>res.json({ok:true,gifts:giftCatalog}));
 app.post('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'gifts'))return res.status(403).json({ok:false});const name=String(req.body.name||'').trim().slice(0,60),price=Math.max(0,Math.floor(Number(req.body.price)||0)),cat=String(req.body.category||'custom').slice(0,30),icon=String(req.body.icon||'🎁').slice(0,10);if(!name)return res.status(400).json({ok:false});let g=giftCatalog.find(x=>x.name===name);if(g){g.price=price;g.category=cat;g.icon=icon}else giftCatalog.push({id:'g'+Date.now(),name,price,category:cat,icon});audit('gift-save',name+' '+price);res.json({ok:true,gifts:giftCatalog})});
 app.post('/admin/user-password',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||''),pw=String(req.body.password||'');if(!authAccounts[id]||pw.length<6)return res.status(400).json({ok:false});authAccounts[id].salt=require('crypto').randomBytes(16).toString('hex');authAccounts[id].passHash=hashPass(pw,authAccounts[id].salt);audit('user-password',id);res.json({ok:true})});
-app.post('/admin/create-room',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'rooms'))return res.status(403).json({ok:false});const ownerId=String(req.body.ownerId||'').trim(),name=String(req.body.name||'').trim().slice(0,60);if(!ownerId||!name)return res.status(400).json({ok:false,error:'آيدي صاحب الغرفة واسمها لازمين'});if(isBlockedRoomName(name))return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});if(!authAccounts[ownerId])return res.status(404).json({ok:false,error:'حساب صاحب الغرفة مو موجود'});if(auth.role!=='owner'&&((ownerId==='1'||ownerId==='2')||roomRegistry[ownerId]))return res.status(403).json({ok:false,error:'ما فيك تنشئ أو تبدل غرفة موجودة، وغرفة 1 و2 بس للمالك'});roomRegistry[ownerId]={roomId:ownerId,name,ownerId,ownerName:authAccounts[ownerId]?.name||'Walaa',category:'chat',updatedAt:Date.now()};audit('create-room',ownerId+' '+name);res.json({ok:true,room:publicRoom(roomRegistry[ownerId])})});
+app.post('/admin/create-room',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'rooms'))return res.status(403).json({ok:false});const ownerId=String(req.body.ownerId||'').trim(),name=String(req.body.name||'').trim().slice(0,60);if(!ownerId||!name)return res.status(400).json({ok:false,error:'آيدي صاحب الغرفة واسمها لازمين'});if(isBlockedRoomName(name))return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});if(!authAccounts[ownerId])return res.status(404).json({ok:false,error:'حساب صاحب الغرفة مو موجود'});if(auth.role!=='owner'&&((ownerId==='1'||ownerId==='2')||roomRegistry[ownerId]))return res.status(403).json({ok:false,error:'ما فيك تنشئ أو تبدل غرفة موجودة، وغرفة 1 و2 بس للمالك'});delete roomTombstones[ownerId];roomRegistry[ownerId]={roomId:ownerId,name,ownerId,ownerName:authAccounts[ownerId]?.name||'Walaa',category:'chat',updatedAt:Date.now()};audit('create-room',ownerId+' '+name);res.json({ok:true,room:publicRoom(roomRegistry[ownerId])})});
 
 const ADMIN_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings','contests'];
 app.get('/content/:section',(req,res)=>{const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});res.json({ok:true,section:sec,items:(adminCollections[sec]||[]).filter(x=>x.enabled!==false)})});
@@ -1305,7 +1364,7 @@ app.post('/casino/play',(req,res)=>{
   if(dup)return res.json({ok:true,duplicate:true,game:dup.game,bet:dup.bet,payout:dup.payout,net:dup.net,result:dup.result,detail:dup.detail,balance:(accounts[auth.id]||{}).coins||0,entryId:dup.id});
   if(game==='mines'||game==='gift-rain'||game==='royal-tower'||THREE_GAMES.includes(game))return res.status(400).json({ok:false,error:'session required'});
   const v=casinoValidateBet(auth,game,req.body.bet);
-  if(v.error)return res.status(400).json({ok:false,error:v.error});
+  if(v.error)return res.status(400).json({ok:false,error:v.error,balance:ensureAccount(auth.id).coins});
   const{bet,cfg}=v;const edgeMul=1-Math.min(50,Math.max(0,Number(cfg.edge)||0))/100;
   let payout=0,result='',detail={};
   if(game==='slots'){
@@ -1486,7 +1545,7 @@ app.post('/casino/mines/start',(req,res)=>{
   const dup=casinoDup(auth.id,reqId);
   if(dup&&dup.game==='mines')return res.json({ok:true,duplicate:true,balance:(accounts[auth.id]||{}).coins||0,session:minesPublic(existing)});
   const v=casinoValidateBet(auth,'mines',req.body.bet);
-  if(v.error)return res.status(400).json({ok:false,error:v.error});
+  if(v.error)return res.status(400).json({ok:false,error:v.error,balance:ensureAccount(auth.id).coins});
   const mines=new Set(); while(mines.size<5)mines.add(rnd(25));
   const sess={bet:v.bet,mines:[...mines],revealed:[],status:'playing',edge:v.cfg.edge,reqId,hitTile:null,outcome:null,payout:null,at:Date.now()};
   minesSessions[auth.id]=sess;
@@ -1570,7 +1629,7 @@ app.post('/casino/gift-rain/start',(req,res)=>{const auth=requireAuth(req,res);i
  if(ex&&ex.status==='playing'&&Date.now()>ex.startedAt+ex.duration*1000+2000){rainSettle(auth,ex);ex=giftRainSessions[auth.id];}
  if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:rainPublic(ex)});
   return res.status(409).json({ok:false,error:'عندك جولة مطر هدايا شغالة، كمّلها أول',session:rainPublic(ex)});}
- const v=casinoValidateBet(auth,'gift-rain',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const v=casinoValidateBet(auth,'gift-rain',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error,balance:ensureAccount(auth.id).coins});
  const cfg=v.cfg,duration=20,drawn=drawWin(cfg),scale=drawn.win?1.5:0.5;
  const TYPES=[['small-coin','عملة ذهبية صغيرة','✦',14,3],['big-coin','عملة ذهبية كبيرة','★',9,6],['gift','هدية','🎁',5,10],['diamond','ماسة','◆',1,20],['crown','تاج','♛',1,35]];
  const bag=[];for(const t of TYPES)for(let i=0;i<t[3];i++)bag.push(t);
@@ -1622,7 +1681,7 @@ app.post('/casino/royal-tower/start',(req,res)=>{const auth=requireAuth(req,res)
  const reqId=String(req.body.clientRequestId||'').slice(0,80)||null;const ex=towerSessions[auth.id];
  if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:towerPublic(ex)});
   return res.status(409).json({ok:false,error:'عندك صعود برج شغال، كمّله أول',session:towerPublic(ex)});}
- const v=casinoValidateBet(auth,'royal-tower',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const v=casinoValidateBet(auth,'royal-tower',req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error,balance:ensureAccount(auth.id).coins});
  const drawn=drawWin(v.cfg);
  const sess={version:3,bet:v.bet,floor:0,picks:[],traps:Array.from({length:20},()=>rnd(3)),status:'playing',maxWin:Number(v.cfg.maxWin)||50,winRate:drawn.rate,lucky:drawn.win,reqId,hitDoor:null,payout:null,at:Date.now()};
  towerSessions[auth.id]=sess;accounts[auth.id].coins-=v.bet;notifyBalance(auth.id,-v.bet,'casino-royal-tower-bet');scheduleSave();
@@ -1677,7 +1736,7 @@ function threeStart(game){return (req,res)=>{const auth=requireAuth(req,res);if(
  const reqId=String(req.body.clientRequestId||'').slice(0,80)||null,key=threeKey(game,auth.id),ex=threeSessions[key];
  if(ex&&ex.status==='playing'){if(reqId&&ex.reqId===reqId)return res.json({ok:true,duplicate:true,balance:accounts[auth.id].coins,session:threePublic(game,ex)});
   return res.status(409).json({ok:false,error:'عندك جولة شغالة بهاللعبة، كمّلها أول',session:threePublic(game,ex)});}
- const v=casinoValidateBet(auth,game,req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error});
+ const v=casinoValidateBet(auth,game,req.body.bet);if(v.error)return res.status(400).json({ok:false,error:v.error,balance:ensureAccount(auth.id).coins});
  const drawn=drawWin(v.cfg);let sess;
  if(game==='treasure-auction'){
   const ceiling=v.bet+(drawn.win?1000+rnd(3000):6000+rnd(14000));
@@ -2052,7 +2111,7 @@ app.post('/admin/games',(req,res)=>{const auth=requireAuth(req,res);if(!auth)ret
 
 
 app.post('/admin/room-id',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'room-id'))return res.status(403).json({ok:false,error:'ما عندك صلاحية تغيير آيدي الغرفة'});const fromId=String(req.body.fromId||'').trim(),toId=String(req.body.toId||'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));if(!roomRegistry[fromId])return res.status(404).json({ok:false,error:'الغرفة مو موجودة'});if((fromId==='1'||fromId==='2')&&auth.role!=='owner')return res.status(403).json({ok:false,error:'غرفة 1 و2 بس المالك بيغير آيديها'});if(!/^[0-9]{1,10}$/.test(toId))return res.status(400).json({ok:false,error:'الآيدي الجديد لازم أرقام بس'});if(roomRegistry[toId]||((authAccounts[toId]||accounts[toId]||toId==='1'||toId==='2')&&!(auth.role==='owner'&&(toId==='1'||toId==='2'))))return res.status(409).json({ok:false,error:'الآيدي مستخدم، اختار غيره'});roomRegistry[toId]={...roomRegistry[fromId],roomId:toId,updatedAt:Date.now()};delete roomRegistry[fromId];audit('room-id',fromId+'->'+toId);res.json({ok:true,id:toId})});
-app.post('/admin/room-delete',(req,res)=>{const auth=requireAuth(req,res);if(!hasPerm(auth,'room-delete'))return res.status(403).json({ok:false});const id=String(req.body.id||'');if(id==='1'&&auth.role!=='owner')return res.status(403).json({ok:false,error:'غرفة المالك محمية'});delete roomRegistry[id];audit('room-delete',id);res.json({ok:true})});
+app.post('/admin/room-delete',(req,res)=>{const auth=requireAuth(req,res);if(!hasPerm(auth,'room-delete'))return res.status(403).json({ok:false});const id=String(req.body.id||'');if(id==='1'&&auth.role!=='owner')return res.status(403).json({ok:false,error:'غرفة المالك محمية'});{const rr=roomRegistry[id];tombstoneRoom(id,rr?rr.ownerId:'',rr?rr.name:'');}delete roomRegistry[id];scheduleSave();audit('room-delete',id);res.json({ok:true})});
 setTimeout(()=>{if(authAccounts['468972']&&!authAccounts['2000']){authAccounts['2000']=authAccounts['468972'];delete authAccounts['468972'];if(accounts['468972']){accounts['2000']=accounts['468972'];delete accounts['468972']}accounts['2000']=accounts['2000']||{coins:0};accounts['2000'].grants=[...new Set([...(accounts['2000'].grants||[]),'vip5','chess-king'])];accounts['2000'].vip=5;rememberIdAlias('468972','2000');scheduleSave()}},3000);
 app.get('/admin/status', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,uptime:process.uptime(),rooms:Object.keys(rooms).length,registryRooms:Object.keys(roomRegistry).length,users:Object.keys(authAccounts).length,reports:reports.filter(r=>r.status==='open').length,ledger:ledger.length}); });
 
@@ -2060,6 +2119,7 @@ setTimeout(()=>{for(const k of Object.keys(roomRegistry))if(roomRegistry[k].owne
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] }, maxHttpBufferSize: 1e6 });
 
+function emitPresence(roomKey){ try{ const rid=String(roomKey||'').replace(/^hala-room-/,''); io.emit('room-presence',{roomId:rid,listeners:liveListeners(rid),at:Date.now()}); }catch(e){} }
 function notifyBalance(userId, amount, type) {
   try {
     const a = accounts[String(userId)];
@@ -2680,6 +2740,7 @@ io.on('connection', (socket) => {
       seats: room.seats
     };
     socket.emit('room-state', state);
+    emitPresence(currentRoom);
     if (typeof ack === 'function') ack(state);
   });
 
@@ -2694,8 +2755,10 @@ io.on('connection', (socket) => {
       io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
       if (room.users.size === 0) delete rooms[currentRoom];
     }
+    const leftKey=currentRoom;
     socket.leave(currentRoom);
     currentRoom = null;
+    emitPresence(leftKey);
   });
 
   socket.on('room-sync', (payload = {}, ack) => {
@@ -2733,6 +2796,7 @@ io.on('connection', (socket) => {
       seats: room.seats
     };
     socket.emit('room-state', state);
+    emitPresence(currentRoom);
     if (typeof ack === 'function') ack(state);
   });
 
@@ -2783,7 +2847,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('gift', ({ to, gift, price } = {}) => {
-    if (!currentRoom) return;
+    if (!currentRoom || maintenanceOn()) return;
     io.to(currentRoom).emit('gift', { from: socket.id, fromName: userName, to, gift, price, at: Date.now() });
   });
 
@@ -2796,7 +2860,9 @@ io.on('connection', (socket) => {
     room.users.delete(socket.id);
     socket.to(currentRoom).emit('user-left', { id: socket.id, name: userName, roomId: currentRoom });
     io.to(currentRoom).emit('seats', room.seats, { roomId: currentRoom });
+    const discKey=currentRoom;
     if (room.users.size === 0) delete rooms[currentRoom];
+    emitPresence(discKey);
   });
 });
 
