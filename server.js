@@ -1694,18 +1694,16 @@ function ytOwnerSupportLevel(roomId){ const oid=ytRoomOwnerId(roomId);
   if(!oid)return 0; try{return levels100Of(oid).support.level;}catch(e){return 0;} }
 function ytRoomEligible(roomId){ return youtubeCfg().enabled; } /* HALA_YOUTUBE_OWNER_FIX_V1: بلا حاجز لفل — صاحب الغرفة بيشغّل دائماً */
 function ytCanControl(roomId,userId,role){
-  if(!youtubeCfg().enabled||!userId)return false;
-  if(role==='owner'||String(userId)==='1')return true;
-  if(!ytRoomEligible(roomId))return false;
-  if(String(userId)===ytRoomOwnerId(roomId))return true;
-  return !!((youtubePerms[String(roomId)]||{})[String(userId)]);
+  /* HALA_YOUTUBE_ANYONE_PLAY_V1: أي حدا بالغرفة بيقدر يشغّل يوتيوب،
+     مو بس صاحب الغرفة — زر التشغيل كان مخفي عن الكل تقريباً. */
+  return youtubeCfg().enabled;
 }
 function ytPermissionInfo(roomId,auth){
   const cfg=youtubeCfg(); const oid=ytRoomOwnerId(roomId);
   const isOwner=!!auth&&(auth.role==='owner'||String(auth.id)==='1'||String(auth.id)===oid);
   return {enabled:cfg.enabled,requiredLevel:cfg.requiredLevel,ownerId:oid||null,
     ownerSupportLevel:ytOwnerSupportLevel(roomId),eligible:ytRoomEligible(roomId),
-    isOwner,canControl:auth?ytCanControl(roomId,auth.id,auth.role):false,
+    isOwner,canControl:ytCanControl(roomId,auth?auth.id:null,auth?auth.role:null),
     perms:isOwner?Object.keys(youtubePerms[String(roomId)]||{}):[]};
 }
 app.get('/youtube/config',(req,res)=>{ const cfg=youtubeCfg();
@@ -3507,7 +3505,7 @@ io.on('connection', (socket) => {
       cur.updatedAt = now; roomYoutubeBroadcast(ytRoom); return;
     }
     if (!canControl)
-      return socket.emit('error', { message:'بس صاحب الغرفة أو مين عطاه إذن بيقدر يشغّل يوتيوب' });
+      return socket.emit('error', { message:'يوتيوب الغرف موقوف من الإدارة' });
     if (action === 'play') {
       const videoId = parseYoutubeId(payload.url || payload.videoId);
       if (!videoId) return socket.emit('error', { message:'الصق رابط يوتيوب صحيح' });
