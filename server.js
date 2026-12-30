@@ -2634,17 +2634,21 @@ function roomSongCanControl(st, socket, userId){
    والخادم بيزامن الفيديو والموضع والإيقاف وقائمة الانتظار والتصويت. */
 const roomYoutube = {}; // roomKey -> {videoId,title,by,byId,playing,position,startedAt,updatedAt,queue:[]}
 function parseYoutubeId(input){
-  const s=String(input||'').trim().slice(0,500);
+  let s=String(input||'').trim().slice(0,1000);
   if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  const found=s.match(/https?:\/\/[^\s"'<>]+|(?:www\.|m\.|music\.)?(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/[^\s"'<>]+/i);
+  if(found)s=found[0].replace(/[),.;]+$/,'');
+  if(!/^https?:\/\//i.test(s))s='https://'+s;
   let u; try{u=new URL(s);}catch(e){return null;}
   if(u.protocol!=='https:'&&u.protocol!=='http:')return null;
-  const h=u.hostname.toLowerCase().replace(/^www\.|^m\./,'');
+  const h=u.hostname.toLowerCase();
   let id=null;
-  if(h==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0];
-  else if(h==='youtube.com'||h==='youtube-nocookie.com'){
-    if(u.pathname==='/watch')id=u.searchParams.get('v');
-    else{const m=u.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/);id=m&&m[1];}
+  if(h==='youtu.be'||h.endsWith('.youtu.be'))id=u.pathname.split('/').filter(Boolean)[0];
+  else if(h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtube-nocookie.com'||h.endsWith('.youtube-nocookie.com')){
+    id=u.searchParams.get('v');
+    if(!id){const m=u.pathname.match(/\/(?:shorts|live|embed|v|clip)\/([A-Za-z0-9_-]{11})/);id=m&&m[1];}
   }
+  id=id&&decodeURIComponent(id).split(/[?&#/]/)[0];
   return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
 }
 function roomYoutubePublic(roomKey){
