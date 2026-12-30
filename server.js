@@ -22,7 +22,7 @@ let authAccounts = {}; // id -> {name, passHash, salt, createdAt}
 let idAliases = {}; // old account id -> current account id (tokens issued before an admin ID change)
 let roomRegistry = {};
 let roomTombstones = {}; // roomId -> {roomId,ownerId,name,at} deleted rooms never auto-return
-let ledger=[]; let rewardClaims={}; let serverEnvelopes={}; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
+let ledger=[]; let rewardClaims={}; let serverEnvelopes={}; let reports=[]; let blocks={}; let messages=[]; let groups={}; let agencies={}; let pushSubs=[]; let pushVapid=null; let pushQueue={}; // roomId -> {roomId,name,ownerId,ownerName,cover,category,hasPassword,passHash,updatedAt}
 const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex');
 function signToken(payload){ const body=Buffer.from(JSON.stringify({...payload,exp:Date.now()+1000*60*60*24*30})).toString('base64url'); const sig=crypto.createHmac('sha256',AUTH_SECRET).update(body).digest('base64url'); return body+'.'+sig; }
 function ensureKnownIdAliases(){
@@ -71,8 +71,8 @@ function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(room
 let dbPool=null, saveTimer=null;
 let dbHealthy=null, dbLastSaveOkAt=0, dbLastSaveError=''; // null=unknown yet
 let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[];
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -1394,7 +1394,7 @@ app.get('/admin/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth
 app.post('/admin/reports/:id', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'reports')) return res.status(403).json({ok:false,error:'forbidden'}); const r=reports.find(x=>x.id===req.params.id); if(r) r.status=String(req.body.status||'closed').slice(0,20); res.json({ok:true,report:r||null}); });
 app.post('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const target=String(req.body.targetId||'').slice(0,30); blocks[auth.id]=blocks[auth.id]||new Set(); if(req.body.unblock) blocks[auth.id].delete(target); else blocks[auth.id].add(target); res.json({ok:true,blocked:[...blocks[auth.id]]}); });
 app.get('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,blocked:[...(blocks[auth.id]||[])]}); });
-app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const toId=String(req.body.toId||'').slice(0,30); const groupId=String(req.body.groupId||'').slice(0,40); const text=String(req.body.text||'').slice(0,1000); if(!text||(!toId&&!groupId)) return res.status(400).json({ok:false,error:'message required'}); const m={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,fromName:auth.name||'',toId:toId||null,groupId:groupId||null,text,at:Date.now()}; messages.push(m); res.json({ok:true,message:m}); });
+app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const toId=String(req.body.toId||'').slice(0,30); const groupId=String(req.body.groupId||'').slice(0,40); const text=String(req.body.text||'').slice(0,1000); if(!text||(!toId&&!groupId)) return res.status(400).json({ok:false,error:'message required'}); const m={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,fromName:auth.name||'',toId:toId||null,groupId:groupId||null,text,at:Date.now()}; messages.push(m); try{ if(toId&&String(toId)!==String(auth.id)&&!(blocks[toId]&&blocks[toId].has(String(auth.id)))) sendPushToUser(toId,{title:'💬 '+(auth.name||'رسالة جديدة'),body:text.slice(0,120),tag:'hala-dm-'+auth.id}); else if(groupId&&groups[groupId]) for(const mem of groups[groupId].members) if(String(mem)!==String(auth.id)) sendPushToUser(mem,{title:'💬 '+(groups[groupId].name||'مجموعة'),body:(auth.name||'')+': '+text.slice(0,100),tag:'hala-group-'+groupId}); }catch(e){} scheduleSave(); res.json({ok:true,message:m}); });
 app.get('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const withId=String(req.query.with||''); const groupId=String(req.query.groupId||''); const list=messages.filter(m=>groupId?m.groupId===groupId:((m.fromId===auth.id&&m.toId===withId)||(m.fromId===withId&&m.toId===auth.id))); res.json({ok:true,messages:list.slice(-200)}); });
 
 // HALA_ADMIN_PRIVATE_MESSAGES_V1 owner-only private messages viewer
@@ -1417,7 +1417,131 @@ app.post('/agencies', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) re
 app.get('/agencies', (req,res)=>{ res.json({ok:true,agencies:Object.values(agencies).map(a=>({...a,memberCount:a.members.length,totalPoints:a.members.reduce((s,m)=>s+(m.points||0),0)}))}); });
 app.post('/agencies/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const a=agencies[req.params.id]; if(!a) return res.status(404).json({ok:false,error:'not found'}); if(!a.members.some(m=>m.userId===auth.id)) a.members.push({userId:auth.id,role:'member',points:0}); res.json({ok:true,agency:a}); });
 app.post('/translate', async (req,res)=>{ const text=String(req.body.text||'').slice(0,500); const from=String(req.body.from||'ar').slice(0,5); const to=String(req.body.to||'de').slice(0,5); if(!text) return res.status(400).json({ok:false,error:'text required'}); try{ const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+encodeURIComponent(from+'|'+to)); const j=await r.json(); res.json({ok:true,translated:(j.responseData&&j.responseData.translatedText)||text}); }catch(e){ res.status(502).json({ok:false,error:'translate unavailable'}); } });
-app.post('/push/subscribe', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; pushSubs.push({userId:auth.id,sub:req.body.subscription||null,at:Date.now()}); res.json({ok:true}); });
+/* ===== HALA_PUSH_V1: إشعارات دفع حقيقية (Web Push + قائمة APK) =====
+   Web: VAPID (RFC8292) + aes128gcm (RFC8291) بـ crypto المدمجة، بلا مكتبات.
+   المفاتيح: VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY من البيئة إن وُجدت، وإلا
+   تُولّد مرة وتُحفظ بالحالة (Postgres) حتى ما تتغير بعد إعادة التشغيل.
+   APK (WebView ما فيه PushManager): الخدمة الأصلية بتسحب /push/pending. */
+function b64u(buf){ return Buffer.from(buf).toString('base64url'); }
+function b64uDec(s){ return Buffer.from(String(s||''),'base64url'); }
+function vapidKeys(){
+  const envPub=process.env.VAPID_PUBLIC_KEY, envPriv=process.env.VAPID_PRIVATE_KEY;
+  if(envPub&&envPriv) return {publicKey:envPub,privateKey:envPriv};
+  if(pushVapid&&pushVapid.publicKey&&pushVapid.privateKey) return pushVapid;
+  const {publicKey,privateKey}=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'});
+  const pubJwk=publicKey.export({format:'jwk'}), privJwk=privateKey.export({format:'jwk'});
+  const raw=Buffer.concat([Buffer.from([4]),b64uDec(pubJwk.x),b64uDec(pubJwk.y)]);
+  pushVapid={publicKey:b64u(raw),privateKey:privJwk.d,createdAt:Date.now()};
+  scheduleSave();
+  return pushVapid;
+}
+function vapidJwt(audience){
+  const keys=vapidKeys();
+  const raw=b64uDec(keys.publicKey);
+  const jwk={kty:'EC',crv:'P-256',x:b64u(raw.subarray(1,33)),y:b64u(raw.subarray(33,65)),d:keys.privateKey};
+  const head=b64u(JSON.stringify({typ:'JWT',alg:'ES256'}));
+  const body=b64u(JSON.stringify({aud:audience,exp:Math.floor(Date.now()/1000)+12*3600,
+    sub:process.env.VAPID_SUBJECT||'https://muhammad-hala.github.io/hala-chat-live/'}));
+  const data=head+'.'+body;
+  const sig=crypto.sign('sha256',Buffer.from(data),
+    {key:crypto.createPrivateKey({key:jwk,format:'jwk'}),dsaEncoding:'ieee-p1363'});
+  return data+'.'+b64u(sig);
+}
+function hkdfExpand(prk,info,len){
+  const out=[]; let t=Buffer.alloc(0), n=1, got=0;
+  while(got<len){ t=crypto.createHmac('sha256',prk).update(Buffer.concat([t,info,Buffer.from([n++])])).digest(); out.push(t); got+=t.length; }
+  return Buffer.concat(out).subarray(0,len);
+}
+function encryptPushPayload(sub,plaintext){
+  const uaPublic=b64uDec(sub.keys.p256dh), authSecret=b64uDec(sub.keys.auth);
+  const ecdh=crypto.createECDH('prime256v1'); ecdh.generateKeys();
+  const asPublic=ecdh.getPublicKey();
+  const secret=ecdh.computeSecret(uaPublic);
+  const salt=crypto.randomBytes(16);
+  const prkKey=crypto.createHmac('sha256',authSecret).update(secret).digest();
+  const keyInfo=Buffer.concat([Buffer.from('WebPush: info\0'),uaPublic,asPublic]);
+  const ikm=hkdfExpand(prkKey,keyInfo,32);
+  const prk=crypto.createHmac('sha256',salt).update(ikm).digest();
+  const cek=hkdfExpand(prk,Buffer.from('Content-Encoding: aes128gcm\0'),16);
+  const nonce=hkdfExpand(prk,Buffer.from('Content-Encoding: nonce\0'),12);
+  const cipher=crypto.createCipheriv('aes-128-gcm',cek,nonce);
+  const ct=Buffer.concat([cipher.update(Buffer.concat([Buffer.from(plaintext),Buffer.from([2])])),cipher.final(),cipher.getAuthTag()]);
+  const rs=Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt,rs,Buffer.from([asPublic.length]),asPublic,ct]);
+}
+async function sendWebPush(entry,payload){
+  const sub=entry.sub;
+  const aud=new URL(sub.endpoint).origin;
+  const body=encryptPushPayload(sub,JSON.stringify(payload));
+  const r=await fetch(sub.endpoint,{method:'POST',headers:{
+    'TTL':'86400','Urgency':'normal','Content-Encoding':'aes128gcm',
+    'Content-Type':'application/octet-stream',
+    'Authorization':'vapid t='+vapidJwt(aud)+', k='+vapidKeys().publicKey},body});
+  if(r.status===404||r.status===410){ pushSubs=pushSubs.filter(x=>x!==entry); scheduleSave(); }
+  return r.status;
+}
+/* يبعت إشعار لمستخدم: ويب فوراً + قائمة APK إن عنده تطبيق مسجّل */
+function sendPushToUser(userId,notif){
+  userId=String(userId||''); if(!userId) return {web:0,queued:0};
+  const payload={title:String(notif.title||'حلا شات').slice(0,80),
+    body:String(notif.body||'').slice(0,200),url:notif.url||'./',
+    tag:notif.tag||'hala',at:Date.now()};
+  const mine=pushSubs.filter(x=>String(x.userId)===userId);
+  let web=0,queued=0;
+  for(const e of mine){ if(e.sub&&e.sub.endpoint&&e.sub.keys){ web++;
+    sendWebPush(e,payload).catch(()=>{}); } }
+  if(mine.some(x=>x.apk)){
+    const q=pushQueue[userId]=pushQueue[userId]||[];
+    const cutoff=Date.now()-7*24*3600*1000;
+    while(q.length&&q[0].at<cutoff) q.shift();
+    q.push({id:crypto.randomBytes(8).toString('hex'),...payload});
+    if(q.length>50) pushQueue[userId]=q.slice(-50);
+    queued=1;
+  }
+  if(web||queued) scheduleSave();
+  return {web,queued};
+}
+app.get('/push/key',(req,res)=>{ try{ res.json({ok:true,publicKey:vapidKeys().publicKey}); }
+  catch(e){ res.status(500).json({ok:false,error:'push unavailable'}); } });
+app.post('/push/subscribe',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const userId=String(auth.id);
+  if(req.body&&req.body.apk){
+    if(!pushSubs.some(x=>String(x.userId)===userId&&x.apk))
+      pushSubs.push({userId,apk:true,device:String(req.body.device||'').slice(0,80),at:Date.now()});
+    scheduleSave(); return res.json({ok:true,apk:true});
+  }
+  const sub=req.body&&req.body.subscription;
+  if(!sub||!String(sub.endpoint||'').startsWith('https://')||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)
+    return res.status(400).json({ok:false,error:'invalid subscription'});
+  pushSubs=pushSubs.filter(x=>!(x.sub&&x.sub.endpoint===sub.endpoint));
+  pushSubs.push({userId,sub:{endpoint:String(sub.endpoint).slice(0,1000),
+    keys:{p256dh:String(sub.keys.p256dh).slice(0,200),auth:String(sub.keys.auth).slice(0,100)}},at:Date.now()});
+  const mine=pushSubs.filter(x=>String(x.userId)===userId&&x.sub);
+  if(mine.length>10){ const drop=new Set(mine.slice(0,mine.length-10)); pushSubs=pushSubs.filter(x=>!drop.has(x)); }
+  scheduleSave(); res.json({ok:true,subs:pushSubs.filter(x=>String(x.userId)===userId).length}); });
+app.post('/push/unsubscribe',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const userId=String(auth.id), ep=String((req.body&&req.body.endpoint)||'');
+  pushSubs=pushSubs.filter(x=>String(x.userId)!==userId||(req.body&&req.body.apk?!x.apk:!(x.sub&&x.sub.endpoint===ep)));
+  scheduleSave(); res.json({ok:true}); });
+app.post('/push/test',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const r=sendPushToUser(auth.id,{title:'🔔 حلا شات',body:'الإشعارات شغالة ✓ هيك بيوصلك الإشعار والتطبيق مسكر.',tag:'hala-test'});
+  res.json({ok:true,...r}); });
+app.get('/push/pending',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  res.json({ok:true,items:(pushQueue[String(auth.id)]||[]).slice(-50)}); });
+app.post('/push/ack',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const ids=new Set((req.body&&req.body.ids)||[]);
+  const uid=String(auth.id);
+  if(pushQueue[uid]) pushQueue[uid]=pushQueue[uid].filter(x=>!ids.has(x.id));
+  scheduleSave(); res.json({ok:true}); });
+app.post('/admin/push-broadcast',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const title=String(req.body.title||'📣 حلا شات').slice(0,80), body=String(req.body.body||'').slice(0,200);
+  if(!body) return res.status(400).json({ok:false,error:'body required'});
+  const users=[...new Set(pushSubs.map(x=>String(x.userId)))];
+  let web=0,queued=0;
+  for(const u of users){ const r=sendPushToUser(u,{title,body,tag:'hala-broadcast'}); web+=r.web; queued+=r.queued; }
+  audit('push-broadcast',title+' -> '+users.length+' users'); scheduleSave();
+  res.json({ok:true,users:users.length,web,queued}); });
 app.get('/admin/backup', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,at:Date.now(),accounts:Object.fromEntries(Object.entries(accounts).map(([id,a])=>[id,{coins:a.coins,name:a.name,updatedAt:a.updatedAt}])),authUsers:Object.entries(authAccounts).map(([id,a])=>({id,name:a.name,createdAt:a.createdAt})),rooms:Object.values(roomRegistry).map(publicRoom),ledger,reports,agencies:Object.values(agencies),groups:Object.values(groups)}); });
 
 /* Full-state backup/restore (owner only). The download contains password
