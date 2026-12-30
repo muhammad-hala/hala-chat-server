@@ -70,9 +70,9 @@ function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(room
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
 let dbHealthy=null, dbLastSaveOkAt=0, dbLastSaveError=''; // null=unknown yet
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[];
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[]; let socialTasks=null; let socialClaims={}; let youtubeConfig=null; let youtubePerms={}; let youtubeLog=[]; /* HALA_YOUTUBE_FOLLOW_V1 */
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,socialTasks,socialClaims,youtubeConfig,youtubePerms,youtubeLog,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; socialTasks=st.socialTasks||null; socialClaims=st.socialClaims||{}; youtubeConfig=st.youtubeConfig||null; youtubePerms=st.youtubePerms||{}; youtubeLog=st.youtubeLog||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -596,7 +596,7 @@ function maintenanceOn(){
   if(process.env.MAINTENANCE_AUTO!=='0' && dbPool && dbHealthy===false) return true;
   return false;
 }
-const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)))/;
+const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|social-tasks\/request|admin\/social-tasks\/review|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)))/;
 app.use((req,res,next)=>{
   if(req.method==='POST' && maintenanceOn() && MONEY_POST.test(req.path)){
     return res.status(503).json({ok:false,error:'maintenance',message:MAINTENANCE_MSG});
@@ -1582,6 +1582,166 @@ app.post('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)ret
 app.post('/admin/user-password',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||''),pw=String(req.body.password||'');if(!authAccounts[id]||pw.length<6)return res.status(400).json({ok:false});authAccounts[id].salt=require('crypto').randomBytes(16).toString('hex');authAccounts[id].passHash=hashPass(pw,authAccounts[id].salt);audit('user-password',id);res.json({ok:true})});
 app.post('/admin/create-room',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'rooms'))return res.status(403).json({ok:false});const ownerId=String(req.body.ownerId||'').trim(),name=String(req.body.name||'').trim().slice(0,60);if(!ownerId||!name)return res.status(400).json({ok:false,error:'آيدي صاحب الغرفة واسمها لازمين'});if(isBlockedRoomName(name))return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});if(!authAccounts[ownerId])return res.status(404).json({ok:false,error:'حساب صاحب الغرفة مو موجود'});if(auth.role!=='owner'&&((ownerId==='1'||ownerId==='2')||roomRegistry[ownerId]))return res.status(403).json({ok:false,error:'ما فيك تنشئ أو تبدل غرفة موجودة، وغرفة 1 و2 بس للمالك'});delete roomTombstones[ownerId];roomRegistry[ownerId]={roomId:ownerId,name,ownerId,ownerName:authAccounts[ownerId]?.name||'Walaa',category:'chat',updatedAt:Date.now()};audit('create-room',ownerId+' '+name);res.json({ok:true,room:publicRoom(roomRegistry[ownerId])})});
 
+/* ===== HALA_YOUTUBE_FOLLOW_V1: متابعة تيك توك/يوتيوب + يوتيوب الغرف =====
+   المتابعة: الرابط والمكافأة والتفعيل من لوحة التحكم. المستخدم بيطلب
+   بعد المتابعة، والمالك بيراجع؛ القبول بيضيف المكافأة مرة وحدة بس لكل
+   حساب ولكل مهمة (سجل ledger بمعرّف ثابت، فإعادة القبول ما بتكرر).
+   يوتيوب الغرف: الحالة والمزامنة تحت عند roomYoutube. */
+const SOCIAL_TASK_IDS=['tiktok','youtube'];
+function socialCfg(){
+  if(!socialTasks||typeof socialTasks!=='object')socialTasks={};
+  for(const t of SOCIAL_TASK_IDS){
+    if(!socialTasks[t]||typeof socialTasks[t]!=='object')socialTasks[t]={};
+    const c=socialTasks[t];
+    c.url=String(c.url||'').slice(0,500);
+    c.enabled=c.enabled!==false;
+    c.reward=Math.min(100000,Math.max(0,Math.floor(Number(c.reward==null?100:c.reward))||0));
+  }
+  return socialTasks;
+}
+function validSocialUrl(task,url){
+  url=String(url||'').trim(); if(!url)return '';
+  let u; try{u=new URL(url);}catch(e){return null;}
+  if(u.protocol!=='https:')return null;
+  const h=u.hostname.toLowerCase();
+  const ok=task==='tiktok'?(h==='tiktok.com'||h.endsWith('.tiktok.com'))
+    :(h==='youtube.com'||h.endsWith('.youtube.com')||h==='youtu.be');
+  return ok?url.slice(0,500):null;
+}
+function socialClaimOf(userId,task){
+  const c=(socialClaims[String(userId)]||{})[task];
+  return c?{status:c.status,requestedAt:c.requestedAt||null,reviewedAt:c.reviewedAt||null,reward:c.reward||0}:null;
+}
+function socialPublic(auth){
+  const cfg=socialCfg(); const out={};
+  for(const t of SOCIAL_TASK_IDS)out[t]={url:cfg[t].url,enabled:cfg[t].enabled,reward:cfg[t].reward,
+    claim:auth?socialClaimOf(auth.id,t):null};
+  return out;
+}
+app.get('/social-tasks',(req,res)=>{ const auth=verifyToken(bearer(req));
+  res.json({ok:true,tasks:socialPublic(auth&&auth.id?auth:null)}); });
+app.post('/social-tasks/request',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  const task=String(req.body.task||'');
+  if(!SOCIAL_TASK_IDS.includes(task))return res.status(400).json({ok:false,error:'مهمة غير صالحة'});
+  const cfg=socialCfg()[task];
+  if(!cfg.enabled||!cfg.url)return res.status(400).json({ok:false,error:'المهمة مو مفعّلة بعد'});
+  socialClaims[String(auth.id)]=socialClaims[String(auth.id)]||{};
+  const prev=socialClaims[String(auth.id)][task];
+  if(prev&&prev.status==='approved')return res.json({ok:true,duplicate:true,claim:socialClaimOf(auth.id,task)});
+  if(prev&&prev.status==='pending')return res.json({ok:true,duplicate:true,claim:socialClaimOf(auth.id,task)});
+  socialClaims[String(auth.id)][task]={status:'pending',requestedAt:Date.now(),reviewedAt:null,by:null,reward:cfg.reward};
+  audit('social-follow-request',task+' user '+auth.id); scheduleSave();
+  res.json({ok:true,claim:socialClaimOf(auth.id,task)}); });
+app.get('/admin/social-tasks',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  const claims=[];
+  for(const [uid,byTask] of Object.entries(socialClaims||{}))
+    for(const t of SOCIAL_TASK_IDS){ const c=byTask&&byTask[t]; if(!c)continue;
+      claims.push({userId:uid,name:(authAccounts[uid]&&authAccounts[uid].name)||(accounts[uid]&&accounts[uid].name)||'',
+        task:t,status:c.status,requestedAt:c.requestedAt||null,reviewedAt:c.reviewedAt||null,reward:c.reward||0}); }
+  claims.sort((a,b)=>(b.requestedAt||0)-(a.requestedAt||0));
+  res.json({ok:true,config:socialCfg(),claims:claims.slice(0,500)}); });
+app.post('/admin/social-tasks/config',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  const cfg=socialCfg();
+  for(const t of SOCIAL_TASK_IDS){
+    const incoming=req.body[t]; if(!incoming||typeof incoming!=='object')continue;
+    if(incoming.url!==undefined){ const v=validSocialUrl(t,incoming.url);
+      if(v===null)return res.status(400).json({ok:false,error:'رابط '+(t==='tiktok'?'تيك توك':'يوتيوب')+' لازم يكون https من الموقع الرسمي'});
+      cfg[t].url=v; }
+    if(incoming.enabled!==undefined)cfg[t].enabled=incoming.enabled!==false;
+    if(incoming.reward!==undefined)cfg[t].reward=Math.min(100000,Math.max(0,Math.floor(Number(incoming.reward))||0));
+  }
+  audit('social-follow-config',JSON.stringify(cfg)); scheduleSave();
+  try{io.emit('content-update',{section:'social-tasks',at:Date.now()});}catch(e){}
+  res.json({ok:true,config:cfg}); });
+app.post('/admin/social-tasks/review',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  const task=String(req.body.task||''), userId=String(resolveAccountId(String(req.body.userId||'').trim()));
+  const decision=String(req.body.decision||'');
+  if(!SOCIAL_TASK_IDS.includes(task)||!['approve','reject'].includes(decision))
+    return res.status(400).json({ok:false,error:'طلب مراجعة غير صالح'});
+  const claim=socialClaims[userId]&&socialClaims[userId][task];
+  if(!claim)return res.status(404).json({ok:false,error:'ما في طلب لهالحساب'});
+  if(claim.status==='approved')return res.json({ok:true,duplicate:true,claim:socialClaimOf(userId,task),balance:ensureAccount(userId).coins});
+  if(decision==='reject'){
+    claim.status='rejected'; claim.reviewedAt=Date.now(); claim.by=String(auth.id);
+    audit('social-follow-reject',task+' user '+userId); scheduleSave();
+    return res.json({ok:true,claim:socialClaimOf(userId,task)}); }
+  const reward=Math.max(0,Math.floor(Number(claim.reward==null?socialCfg()[task].reward:claim.reward))||0);
+  const acct=ensureAccount(userId);
+  const eid='social-follow:'+task+':'+userId;
+  let credited=0;
+  if(!ledger.some(e=>e.id===eid)){
+    acct.coins=(acct.coins||0)+reward; acct.updatedAt=Date.now(); credited=reward;
+    pushLedger({id:eid,userId,amount:reward,type:'social-follow',
+      note:'مكافأة متابعة '+(task==='tiktok'?'تيك توك':'يوتيوب'),at:Date.now()});
+  }
+  claim.status='approved'; claim.reviewedAt=Date.now(); claim.by=String(auth.id); claim.reward=reward;
+  audit('social-follow-approve',task+' user '+userId+' +'+credited); scheduleSave();
+  try{notifyBalance(userId,credited,'social-follow');}catch(e){}
+  res.json({ok:true,credited,balance:acct.coins,claim:socialClaimOf(userId,task)}); });
+
+/* يوتيوب الغرف — الإعداد والإذن. التشغيل نفسه عند roomYoutube تحت. */
+function youtubeCfg(){
+  if(!youtubeConfig||typeof youtubeConfig!=='object')youtubeConfig={};
+  youtubeConfig.enabled=youtubeConfig.enabled!==false;
+  youtubeConfig.requiredLevel=Math.min(100,Math.max(1,Math.floor(Number(youtubeConfig.requiredLevel==null?30:youtubeConfig.requiredLevel))||30));
+  return youtubeConfig;
+}
+function ytRoomOwnerId(roomId){ const r=roomRegistry[String(roomId)]; return r?String(r.ownerId||''):''; }
+function ytOwnerSupportLevel(roomId){ const oid=ytRoomOwnerId(roomId);
+  if(!oid)return 0; try{return levels100Of(oid).support.level;}catch(e){return 0;} }
+function ytRoomEligible(roomId){ const cfg=youtubeCfg();
+  return cfg.enabled&&(String(roomId)==='1'||ytRoomOwnerId(roomId)==='1'||ytOwnerSupportLevel(roomId)>=cfg.requiredLevel); }
+function ytCanControl(roomId,userId,role){
+  if(!youtubeCfg().enabled||!userId)return false;
+  if(role==='owner'||String(userId)==='1')return true;
+  if(!ytRoomEligible(roomId))return false;
+  if(String(userId)===ytRoomOwnerId(roomId))return true;
+  return !!((youtubePerms[String(roomId)]||{})[String(userId)]);
+}
+function ytPermissionInfo(roomId,auth){
+  const cfg=youtubeCfg(); const oid=ytRoomOwnerId(roomId);
+  const isOwner=!!auth&&(auth.role==='owner'||String(auth.id)==='1'||String(auth.id)===oid);
+  return {enabled:cfg.enabled,requiredLevel:cfg.requiredLevel,ownerId:oid||null,
+    ownerSupportLevel:ytOwnerSupportLevel(roomId),eligible:ytRoomEligible(roomId),
+    isOwner,canControl:auth?ytCanControl(roomId,auth.id,auth.role):false,
+    perms:isOwner?Object.keys(youtubePerms[String(roomId)]||{}):[]};
+}
+app.get('/youtube/config',(req,res)=>{ const cfg=youtubeCfg();
+  res.json({ok:true,enabled:cfg.enabled,requiredLevel:cfg.requiredLevel}); });
+app.get('/youtube/permission',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  const roomId=String(req.query.roomId||'').replace(/^hala-room-/,'');
+  if(!/^[0-9]{1,10}$/.test(roomId))return res.status(400).json({ok:false,error:'غرفة غير صالحة'});
+  res.json({ok:true,...ytPermissionInfo(roomId,auth)}); });
+app.post('/youtube/permission',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  const roomId=String(req.body.roomId||'').replace(/^hala-room-/,'');
+  const userId=String(resolveAccountId(String(req.body.userId||'').trim()));
+  if(!/^[0-9]{1,10}$/.test(roomId)||!userId)return res.status(400).json({ok:false,error:'غرفة أو آيدي غير صالح'});
+  const isRoomOwner=String(auth.id)===ytRoomOwnerId(roomId);
+  if(auth.role!=='owner'&&String(auth.id)!=='1'&&!isRoomOwner)
+    return res.status(403).json({ok:false,error:'بس صاحب الغرفة بيمنح إذن يوتيوب'});
+  if(!authAccounts[userId]&&userId!=='1')return res.status(404).json({ok:false,error:'الآيدي مو موجود'});
+  youtubePerms[roomId]=youtubePerms[roomId]||{};
+  if(req.body.grant===false)delete youtubePerms[roomId][userId];
+  else youtubePerms[roomId][userId]={by:String(auth.id),at:Date.now()};
+  audit('youtube-permission',roomId+' user '+userId+' '+(req.body.grant===false?'revoke':'grant'));
+  scheduleSave();
+  try{io.to('hala-room-'+roomId).emit('yt-permission-refresh',{roomId});}catch(e){}
+  res.json({ok:true,...ytPermissionInfo(roomId,auth)}); });
+app.get('/admin/youtube',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  res.json({ok:true,config:youtubeCfg(),log:(youtubeLog||[]).slice(-200).reverse()}); });
+app.post('/admin/youtube/config',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)return;
+  if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
+  const cfg=youtubeCfg();
+  if(req.body.enabled!==undefined)cfg.enabled=req.body.enabled!==false;
+  if(req.body.requiredLevel!==undefined)
+    cfg.requiredLevel=Math.min(100,Math.max(1,Math.floor(Number(req.body.requiredLevel))||30));
+  audit('youtube-config',JSON.stringify(cfg)); scheduleSave();
+  try{io.emit('yt-permission-refresh',{});}catch(e){}
+  res.json({ok:true,config:cfg}); });
 const ADMIN_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings','contests'];
 app.get('/content/:section',(req,res)=>{const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});res.json({ok:true,section:sec,items:(adminCollections[sec]||[]).filter(x=>x.enabled!==false)})});
 app.get('/admin/collections',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,collections:adminCollections})});
@@ -2469,6 +2629,47 @@ function roomSongCanControl(st, socket, userId){
 /* ===== Stage 1 online games: chess + ludo (server-authoritative) =====
    Tables live in memory on this server instance. Every move/dice roll is
    validated here; clients only send intentions (from/to, piece index). */
+/* HALA_YOUTUBE_FOLLOW_V1: يوتيوب الغرفة — واحد بيشغّل والكل بيتفرج سوا.
+   الحالة بالذاكرة متل الأغاني. المشغّل الرسمي المضمّن عند العميل،
+   والخادم بيزامن الفيديو والموضع والإيقاف وقائمة الانتظار والتصويت. */
+const roomYoutube = {}; // roomKey -> {videoId,title,by,byId,playing,position,startedAt,updatedAt,queue:[]}
+function parseYoutubeId(input){
+  const s=String(input||'').trim().slice(0,500);
+  if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  let u; try{u=new URL(s);}catch(e){return null;}
+  if(u.protocol!=='https:'&&u.protocol!=='http:')return null;
+  const h=u.hostname.toLowerCase().replace(/^www\.|^m\./,'');
+  let id=null;
+  if(h==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0];
+  else if(h==='youtube.com'||h==='youtube-nocookie.com'){
+    if(u.pathname==='/watch')id=u.searchParams.get('v');
+    else{const m=u.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/);id=m&&m[1];}
+  }
+  return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
+}
+function roomYoutubePublic(roomKey){
+  const st=roomYoutube[roomKey];
+  if(!st)return null;
+  const pos=st.videoId&&st.playing?st.position+Math.max(0,(Date.now()-st.startedAt)/1000):(st.position||0);
+  return {roomId:roomKey,videoId:st.videoId||null,title:st.title||'',by:st.by||'',byId:st.byId||null,
+    playing:!!(st.videoId&&st.playing),position:Math.round(pos*10)/10,serverNow:Date.now(),updatedAt:st.updatedAt,
+    queue:(st.queue||[]).map(q=>({qid:q.qid,videoId:q.videoId,title:q.title||'',by:q.by,byId:q.byId,
+      votes:(q.votes||[]).length,voters:q.votes||[],at:q.at}))};
+}
+function roomYoutubeBroadcast(roomKey){
+  io.to(roomKey).emit('room-youtube',roomYoutubePublic(roomKey)||
+    {roomId:roomKey,videoId:null,playing:false,stopped:true,queue:[],serverNow:Date.now()});
+}
+function roomYoutubePlay(roomKey,item,by,byId){
+  const prev=roomYoutube[roomKey]||{queue:[]};
+  roomYoutube[roomKey]={videoId:item.videoId,title:String(item.title||'').slice(0,120),
+    by,byId,playing:true,position:0,startedAt:Date.now(),updatedAt:Date.now(),queue:prev.queue||[]};
+  youtubeLog.push({roomId:String(roomKey).replace(/^hala-room-/,''),videoId:item.videoId,
+    title:String(item.title||'').slice(0,120),by,byId:byId||null,at:Date.now()});
+  if(youtubeLog.length>1000)youtubeLog=youtubeLog.slice(-1000);
+  scheduleSave(); roomYoutubeBroadcast(roomKey);
+}
+
 const gameTables = new Map(); // id -> table
 const GAME_SAFE = new Set([0,8,13,21,26,34,39,47]);
 function gameIdentity(socket, payload={}){
@@ -3028,6 +3229,7 @@ io.on('connection', (socket) => {
   let userName = 'ضيف';
   let songRoom = null;      /* HALA_ROOM_SONG_V1: قناة أغنية منفصلة عن حضور الغرفة */
   let songUserId = null;
+  let ytRoom = null; let ytUserId = null; let ytRole = null; let ytName = 'ضيف'; let ytLastAt = 0; /* HALA_YOUTUBE_FOLLOW_V1 */
   let songName = 'ضيف';
   let songLastAt = 0;
 
@@ -3249,12 +3451,103 @@ io.on('connection', (socket) => {
     roomSongBroadcast(songRoom);
   });
 
+/* HALA_YOUTUBE_FOLLOW_V1: قناة يوتيوب منفصلة عن حضور الغرفة */
+  socket.on('yt-join', (payload = {}) => {
+    const key = String(payload.roomId || '').slice(0, 80);
+    if (!/^hala-room-[0-9]{1,10}$/.test(key)) return;
+    const auth = verifyToken(payload.token);
+    ytUserId = auth ? auth.id : null;
+    ytRole = auth ? auth.role : null;
+    ytName = String((auth && authAccounts[auth.id] && authAccounts[auth.id].name) || payload.name || 'ضيف').slice(0, 30);
+    if (ytRoom && ytRoom !== key) socket.leave(ytRoom);
+    ytRoom = key;
+    socket.join(ytRoom);
+    socket.emit('room-youtube', roomYoutubePublic(ytRoom) ||
+      { roomId:ytRoom, videoId:null, playing:false, stopped:true, queue:[], serverNow:Date.now() });
+    socket.emit('yt-permission', ytPermissionInfo(key.replace(/^hala-room-/,''), auth));
+  });
+
+  socket.on('yt-leave', () => {
+    if (ytRoom) socket.leave(ytRoom);
+    ytRoom = null;
+  });
+
+  socket.on('room-youtube', (payload = {}) => {
+    if (!ytRoom || maintenanceOn()) return;
+    const now = Date.now();
+    if (now - ytLastAt < 400) return;
+    ytLastAt = now;
+    const roomId = ytRoom.replace(/^hala-room-/, '');
+    const action = String(payload.action || '');
+    const st = roomYoutube[ytRoom];
+    const canControl = ytCanControl(roomId, ytUserId, ytRole);
+    if (action === 'queue-add' || action === 'vote') {
+      if (!ytUserId) return socket.emit('error', { message:'سجّل دخولك أولاً' });
+      if (!youtubeCfg().enabled) return socket.emit('error', { message:'يوتيوب الغرف موقوف من الإدارة' });
+      const cur = st || (roomYoutube[ytRoom] = { videoId:null, playing:false, position:0, startedAt:now, updatedAt:now, queue:[] });
+      if (action === 'queue-add') {
+        const videoId = parseYoutubeId(payload.url || payload.videoId);
+        if (!videoId) return socket.emit('error', { message:'الصق رابط يوتيوب صحيح' });
+        if (cur.videoId === videoId || cur.queue.some(q => q.videoId === videoId))
+          return socket.emit('error', { message:'هالفيديو موجود أصلاً' });
+        if (cur.queue.length >= 20) return socket.emit('error', { message:'قائمة الانتظار مليانة' });
+        cur.queue.push({ qid:'q'+crypto.randomBytes(5).toString('hex'), videoId,
+          title:String(payload.title||'').slice(0,120), by:ytName, byId:String(ytUserId), votes:[], at:now });
+      } else {
+        const item = cur.queue.find(q => q.qid === String(payload.qid || ''));
+        if (!item) return;
+        const uid = String(ytUserId);
+        item.votes = item.votes || [];
+        const i = item.votes.indexOf(uid);
+        if (i >= 0) item.votes.splice(i, 1); else item.votes.push(uid);
+      }
+      cur.updatedAt = now; roomYoutubeBroadcast(ytRoom); return;
+    }
+    if (!canControl)
+      return socket.emit('error', { message: ytRoomEligible(roomId)
+        ? 'بس صاحب الغرفة أو مين عطاه إذن بيقدر يشغّل يوتيوب'
+        : 'يوتيوب بيفتح لما لفل دعم صاحب الغرفة يوصل ' + youtubeCfg().requiredLevel });
+    if (action === 'play') {
+      const videoId = parseYoutubeId(payload.url || payload.videoId);
+      if (!videoId) return socket.emit('error', { message:'الصق رابط يوتيوب صحيح' });
+      if (st) st.queue = (st.queue || []).filter(q => q.videoId !== videoId);
+      roomYoutubePlay(ytRoom, { videoId, title:payload.title }, ytName, ytUserId);
+      return;
+    }
+    if (!st) return;
+    if (action === 'pause') {
+      const p = Number(payload.position);
+      st.position = Number.isFinite(p) && p >= 0 ? Math.min(86400, p)
+        : (st.playing ? st.position + Math.max(0, (now - st.startedAt) / 1000) : st.position);
+      st.playing = false; st.startedAt = now; st.updatedAt = now;
+    } else if (action === 'resume') {
+      if (!st.videoId) return;
+      st.playing = true; st.startedAt = now; st.updatedAt = now;
+    } else if (action === 'seek') {
+      st.position = Math.max(0, Math.min(86400, Number(payload.position) || 0));
+      st.startedAt = now; st.updatedAt = now;
+    } else if (action === 'next') {
+      const q = (st.queue || []).slice().sort((a,b) =>
+        ((b.votes||[]).length - (a.votes||[]).length) || (a.at - b.at))[0];
+      if (!q) { st.videoId = null; st.playing = false; st.position = 0; st.updatedAt = now; }
+      else { st.queue = st.queue.filter(x => x.qid !== q.qid);
+        roomYoutubePlay(ytRoom, q, ytName, ytUserId); return; }
+    } else if (action === 'queue-remove') {
+      st.queue = (st.queue || []).filter(q => q.qid !== String(payload.qid || ''));
+      st.updatedAt = now;
+    } else if (action === 'stop') {
+      st.videoId = null; st.title = ''; st.playing = false; st.position = 0; st.updatedAt = now;
+    } else return;
+    roomYoutubeBroadcast(ytRoom);
+  });
+
   socket.on('gift', ({ to, gift, price } = {}) => {
     if (!currentRoom || maintenanceOn()) return;
     io.to(currentRoom).emit('gift', { from: socket.id, fromName: userName, to, gift, price, at: Date.now() });
   });
 
   socket.on('disconnect', () => {
+    if (ytRoom) { const yk = ytRoom; setTimeout(() => { const r = io.sockets.adapter.rooms.get(yk); if (!r || r.size === 0) delete roomYoutube[yk]; }, 3000); }
     if (!currentRoom) return;
     const room = rooms[currentRoom];
     if (!room || !room.users.has(socket.id)) return;
