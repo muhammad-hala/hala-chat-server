@@ -1692,8 +1692,7 @@ function youtubeCfg(){
 function ytRoomOwnerId(roomId){ const r=roomRegistry[String(roomId)]; return r?String(r.ownerId||''):''; }
 function ytOwnerSupportLevel(roomId){ const oid=ytRoomOwnerId(roomId);
   if(!oid)return 0; try{return levels100Of(oid).support.level;}catch(e){return 0;} }
-function ytRoomEligible(roomId){ const cfg=youtubeCfg();
-  return cfg.enabled&&(String(roomId)==='1'||ytRoomOwnerId(roomId)==='1'||ytOwnerSupportLevel(roomId)>=cfg.requiredLevel); }
+function ytRoomEligible(roomId){ return youtubeCfg().enabled; } /* HALA_YOUTUBE_OWNER_FIX_V1: بلا حاجز لفل — صاحب الغرفة بيشغّل دائماً */
 function ytCanControl(roomId,userId,role){
   if(!youtubeCfg().enabled||!userId)return false;
   if(role==='owner'||String(userId)==='1')return true;
@@ -3508,9 +3507,7 @@ io.on('connection', (socket) => {
       cur.updatedAt = now; roomYoutubeBroadcast(ytRoom); return;
     }
     if (!canControl)
-      return socket.emit('error', { message: ytRoomEligible(roomId)
-        ? 'بس صاحب الغرفة أو مين عطاه إذن بيقدر يشغّل يوتيوب'
-        : 'يوتيوب بيفتح لما لفل دعم صاحب الغرفة يوصل ' + youtubeCfg().requiredLevel });
+      return socket.emit('error', { message:'بس صاحب الغرفة أو مين عطاه إذن بيقدر يشغّل يوتيوب' });
     if (action === 'play') {
       const videoId = parseYoutubeId(payload.url || payload.videoId);
       if (!videoId) return socket.emit('error', { message:'الصق رابط يوتيوب صحيح' });
