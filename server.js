@@ -565,6 +565,20 @@ function deviceInfoOf(id){
   if(!d) return null;
   const out={...d};
   if(!out.modelName){ const f=friendlyModelName(out.model||out.device); if(f) out.modelName=f; }
+  /* Old records (before V2) have a stored IP but no country yet: fill it
+     in on read so the admin profile shows country/city/ISP without the
+     user having to reopen the app first. */
+  if(out.ip&&!out.ipCountry){
+    lookupIpInfo(out.ip).then(geo=>{
+      if(!geo) return;
+      const cur=(authAccounts[id]&&authAccounts[id].deviceInfo)||(accounts[id]&&accounts[id].deviceInfo);
+      if(!cur||cur.ip!==out.ip||cur.ipCountry) return;
+      Object.assign(cur,geo);
+      if(authAccounts[id]) authAccounts[id].deviceInfo=cur;
+      if(accounts[id]) accounts[id].deviceInfo=cur;
+      scheduleSave();
+    }).catch(()=>{});
+  }
   return out;
 }
 
