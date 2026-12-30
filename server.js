@@ -2897,27 +2897,16 @@ io.on('connection', (socket) => {
      بعض للأبد: المطرود بيرجع بـroom-sync وبيطرد التاني، فبيضل واحد
      شايف الغرفة فاضية. المطرود بينعلّم وما بيرجع إلا بـreclaim صريح
      (دخول يدوي/رجوع التطبيق للواجهة)، والمقعد بيتنقل للاتصال الجديد. */
+  /* HALA_PRESENCE_MULTIDEVICE_V2: نفس الحساب بيقدر يدخل الغرفة
+     من تلفونين سوا، والتنين بيشوفوا كل الموجودين. الطرد القديم
+     كان يخلي تلفون يشوف الغرفة فاضية. الاسم بيظهر مرة وحدة
+     بالواجهة (تجميع بالآيدي)، والمقعد بيضل لاتصال واحد. */
   function kickSameAccount(room, key, verifiedId, exceptSid){
-    let transferredSeat = null;
-    if (!verifiedId) return transferredSeat;
-    for (const [sid, u] of [...room.users.entries()]) {
-      if (sid !== exceptSid && u.userId && String(u.userId) === String(verifiedId)) {
-        if (u.seat !== null && u.seat !== undefined) { transferredSeat = u.seat; room.seats[u.seat] = exceptSid; }
-        room.users.delete(sid);
-        const oldSock = io.sockets.sockets.get(sid);
-        if (oldSock) oldSock.data.replacedRoom = key;
-        io.to(sid).emit('room-replaced', { roomId: key });
-        socket.to(key).emit('user-left', { id: sid, name: u.name, roomId: key });
-      }
-    }
-    return transferredSeat;
+    return null;
   }
   function replacedBlock(key, payload, ack){
-    if (socket.data.replacedRoom !== key) return false;
-    if (payload && payload.reclaim) { delete socket.data.replacedRoom; return false; }
-    socket.emit('room-replaced', { roomId: key });
-    if (typeof ack === 'function') ack({ replaced: true, roomId: key, users: [], seats: [] });
-    return true;
+    delete socket.data.replacedRoom;
+    return false;
   }
 
   socket.on('join-room', (payload = {}, ack) => {
