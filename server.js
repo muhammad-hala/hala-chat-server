@@ -2893,6 +2893,33 @@ io.on('connection', (socket) => {
   let songName = 'ضيف';
   let songLastAt = 0;
 
+  /* HALA_PRESENCE_REPLACED_V1: نفس الحساب من جهازين كانوا يطردوا
+     بعض للأبد: المطرود بيرجع بـroom-sync وبيطرد التاني، فبيضل واحد
+     شايف الغرفة فاضية. المطرود بينعلّم وما بيرجع إلا بـreclaim صريح
+     (دخول يدوي/رجوع التطبيق للواجهة)، والمقعد بيتنقل للاتصال الجديد. */
+  function kickSameAccount(room, key, verifiedId, exceptSid){
+    let transferredSeat = null;
+    if (!verifiedId) return transferredSeat;
+    for (const [sid, u] of [...room.users.entries()]) {
+      if (sid !== exceptSid && u.userId && String(u.userId) === String(verifiedId)) {
+        if (u.seat !== null && u.seat !== undefined) { transferredSeat = u.seat; room.seats[u.seat] = exceptSid; }
+        room.users.delete(sid);
+        const oldSock = io.sockets.sockets.get(sid);
+        if (oldSock) oldSock.data.replacedRoom = key;
+        io.to(sid).emit('room-replaced', { roomId: key });
+        socket.to(key).emit('user-left', { id: sid, name: u.name, roomId: key });
+      }
+    }
+    return transferredSeat;
+  }
+  function replacedBlock(key, payload, ack){
+    if (socket.data.replacedRoom !== key) return false;
+    if (payload && payload.reclaim) { delete socket.data.replacedRoom; return false; }
+    socket.emit('room-replaced', { roomId: key });
+    if (typeof ack === 'function') ack({ replaced: true, roomId: key, users: [], seats: [] });
+    return true;
+  }
+
   socket.on('join-room', (payload = {}, ack) => {
     const { roomId, name, meta, token, userId, role, deviceInfo } = payload;
     const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest';
@@ -2911,30 +2938,21 @@ io.on('connection', (socket) => {
       }
       socket.leave(currentRoom);
     }
+    if (replacedBlock(nextRoom, payload, ack)) return;
     currentRoom = nextRoom;
     socket.join(currentRoom);
     // نفس الحساب ما بيقعد مرتين: اتصال قديم لنفس الآيدي بينشال
-    if (verifiedId) {
-      const r0 = getRoom(currentRoom);
-      for (const [sid, u] of [...r0.users.entries()]) {
-        if (sid !== socket.id && u.userId && String(u.userId) === String(verifiedId)) {
-          if (u.seat !== null && u.seat !== undefined) r0.seats[u.seat] = null;
-          r0.users.delete(sid);
-          io.to(sid).emit('room-replaced', { roomId: currentRoom });
-          socket.to(currentRoom).emit('user-left', { id: sid, name: u.name, roomId: currentRoom });
-        }
-      }
-    }
+    const transferredSeat = kickSameAccount(getRoom(currentRoom), currentRoom, verifiedId, socket.id);
     if (verifiedId) socket.join('user:' + verifiedId);
     const room = getRoom(currentRoom);
     const cleanMeta = sanitizeMeta(meta); const mergedDev={...(deviceInfo||{}),...(cleanMeta||{})}; const cleanDeviceInfo = verifiedId ? saveDeviceInfo(verifiedId,mergedDev,socket.handshake.headers,'presence') : sanitizeDeviceInfo(mergedDev,socket.handshake.headers);
     const prevUser = room.users.get(socket.id);
-    room.users.set(socket.id, { name: userName, seat: prevUser ? prevUser.seat : null, meta: cleanMeta, deviceInfo: cleanDeviceInfo, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
+    room.users.set(socket.id, { name: userName, seat: (prevUser && prevUser.seat !== null && prevUser.seat !== undefined) ? prevUser.seat : transferredSeat, meta: cleanMeta, deviceInfo: cleanDeviceInfo, userId: verifiedId, role: verifiedRole, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, ip:String(socket.handshake.headers['x-forwarded-for']||socket.handshake.address||'').split(',')[0].trim(), joinedAt:Date.now() });
     socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: cleanMeta, userId: verifiedId, level: verifiedId?userLevels(verifiedId).main.level:1, badges: verifiedId?badgesPublic(verifiedId):null, roomId: currentRoom });
     const state = {
       authStale: !!(token && !auth),
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, ...(u.userId?displayIdOf(u.userId):{}), role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
       seats: room.seats,
       song: roomSongPublic(currentRoom)
     };
@@ -2945,8 +2963,9 @@ io.on('connection', (socket) => {
 
   socket.on('leave-room', () => {
     if (!currentRoom) return;
+    delete socket.data.replacedRoom;
     const room = rooms[currentRoom];
-    if (room) {
+    if (room && room.users.has(socket.id)) {
       const user = room.users.get(socket.id);
       if (user && user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
       room.users.delete(socket.id);
@@ -2969,29 +2988,21 @@ io.on('connection', (socket) => {
       currentRoom = wanted;
     }
     if (!currentRoom) return;
+    if (replacedBlock(currentRoom, payload, ack)) return;
     const room = getRoom(currentRoom);
     if (!room.users.has(socket.id)) {
       /* انشال هالاتصال من الغرفة (نسخة تانية بنفس الحساب دخلت، أو
          انقطاع) والمستخدم لسا شايف حاله بالغرفة: منرجّعه فوراً بدل
          السكوت، وإلا بيضل شايف عدد ١ وناس مكررة للأبد. */
       const auth = verifyToken(payload.token);
-      if (auth) {
-        for (const [sid, u] of [...room.users.entries()]) {
-          if (sid !== socket.id && u.userId && String(u.userId) === String(auth.id)) {
-            if (u.seat !== null && u.seat !== undefined) room.seats[u.seat] = null;
-            room.users.delete(sid);
-            io.to(sid).emit('room-replaced', { roomId: currentRoom });
-            socket.to(currentRoom).emit('user-left', { id: sid, name: u.name, roomId: currentRoom });
-          }
-        }
-      }
-      room.users.set(socket.id, { name: userName, seat: null, meta: sanitizeMeta(payload.meta), deviceInfo: auth ? saveDeviceInfo(auth.id,{...(payload.deviceInfo||{}),...(sanitizeMeta(payload.meta)||{})},socket.handshake.headers,'presence') : sanitizeDeviceInfo({...(payload.deviceInfo||{}),...(sanitizeMeta(payload.meta)||{})},socket.handshake.headers), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
+      const syncSeat = auth ? kickSameAccount(room, currentRoom, auth.id, socket.id) : null;
+      room.users.set(socket.id, { name: userName, seat: syncSeat, meta: sanitizeMeta(payload.meta), deviceInfo: auth ? saveDeviceInfo(auth.id,{...(payload.deviceInfo||{}),...(sanitizeMeta(payload.meta)||{})},socket.handshake.headers,'presence') : sanitizeDeviceInfo({...(payload.deviceInfo||{}),...(sanitizeMeta(payload.meta)||{})},socket.handshake.headers), userId: auth ? auth.id : null, role: auth ? auth.role : 'guest', level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, ip: String(socket.handshake.headers['x-forwarded-for'] || socket.handshake.address || '').split(',')[0].trim(), joinedAt: Date.now() });
       socket.join(currentRoom);
       socket.to(currentRoom).emit('user-joined', { id: socket.id, name: userName, meta: sanitizeMeta(payload.meta), userId: auth ? auth.id : null, level: auth?userLevels(auth.id).main.level:1, badges: auth?badgesPublic(auth.id):null, roomId: currentRoom });
     }
     const state = {
       roomId: currentRoom,
-      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
+      users: [...room.users.entries()].map(([id, u]) => ({ id, name: u.name, seat: u.seat, meta: u.meta, userId: u.userId, ...(u.userId?displayIdOf(u.userId):{}), role: u.role, level: u.userId?userLevels(u.userId).main.level:(u.level||1), badges: u.userId?badgesPublic(u.userId):null })),
       seats: room.seats,
       song: roomSongPublic(currentRoom)
     };
@@ -3119,7 +3130,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     if (!currentRoom) return;
     const room = rooms[currentRoom];
-    if (!room) return;
+    if (!room || !room.users.has(socket.id)) return;
     const user = room.users.get(socket.id);
     if (user && user.seat !== null && user.seat !== undefined) room.seats[user.seat] = null;
     room.users.delete(socket.id);
