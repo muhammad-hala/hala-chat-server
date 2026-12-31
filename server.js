@@ -227,7 +227,7 @@ const STORE_CATALOG={
   st_bubble_neon:{name:'فقاعة نيون',price:200000},st_bubble_royal:{name:'فقاعة ملكية',price:400000},
   st_luck_green:{name:'بطاقة الحظ الخضراء',price:60000},st_luck_treasure:{name:'بطاقة الكنز',price:120000},
   st_luck_diamond:{name:'بطاقة الماس',price:300000},st_luck_king:{name:'بطاقة الملك',price:500000},
-  st_bg_night:{name:'خلفية ليل الشام',price:70000},st_bg_sunset:{name:'خلفية غروب وردي',price:140000},
+  st_bg_default:{name:'الخلفية الافتراضية',price:0}, /* HALA_KAITO_FREE_BG_V1 */ st_bg_night:{name:'خلفية ليل الشام',price:70000},st_bg_sunset:{name:'خلفية غروب وردي',price:140000},
   st_bg_sea:{name:'خلفية بحر الياقوت',price:280000},st_bg_palace:{name:'خلفية قصر ذهبي',price:480000},
   st_medal_star:{name:'وسام النجم',price:50000},st_medal_generous:{name:'وسام الكرم',price:150000},
   st_medal_hero:{name:'وسام البطل',price:300000},st_medal_king:{name:'وسام الملك',price:600000},
