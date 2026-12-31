@@ -1400,8 +1400,132 @@ app.get('/admin/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth
 app.post('/admin/reports/:id', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'reports')) return res.status(403).json({ok:false,error:'forbidden'}); const r=reports.find(x=>x.id===req.params.id); if(r) r.status=String(req.body.status||'closed').slice(0,20); res.json({ok:true,report:r||null}); });
 app.post('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const target=String(req.body.targetId||'').slice(0,30); blocks[auth.id]=blocks[auth.id]||new Set(); if(req.body.unblock) blocks[auth.id].delete(target); else blocks[auth.id].add(target); res.json({ok:true,blocked:[...blocks[auth.id]]}); });
 app.get('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,blocked:[...(blocks[auth.id]||[])]}); });
-app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const toId=String(req.body.toId||'').slice(0,30); const groupId=String(req.body.groupId||'').slice(0,40); const text=String(req.body.text||'').slice(0,1000); if(!text||(!toId&&!groupId)) return res.status(400).json({ok:false,error:'message required'}); const m={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,fromName:auth.name||'',toId:toId||null,groupId:groupId||null,text,at:Date.now()}; messages.push(m); try{ if(toId&&String(toId)!==String(auth.id)&&!(blocks[toId]&&blocks[toId].has(String(auth.id)))) sendPushToUser(toId,{title:'💬 '+(auth.name||'رسالة جديدة'),body:text.slice(0,120),tag:'hala-dm-'+auth.id}); else if(groupId&&groups[groupId]) for(const mem of groups[groupId].members) if(String(mem)!==String(auth.id)) sendPushToUser(mem,{title:'💬 '+(groups[groupId].name||'مجموعة'),body:(auth.name||'')+': '+text.slice(0,100),tag:'hala-group-'+groupId}); }catch(e){} scheduleSave(); res.json({ok:true,message:m}); });
-app.get('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const withId=String(req.query.with||''); const groupId=String(req.query.groupId||''); const list=messages.filter(m=>groupId?m.groupId===groupId:((m.fromId===auth.id&&m.toId===withId)||(m.fromId===withId&&m.toId===auth.id))); res.json({ok:true,messages:list.slice(-200)}); });
+/* HALA_DM_REAL_V1: رسائل خاصة حقيقية — قائمة محادثات، غير مقروء،
+   حظر فعلي بالاتجاهين، مجموعات للأعضاء بس، بث فوري + إشعار دفع. */
+function dmResolveId(raw){
+  const q=String(raw||'').trim().slice(0,40).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  if(!q) return null;
+  if(q==='1') return '1';
+  if(authAccounts[q]) return q;
+  const alias=resolveAccountId(q);
+  if(alias&&authAccounts[alias]) return String(alias);
+  const bySpecial=Object.entries(authAccounts).find(([id,a])=>String(a.specialId||accounts[id]?.specialId||'').toLowerCase()===q.toLowerCase()&&(a.specialId||accounts[id]?.specialId));
+  if(bySpecial) return bySpecial[0];
+  const byName=Object.entries(authAccounts).find(([id,a])=>a.name===q);
+  return byName?byName[0]:null;
+}
+function dmPeer(id){
+  id=String(id);
+  const a=authAccounts[id]||{};
+  return {id,name:a.name||(accounts[id]&&accounts[id].name)||(id==='1'?'محمد':'مستخدم حلا'),
+    photo:(accounts[id]&&accounts[id].photo)||a.photo||null,
+    level:userLevels(id).main.level,...displayIdOf(id)};
+}
+function dmBlocked(a,b){
+  return !!((blocks[String(a)]&&blocks[String(a)].has(String(b)))||(blocks[String(b)]&&blocks[String(b)].has(String(a))));
+}
+function dmUnreadFor(auth,m){
+  if(String(m.fromId)===String(auth.id)) return false;
+  if(m.groupId) return !(Array.isArray(m.readBy)&&m.readBy.map(String).includes(String(auth.id)));
+  return String(m.toId)===String(auth.id)&&!m.readAt;
+}
+function dmConversations(auth){
+  const me=String(auth.id); const map=new Map();
+  for(const m of messages){
+    if(!m||m.groupId) continue;
+    const from=String(m.fromId),to=String(m.toId||'');
+    if(from!==me&&to!==me) continue;
+    const peerId=from===me?to:from;
+    if(!peerId||peerId===me) continue;
+    let c=map.get('dm:'+peerId);
+    if(!c){ c={kind:'dm',peer:dmPeer(peerId),lastText:'',lastAt:0,unread:0}; map.set('dm:'+peerId,c); }
+    if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=String(m.text||'').slice(0,160); c.lastFromMe=from===me; }
+    if(dmUnreadFor(auth,m)) c.unread++;
+  }
+  for(const g of Object.values(groups)){
+    if(!g||!Array.isArray(g.members)||!g.members.map(String).includes(me)) continue;
+    const c={kind:'group',group:{id:g.id,name:g.name,members:g.members.map(String),ownerId:String(g.ownerId||'')},
+      lastText:'',lastAt:g.createdAt||0,unread:0};
+    for(const m of messages){
+      if(!m||m.groupId!==g.id) continue;
+      if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=String(m.text||'').slice(0,160); c.lastFromMe=String(m.fromId)===me; }
+      if(dmUnreadFor(auth,m)) c.unread++;
+    }
+    map.set('group:'+g.id,c);
+  }
+  const list=[...map.values()].sort((a,b)=>b.lastAt-a.lastAt).slice(0,100);
+  return {conversations:list,totalUnread:list.reduce((s,c)=>s+c.unread,0)};
+}
+function dmMarkRead(auth,withId,groupId){
+  let changed=false; const now=Date.now();
+  for(const m of messages){
+    if(!dmUnreadFor(auth,m)) continue;
+    if(groupId&&m.groupId===groupId){ m.readBy=[...(Array.isArray(m.readBy)?m.readBy:[]),String(auth.id)]; changed=true; }
+    else if(!groupId&&!m.groupId&&String(m.fromId)===String(withId)){ m.readAt=now; changed=true; }
+  }
+  if(changed) scheduleSave();
+  return changed;
+}
+app.get('/messages/conversations',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  res.json({ok:true,...dmConversations(auth)}); });
+app.post('/messages/read',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const groupId=String((req.body&&req.body.groupId)||'').slice(0,40);
+  const withId=groupId?null:dmResolveId(req.body&&(req.body.withId||req.body.with||req.body.toId));
+  if(groupId&&(!groups[groupId]||!groups[groupId].members.map(String).includes(String(auth.id))))
+    return res.status(403).json({ok:false,error:'not a group member'});
+  if(!groupId&&!withId) return res.status(404).json({ok:false,error:'user not found'});
+  dmMarkRead(auth,withId,groupId);
+  res.json({ok:true,...dmConversations(auth)}); });
+app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const groupId=String((req.body&&req.body.groupId)||'').slice(0,40);
+  const text=String((req.body&&req.body.text)||'').trim().slice(0,1000);
+  if(!text) return res.status(400).json({ok:false,error:'message required'});
+  let toId=null;
+  if(groupId){
+    const g=groups[groupId];
+    if(!g) return res.status(404).json({ok:false,error:'group not found'});
+    if(!g.members.map(String).includes(String(auth.id))) return res.status(403).json({ok:false,error:'not a group member'});
+  }else{
+    toId=dmResolveId(req.body&&(req.body.toId||req.body.withId||req.body.with));
+    if(!toId) return res.status(404).json({ok:false,error:'user not found'});
+    if(String(toId)===String(auth.id)) return res.status(400).json({ok:false,error:'cannot message yourself'});
+    if(dmBlocked(auth.id,toId)) return res.status(403).json({ok:false,error:'blocked'});
+  }
+  const m={id:crypto.randomBytes(8).toString('hex'),fromId:String(auth.id),
+    fromName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||auth.name||'',
+    toId:toId||null,groupId:groupId||null,text,at:Date.now(),readAt:null,readBy:[String(auth.id)]};
+  messages.push(m);
+  try{
+    if(toId){
+      io.to('user:'+toId).emit('dm-message',m);
+      io.to('user:'+auth.id).emit('dm-message',m);
+      sendPushToUser(toId,{title:'💬 '+(m.fromName||'رسالة جديدة'),body:text.slice(0,120),tag:'hala-dm-'+auth.id});
+    }else{
+      for(const mem of groups[groupId].members){
+        io.to('user:'+mem).emit('dm-message',m);
+        if(String(mem)!==String(auth.id))
+          sendPushToUser(mem,{title:'💬 '+(groups[groupId].name||'مجموعة'),body:(m.fromName||'')+': '+text.slice(0,100),tag:'hala-group-'+groupId});
+      }
+    }
+  }catch(e){}
+  scheduleSave(); res.json({ok:true,message:m}); });
+app.get('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const groupId=String(req.query.groupId||'').slice(0,40);
+  if(groupId){
+    const g=groups[groupId];
+    if(!g) return res.status(404).json({ok:false,error:'group not found'});
+    if(!g.members.map(String).includes(String(auth.id))) return res.status(403).json({ok:false,error:'not a group member'});
+    const list=messages.filter(m=>m.groupId===groupId).slice(-200);
+    dmMarkRead(auth,null,groupId);
+    return res.json({ok:true,messages:list,group:{id:g.id,name:g.name,members:g.members.map(String)}});
+  }
+  const withRaw=String(req.query.with||'').trim();
+  if(!withRaw) return res.json({ok:true,messages:[],...dmConversations(auth)});
+  const withId=dmResolveId(withRaw);
+  if(!withId) return res.status(404).json({ok:false,error:'user not found'});
+  const list=messages.filter(m=>!m.groupId&&((String(m.fromId)===String(auth.id)&&String(m.toId)===withId)||(String(m.fromId)===withId&&String(m.toId)===String(auth.id)))).slice(-200);
+  dmMarkRead(auth,withId,null);
+  res.json({ok:true,messages:list,peer:dmPeer(withId)}); });
 
 // HALA_ADMIN_PRIVATE_MESSAGES_V1 owner-only private messages viewer
 app.get('/admin/private-messages',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});
@@ -1416,7 +1540,7 @@ app.get('/admin/private-messages',(req,res)=>{const auth=requireAuth(req,res);if
  const conv={};for(const m of list){const k=[String(m.fromId),String(m.toId)].sort().join(':');if(!conv[k])conv[k]={a:String(m.fromId),aName:m.fromName||nameOf(String(m.fromId)),b:String(m.toId),bName:nameOf(String(m.toId)),count:0,lastAt:0,lastText:''};conv[k].count++;if((m.at||0)>=conv[k].lastAt){conv[k].lastAt=m.at||0;conv[k].lastText=String(m.text||'').slice(0,120)}}
  const conversations=Object.values(conv).sort((x,y)=>y.lastAt-x.lastAt).slice(0,100);
  res.json({ok:true,total,messages:out,conversations});});
-app.post('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='g'+crypto.randomBytes(6).toString('hex'); groups[id]={id,name,ownerId:auth.id,members:[auth.id],createdAt:Date.now()}; res.json({ok:true,group:groups[id]}); });
+app.post('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='g'+crypto.randomBytes(6).toString('hex'); const memberIds=[String(auth.id)]; for(const raw of (Array.isArray(req.body.memberIds)?req.body.memberIds:[]).slice(0,50)){ const mid=dmResolveId(raw); if(mid&&!memberIds.includes(String(mid))&&!dmBlocked(auth.id,mid)) memberIds.push(String(mid)); } groups[id]={id,name,ownerId:auth.id,members:memberIds,createdAt:Date.now()}; scheduleSave(); res.json({ok:true,group:groups[id]}); });
 app.get('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,groups:Object.values(groups).filter(g=>g.members.includes(auth.id)||auth.role==='owner')}); });
 app.post('/groups/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const g=groups[req.params.id]; if(!g) return res.status(404).json({ok:false,error:'not found'}); if(!g.members.includes(auth.id)) g.members.push(auth.id); res.json({ok:true,group:g}); });
 app.post('/agencies', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='a'+crypto.randomBytes(6).toString('hex'); agencies[id]={id,name,ownerId:auth.id,members:[{userId:auth.id,role:'owner',points:0}],commissionRate:Math.min(50,Math.max(0,Number(req.body.commissionRate)||10)),createdAt:Date.now()}; res.json({ok:true,agency:agencies[id]}); });
