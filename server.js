@@ -61,7 +61,57 @@ function liveListeners(roomId){
   }
   return seen.size+anon;
 }
-function publicRoom(r){ const oid=String(r.ownerId||''); return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ownerName:r.ownerName,cover:r.cover||null,category:r.category||null,hasPassword:!!r.passHash,entrance:r.entrance||'none',seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(r.seatCount))?Number(r.seatCount):8,listeners:liveListeners(r.roomId),ownerLevel:(oid&&typeof userLevels==='function')?userLevels(oid).main.level:1,ownerBadges:(oid&&typeof badgesPublic==='function')?badgesPublic(oid):null,updatedAt:r.updatedAt}; }
+function publicRoom(r){ const oid=String(r.ownerId||''); return {roomId:r.roomId,name:r.name,ownerId:r.ownerId,ownerName:r.ownerName,cover:r.cover||null,category:r.category||null,hasPassword:!!r.passHash,vipMinLevel:cleanRoomVipMin(r.vipMinLevel),vipOnly:cleanRoomVipMin(r.vipMinLevel)>0,entrance:r.entrance||'none',seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(r.seatCount))?Number(r.seatCount):8,listeners:liveListeners(r.roomId),ownerLevel:(oid&&typeof userLevels==='function')?userLevels(oid).main.level:1,ownerBadges:(oid&&typeof badgesPublic==='function')?badgesPublic(oid):null,updatedAt:r.updatedAt}; }
+
+/* HALA_LOCKED_VIP_ROOMS_V1: قفل كلمة سر و/أو VIP للغرفة — الفرض بالخادم.
+   المدير (صاحب الغرفة، مشرف غرفة بآيدي حقيقي، أو المالك ID 1) بيتجاوز.
+   غيره: لازم مستوى VIP الخادمي يكفي وكلمة السر صح، إذا تنيناتن مضبوطين.
+   الغرفة غير المسجلة بالسجل بتضل مفتوحة متل قبل (حفاظ على الغرف الحالية). */
+function cleanRoomVipMin(v){ const n=Math.floor(Number(v)||0); return n<0?0:(n>5?5:n); }
+function roomAdminIds(r){ return Array.isArray(r&&r.adminIds)?r.adminIds.map(String).filter(x=>/^[0-9]{1,12}$/.test(x)).slice(0,30):[]; }
+function isRoomManager(r,auth){ if(!r||!auth||!auth.id) return false; const id=String(auth.id); return id==='1'||auth.role==='owner'||String(r.ownerId||'')===id||roomAdminIds(r).includes(id); }
+function hashRoomPassword(pw){ const salt=crypto.randomBytes(16).toString('hex'); return {passSalt:salt,passHash:hashPass(String(pw),salt)}; }
+function verifyRoomPassword(r,pw){ if(!r||!r.passHash) return true; pw=String(pw||''); if(!pw) return false;
+  const given=r.passSalt?hashPass(pw,r.passSalt):crypto.createHash('sha256').update(pw).digest('hex');
+  const a=Buffer.from(given),b=Buffer.from(String(r.passHash)); return a.length===b.length&&crypto.timingSafeEqual(a,b); }
+const roomPassFails={};
+function roomPassRateLimited(key){ const now=Date.now(); const arr=(roomPassFails[key]||[]).filter(t=>now-t<10*60*1000); roomPassFails[key]=arr; return arr.length>=8; }
+function noteRoomPassFail(key){ (roomPassFails[key]=roomPassFails[key]||[]).push(Date.now()); }
+function registryRoomForKey(key){ const id=String(key||'').replace(/^hala-room-/,''); return roomRegistry[id]||roomRegistry[String(key||'')]||null; }
+function roomAccessCheck(key,auth,password,rateKey){
+  const r=registryRoomForKey(key);
+  if(!r) return {ok:true,registered:false};
+  const vipMinLevel=cleanRoomVipMin(r.vipMinLevel); const hasPassword=!!r.passHash;
+  if(!hasPassword&&!vipMinLevel) return {ok:true,room:r};
+  if(isRoomManager(r,auth)) return {ok:true,room:r,manager:true};
+  const base={ok:false,denied:true,roomId:String(r.roomId),hasPassword,vipMinLevel};
+  if(vipMinLevel&&(!auth||!auth.id||serverVipLevel(auth.id)<vipMinLevel))
+    return {...base,code:'vip-required',error:'هالغرفة لأعضاء VIP '+vipMinLevel+' وفوق بس 👑'};
+  if(hasPassword){
+    const rk=String(rateKey||((auth&&auth.id)||'guest'))+':'+String(r.roomId);
+    if(roomPassRateLimited(rk)) return {...base,code:'too-many-attempts',error:'محاولات كتير غلط — استنى شوي وجرّب من جديد 🔑'};
+    if(!verifyRoomPassword(r,password)){ if(password) noteRoomPassFail(rk);
+      return {...base,code:password?'wrong-password':'password-required',error:password?'كلمة سر الغرفة غلط 🔑':'هالغرفة مقفلة بكلمة سر 🔑'}; }
+  }
+  return {ok:true,room:r};
+}
+function roomDenialPayload(access,roomKey){
+  return {denied:true,roomId:String(roomKey||access.roomId||''),code:access.code,error:access.error,hasPassword:!!access.hasPassword,vipMinLevel:cleanRoomVipMin(access.vipMinLevel)};
+}
+function applyRoomAccessFields(r,body){
+  body=body||{};
+  if(body.vipMinLevel!==undefined) r.vipMinLevel=cleanRoomVipMin(body.vipMinLevel);
+  if(body.adminIds!==undefined){
+    if(!Array.isArray(body.adminIds)) return 'adminIds must be array';
+    r.adminIds=[...new Set(body.adminIds.map(String).filter(x=>/^[0-9]{1,12}$/.test(x)&&x!==String(r.ownerId)))].slice(0,30);
+  }
+  if(body.clearPassword===true){ r.passHash=null; r.passSalt=null; }
+  else if(typeof body.password==='string'&&body.password){
+    if(body.password.length>64) return 'password too long';
+    Object.assign(r,hashRoomPassword(body.password));
+  }
+  return null;
+}
 function tombstoneRoom(roomId,ownerId,name){ roomId=String(roomId||''); if(!roomId) return; roomTombstones[roomId]={roomId,ownerId:String(ownerId||''),name:String(name||'').slice(0,60),at:Date.now()}; }
 function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(roomId||'')]; if(!t) return false; return (!t.name||!name||t.name===String(name).trim())&&(!t.ownerId||!ownerId||String(t.ownerId)===String(ownerId)); }
 
@@ -70,9 +120,9 @@ function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(room
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
 let dbHealthy=null, dbLastSaveOkAt=0, dbLastSaveError=''; // null=unknown yet
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[]; let socialTasks=null; let socialClaims={}; let inviteConfig=null; let invites={}; /* HALA_INVITE_FRIEND_V1 */ let youtubeConfig=null; let youtubePerms={}; let youtubeLog=[]; /* HALA_YOUTUBE_FOLLOW_V1 */
-function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,socialTasks,socialClaims,inviteConfig,invites,youtubeConfig,youtubePerms,youtubeLog,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
-function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; socialTasks=st.socialTasks||null; socialClaims=st.socialClaims||{}; inviteConfig=st.inviteConfig||null; invites=st.invites||{}; youtubeConfig=st.youtubeConfig||null; youtubePerms=st.youtubePerms||{}; youtubeLog=st.youtubeLog||[]; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[]; let socialTasks=null; let socialClaims={}; let inviteConfig=null; let invites={}; /* HALA_INVITE_FRIEND_V1 */ let youtubeConfig=null; let salaryConfig=null; let salaryPayouts={}; /* HALA_SALARIES_V1 */ let youtubePerms={}; let youtubeLog=[]; /* HALA_YOUTUBE_FOLLOW_V1 */
+function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,socialTasks,socialClaims,inviteConfig,invites,youtubeConfig,youtubePerms,youtubeLog,salaryConfig,salaryPayouts,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
+function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; socialTasks=st.socialTasks||null; socialClaims=st.socialClaims||{}; inviteConfig=st.inviteConfig||null; invites=st.invites||{}; youtubeConfig=st.youtubeConfig||null; youtubePerms=st.youtubePerms||{}; youtubeLog=st.youtubeLog||[]; salaryConfig=st.salaryConfig||null; salaryPayouts=st.salaryPayouts||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
 /* ===== Money audit: idempotency, ownership, rankings, contest, stats =====
    Every money-moving operation may carry operationId (also accepted:
@@ -596,7 +646,7 @@ function maintenanceOn(){
   if(process.env.MAINTENANCE_AUTO!=='0' && dbPool && dbHealthy===false) return true;
   return false;
 }
-const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|social-tasks\/request|admin\/social-tasks\/review|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)))/;
+const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|social-tasks\/request|admin\/social-tasks\/review|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)|salaries\/(config|generate|payout)))/;
 app.use((req,res,next)=>{
   if(req.method==='POST' && maintenanceOn() && MONEY_POST.test(req.path)){
     return res.status(503).json({ok:false,error:'maintenance',message:MAINTENANCE_MSG});
@@ -704,8 +754,40 @@ app.post('/rooms', (req,res)=>{
   const existing=roomRegistry[roomId];
   if(existing&&existing.ownerId!==auth.id&&auth.role!=='owner') return res.status(403).json({ok:false,error:'not owner'});
   const password=String((req.body&&req.body.password)||'');
-  roomRegistry[roomId]={roomId,name,ownerId:existing?existing.ownerId:auth.id,ownerName:String((req.body&&req.body.ownerName)||auth.name||'').slice(0,30),cover:typeof req.body.cover==='string'&&req.body.cover.length<900000?req.body.cover:(existing?existing.cover:null),category:String((req.body&&req.body.category)||'').slice(0,30)||null,entrance:String((req.body&&req.body.entrance)||(existing?existing.entrance:'')||'none').slice(0,60),seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(req.body&&req.body.seatCount))?Number(req.body.seatCount):(existing?existing.seatCount:8),passHash:password?crypto.createHash('sha256').update(password).digest('hex'):(existing?existing.passHash:null),updatedAt:Date.now()};
+  const nextRoom={roomId,name,ownerId:existing?existing.ownerId:auth.id,ownerName:String((req.body&&req.body.ownerName)||auth.name||'').slice(0,30),cover:typeof req.body.cover==='string'&&req.body.cover.length<900000?req.body.cover:(existing?existing.cover:null),category:String((req.body&&req.body.category)||'').slice(0,30)||null,entrance:String((req.body&&req.body.entrance)||(existing?existing.entrance:'')||'none').slice(0,60),seatCount:[8,12,20,5,9,10,15,24,30].includes(Number(req.body&&req.body.seatCount))?Number(req.body.seatCount):(existing?existing.seatCount:8),updatedAt:Date.now()};
+  if(existing){ nextRoom.passHash=existing.passHash||null; nextRoom.passSalt=existing.passSalt||null; nextRoom.vipMinLevel=cleanRoomVipMin(existing.vipMinLevel); nextRoom.adminIds=roomAdminIds(existing); }
+  const accessErr=applyRoomAccessFields(nextRoom,req.body||{});
+  if(accessErr) return res.status(400).json({ok:false,error:accessErr});
+  roomRegistry[roomId]=nextRoom;
   res.json({ok:true,room:publicRoom(roomRegistry[roomId])});
+});
+
+/* HALA_LOCKED_VIP_ROOMS_V1: إعدادات قفل/VIP الغرفة — صاحب الغرفة أو مشرفها أو المالك بس.
+   الرد ما فيه هاش كلمة السر ولا أي رصيد أبداً. */
+app.get('/rooms/:roomId/access',(req,res)=>{
+  const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
+  const r=roomRegistry[String(req.params.roomId).slice(0,80)];
+  if(!r) return res.status(404).json({ok:false,error:'room not found'});
+  if(!isRoomManager(r,auth)) return res.status(403).json({ok:false,error:'not room manager'});
+  res.json({ok:true,roomId:String(r.roomId),ownerId:r.ownerId,hasPassword:!!r.passHash,vipMinLevel:cleanRoomVipMin(r.vipMinLevel),adminIds:roomAdminIds(r)});
+});
+app.post('/rooms/:roomId/access',(req,res)=>{
+  const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
+  const r=roomRegistry[String(req.params.roomId).slice(0,80)];
+  if(!r) return res.status(404).json({ok:false,error:'room not found'});
+  if(!isRoomManager(r,auth)) return res.status(403).json({ok:false,error:'not room manager'});
+  const err=applyRoomAccessFields(r,req.body||{});
+  if(err) return res.status(400).json({ok:false,error:err});
+  r.updatedAt=Date.now();
+  audit('room-access',String(r.roomId)+' by '+auth.id+' vip='+cleanRoomVipMin(r.vipMinLevel)+' pass='+(r.passHash?1:0)+' admins='+roomAdminIds(r).length);
+  scheduleSave();
+  res.json({ok:true,room:publicRoom(r),adminIds:roomAdminIds(r)});
+});
+app.post('/rooms/:roomId/join-check',(req,res)=>{
+  const auth=verifyToken(bearer(req));
+  const access=roomAccessCheck(req.params.roomId,auth,req.body&&req.body.password,req.ip);
+  if(!access.ok) return res.status(access.code==='too-many-attempts'?429:403).json(roomDenialPayload(access,req.params.roomId));
+  res.json({ok:true,roomId:String(req.params.roomId),manager:!!access.manager});
 });
 app.delete('/rooms/:roomId', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
@@ -835,6 +917,8 @@ function opLabel(e){
     case 'gift-host-60': return '🎁 هدية وصلتك (حصتك 60%)'+(note&&note!=='60%'?' — '+note:'');
     case 'gift-agency-20': return '🏢 عمولة وكالة من هدية';
     case 'gift-app-20': return '👑 حصة التطبيق من هدية';
+    case 'salary-host': return '💵 راتب مضيف شهري'+(note?' — '+note:'');
+    case 'salary-agency': return '💵 راتب وكالة شهري'+(note?' — '+note:'');
     case 'purchase': return '🛍️ شراء من المتجر'+(note?' — '+note:'');
     case 'purchase-gift': return '🎁 إهداء منتج من المتجر'+(note?' — '+note:'');
     case 'vip-purchase': return '👑 اشتراك VIP'+(note?' — '+note:'');
@@ -983,6 +1067,33 @@ function lampPublic(roomId,myId){
 }
 app.get('/lamp',(req,res)=>{ const auth=verifyToken(bearer(req));
   res.json({ok:true,lamp:lampPublic(String(req.query.roomId||''),auth?auth.id:null)}); });
+
+/* ===== HALA_TRANSPARENT_GIFTS_V1: هدايا شفافة متحركة من لوحة التحكم =====
+   الهدية الشفافة = سجل في giftCatalog فيه mediaUrl (webm/gif/mp4 برابط
+   https) وcategory='transparent'. افتراضياً موقّفة وبلا سعر (price=0 يعني
+   «السعر لسا ما تحدّد» — ما منخترع سعر). التفعيل والسعر للمالك (محمد) بس.
+   الإرسال عبر /gifts/send الحالي نفسه: الخادم بياخد السعر من الكتالوج
+   وبيتجاهل amount الجاي من العميل، والخصم مرة وحدة بالـoperationId
+   الحالي. بعد نجاح الخصم الخادم نفسه بيبثّ الأنيميشن لغرفة الهدية،
+   فما في أنيميشن بلا دفع، والتكرار ما بيخصم ولا بيبثّ مرة تانية. */
+function tgValidMediaUrl(u){
+  u=String(u||'').trim();
+  if(u.length<12||u.length>500||/[\s"'<>\\]/.test(u)) return '';
+  let p; try{ p=new URL(u); }catch(e){ return ''; }
+  if(p.protocol!=='https:') return '';
+  if(!/\.(webm|gif|mp4)$/i.test(p.pathname)) return '';
+  return u;
+}
+function tgIsTransparent(g){ return !!(g&&(g.category==='transparent'||g.mediaUrl)); }
+function tgSendable(g){ return !!(g&&tgIsTransparent(g)&&g.enabled===true&&Math.floor(Number(g.price)||0)>0&&tgValidMediaUrl(g.mediaUrl)); }
+function tgPublic(g){
+  const mediaUrl=tgValidMediaUrl(g&&g.mediaUrl);
+  return {id:String(g.id||''),name:String(g.name||''),price:Math.max(0,Math.floor(Number(g.price)||0)),
+    category:String(g.category||'custom'),icon:String(g.icon||'🎁').slice(0,10),
+    mediaUrl:mediaUrl||null,transparent:tgIsTransparent(g),
+    enabled:tgIsTransparent(g)?tgSendable(g):g.enabled!==false};
+}
+function tgFind(id){ id=String(id||''); return giftCatalog.find(g=>String(g.id)===id)||null; }
 app.post('/gifts/send',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
   const opId=opIdFromReq(req); const dup=processedResult('gift-send',auth.id,opId);
@@ -991,10 +1102,22 @@ app.post('/gifts/send',(req,res)=>{
   const invGiftId=String(req.body.giftId||'').slice(0,60);
   const invQty=Math.min(99,Math.max(1,Math.floor(Number(req.body.qty)||1)));
   let amount=Math.floor(Number(req.body.amount));
-  if(fromInventory){
+  const sendQty=Math.min(520,Math.max(1,Math.floor(Number(req.body.qty)||1)));
+  const catalogGift=tgFind(invGiftId);
+  const transparentGift=(catalogGift&&tgIsTransparent(catalogGift))?catalogGift:null;
+  if(!catalogGift&&/^tg_/.test(invGiftId)) return res.status(404).json({ok:false,error:'الهدية مو موجودة'});
+  if(transparentGift){
+    if(fromInventory) return res.status(400).json({ok:false,error:'الهدايا الشفافة ما بتنبعت من المخزون'});
+    if(!tgSendable(transparentGift)) return res.status(400).json({ok:false,error:'هالهدية موقّفة حالياً أو سعرها لسا ما تحدّد'});
+    amount=Math.floor(Number(transparentGift.price))*sendQty; /* سعر الخادم بس، amount العميل بينتجاهل */
+  } else if(fromInventory){
     const item=GIFT_CATALOG[invGiftId];
     if(!item) return res.status(404).json({ok:false,error:'الهدية مو موجودة بمخزونك'});
     amount=item[1]*invQty;
+  } else if(GIFT_CATALOG[invGiftId]){
+    amount=GIFT_CATALOG[invGiftId][1]*sendQty; /* هدية معروفة: السعر من الخادم مو من العميل */
+  } else if(catalogGift&&Math.floor(Number(catalogGift.price)||0)>0){
+    amount=Math.floor(Number(catalogGift.price))*sendQty;
   }
   let toId=resolveAccountId(String(req.body.toId||'').slice(0,30));
   if(!toId||(!authAccounts[toId]&&toId!=='1')){ const nm=String(req.body.toName||'').trim().slice(0,30);
@@ -1031,11 +1154,11 @@ app.post('/gifts/send',(req,res)=>{
   const recipient=ensureAccount(toId); recipient.coins=(recipient.coins||0)+host; recipient.updatedAt=at;
   addAttractionPoints(toId,amount); awardLevel100(toId,'charm',amount,giftId,'gift-receive');
   if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>String(m.userId)===toId); if(mem) mem.points=(mem.points||0)+host; }
-  const giftName=String(req.body.giftName||req.body.gift||'gift').slice(0,60);
-  pushLedger({id:giftId+'-send',userId:String(auth.id),amount:fromInventory?0:-amount,type:'gift-send',note:giftName,at,operationId:opId,toId,giftId:invGiftId||null,qty:invQty,giftValue:amount,fromInventory});
+  const giftName=transparentGift?String(transparentGift.name).slice(0,60):String(req.body.giftName||req.body.gift||'gift').slice(0,60);
+  pushLedger({id:giftId+'-send',userId:String(auth.id),amount:fromInventory?0:-amount,type:'gift-send',note:giftName,at,operationId:opId,toId,giftId:invGiftId||null,qty:transparentGift?sendQty:invQty,giftValue:amount,fromInventory});
   pushLedger({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at,operationId:opId,fromId:String(auth.id),giftValue:amount});
-  if(agency&&agencyShare) pushLedger({id:giftId+'-agency',userId:String(agency.ownerId),amount:agencyShare,type:'gift-agency-20',note:agency.name,at,operationId:opId});
-  if(appShare) pushLedger({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at,operationId:opId});
+  if(agency&&agencyShare) pushLedger({id:giftId+'-agency',userId:String(agency.ownerId),amount:agencyShare,type:'gift-agency-20',note:agency.name,at,operationId:opId,agencyId:String(agency.id),hostId:toId,giftValue:amount}); /* HALA_SALARIES_V1 attribution */
+  if(appShare) pushLedger({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at,operationId:opId,agencyId:agency?String(agency.id):null,hostId:toId,giftValue:amount}); /* HALA_SALARIES_V1 attribution */
   notifyBalance(toId,host,'gift-host-60'); notifyBalance(auth.id,fromInventory?0:-amount,'gift-send');
   /* Lamp: capped energy, real contributors, reward = 10% of THIS gift. */
   let lampOut=null;
@@ -1063,8 +1186,16 @@ app.post('/gifts/send',(req,res)=>{
     }
     lampOut={...lampPublic(lampRoomId,auth.id),opened,reward};
   }
-  const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
-  rememberProcessed('gift-send',auth.id,opId,out); scheduleSave(); res.json(out);
+  const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,transparentGift:transparentGift?{...tgPublic(transparentGift),qty:sendQty}:null,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
+  rememberProcessed('gift-send',auth.id,opId,out); scheduleSave();
+  if(transparentGift&&lampRoomId){ /* بث الأنيميشن من الخادم بعد الخصم — للمستلم وكل الغرفة */
+    const tgPayload={from:'server:'+auth.id,fromName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||sender.name||'',
+      to:(authAccounts[toId]&&authAccounts[toId].name)||recipient.name||'',toId,
+      gift:transparentGift.id,price:amount,qty:sendQty,giftTxId:giftId,
+      transparentGift:{...tgPublic(transparentGift),qty:sendQty},at};
+    try{ io.to('hala-room-'+lampRoomId).emit('gift',tgPayload); io.to(lampRoomId).emit('gift',tgPayload); }catch(e){}
+  }
+  res.json(out);
 });
 
 /* Mini room games (dice/lucky): server decides, one debit, payout, net. */
@@ -1308,32 +1439,287 @@ app.post('/store/vip',vipPurchaseHandler);
 /* ===== Contest: server-defined prize, claimable once per user =====
    Owner defines contests via POST /admin/contests (or admin collections
    section "contests": title + value/price = prize coins). Client-sent
-   amounts are ignored. */
+   amounts are ignored. Legacy contests (box/challenge/bigwin + admin
+   single-prize contests) are preserved exactly as before. */
+/* ===== HALA_RANKED_CONTESTS_V1: daily/weekly ranked contests =====
+   Recurring contests defined by the owner (Mohamed) only:
+   - periodType 'daily'  = Berlin calendar day (Europe/Berlin, DST-safe)
+   - periodType 'weekly' = Berlin week, Monday 00:00 to next Monday 00:00
+   - metric: 'gifts-sent' | 'gifts-received' | 'topup' | 'games'
+     Leaderboard is computed from the real server ledger for the period:
+       gifts-sent     gift-send value (max(|amount|, giftValue))
+       gifts-received gift-host-60 full gift value (giftValue, else
+                      received/0.6) — same basis as the attraction ranking
+       topup          topup + agent-topup credits only (admin-adjust and
+                      contest prizes never count)
+       games          total wagered: |(casino|mini)-*-bet| amounts
+     Owner ID 1 never ranks. Ties: higher score, then whoever reached
+     their total earlier (last contributing ledger entry), then lower ID.
+   - prizes: per-rank coins set by Mohamed. NO default prizes exist and a
+     ranked contest is DISABLED by default; enabling without at least one
+     rank prize is refused. Prize/enabled changes are timestamped in
+     prizeHistory/enabledHistory, so editing after a period ends never
+     changes what that finished period owes, and disabling after the
+     period ends does not cancel winners' claims. Disabling BEFORE the
+     period ends cancels that period.
+   - counting window: [max(period start, contest creation, first enable),
+     period end). The first partial period only counts activity after the
+     contest was created/enabled; later periods count in full.
+   - claim: POST /contest/claim {contestId, periodKey?} after the period
+     ends (default: the most recent finished period; older finished
+     periods stay claimable by explicit periodKey). Once per user per
+     period, idempotent by operationId + claim key + deterministic ledger
+     id, credited as type 'contest-prize'. */
 const DEFAULT_CONTESTS=[
   {id:'box',title:'🎁 صندوق فعالية حلا',prizeCoins:250,enabled:true,endsAt:null},
   {id:'challenge',title:'🎮 تحدي ألعاب الليلة',prizeCoins:500,enabled:true,endsAt:null},
   {id:'bigwin',title:'👑 فعالية الفائز الكبير',prizeCoins:1000,enabled:true,endsAt:null}];
+const RANKED_METRICS=['gifts-sent','gifts-received','topup','games'];
+const RANKED_PERIODS=['daily','weekly'];
+function contestNow(){ return Date.now(); }
+const BERLIN_TZ='Europe/Berlin';
+const berlinFmt=new Intl.DateTimeFormat('en-GB',{timeZone:BERLIN_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function berlinParts(ts){ const o={}; for(const p of berlinFmt.formatToParts(new Date(ts))) if(p.type!=='literal') o[p.type]=Number(p.value); return o; }
+function berlinOffsetMs(ts){ const p=berlinParts(ts); return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ts/1000)*1000; }
+function berlinMidnightUtc(y,m,d){
+  let start=Date.UTC(y,m-1,d)-berlinOffsetMs(Date.UTC(y,m-1,d,12,0,0));
+  for(let k=0;k<3;k++){
+    const p=berlinParts(start);
+    const diff=Date.UTC(y,m-1,d)-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+    if(!diff) break; start+=diff;
+  }
+  return start;
+}
+function berlinDateKey(y,m,d){ return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
+function addBerlinDays(y,m,d,n){ const t=new Date(Date.UTC(y,m-1,d+n)); return [t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()]; }
+function contestPeriodFromDate(periodType,y,m,d){
+  let days=1;
+  if(periodType==='weekly'){
+    const dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();
+    [y,m,d]=addBerlinDays(y,m,d,-((dow+6)%7)); days=7;
+  }
+  const [ey,em,ed]=addBerlinDays(y,m,d,days);
+  return {key:berlinDateKey(y,m,d),periodType,startsAt:berlinMidnightUtc(y,m,d),endsAt:berlinMidnightUtc(ey,em,ed),timezone:BERLIN_TZ};
+}
+function contestPeriod(periodType,ts){ const p=berlinParts(ts); return contestPeriodFromDate(periodType,p.year,p.month,p.day); }
+function contestPeriodFromKey(periodType,key){
+  const mt=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key||''));
+  if(!mt) return null;
+  const y=Number(mt[1]),m=Number(mt[2]),d=Number(mt[3]);
+  const chk=new Date(Date.UTC(y,m-1,d));
+  if(chk.getUTCFullYear()!==y||chk.getUTCMonth()!==m-1||chk.getUTCDate()!==d) return null;
+  const period=contestPeriodFromDate(periodType,y,m,d);
+  if(period.key!==key) return null; // weekly keys must be the Monday
+  return period;
+}
+function normalizeRankPrizes(raw){
+  let entries=[];
+  if(Array.isArray(raw)) entries=raw.map(p=>[p&&(p.rank),p&&(p.prizeCoins!==undefined?p.prizeCoins:(p.coins!==undefined?p.coins:p.amount))]);
+  else if(raw&&typeof raw==='object') entries=Object.entries(raw);
+  else if(raw===undefined||raw===null) entries=[];
+  else return null;
+  const seen=new Set(), out=[];
+  for(const [rankRaw,coinsRaw] of entries){
+    const rank=Math.floor(Number(rankRaw)), coins=Math.floor(Number(coinsRaw));
+    if(!Number.isFinite(rank)||rank<1||rank>50||seen.has(rank)) return null;
+    if(!Number.isFinite(coins)||coins<=0||coins>1e9) return null;
+    seen.add(rank); out.push({rank,prizeCoins:coins});
+  }
+  return out.sort((a,b)=>a.rank-b.rank);
+}
+function prizesAt(contest,ts){
+  const hist=Array.isArray(contest.prizeHistory)?contest.prizeHistory:[];
+  let chosen=null;
+  for(const h of hist) if(h&&h.at<ts&&Array.isArray(h.prizes)) chosen=h.prizes;
+  if(chosen) return chosen;
+  return (contest.createdAt&&contest.createdAt<ts&&Array.isArray(contest.prizes))?contest.prizes:[];
+}
+function enabledAt(contest,ts){
+  const hist=Array.isArray(contest.enabledHistory)?contest.enabledHistory:[];
+  let chosen=null;
+  for(const h of hist) if(h&&h.at<ts) chosen=!!h.enabled;
+  if(chosen!==null) return chosen;
+  return !!(contest.createdAt&&contest.createdAt<ts&&contest.enabled);
+}
+function legacyContestRaw(){ return ((adminCollections&&adminCollections.contests)||[]).filter(c=>c&&c.kind!=='ranked'); }
+function rankedContestRaw(){ return ((adminCollections&&adminCollections.contests)||[]).filter(c=>c&&c.kind==='ranked'); }
 function contestList(){
-  const fromCollections=((adminCollections&&adminCollections.contests)||[]).map(c=>({
+  const fromCollections=legacyContestRaw().map(c=>({
     id:String(c.id),title:String(c.title||'مسابقة'),prizeCoins:Math.max(0,Math.floor(Number(c.prizeCoins||c.value||c.price)||0)),
     enabled:c.enabled!==false,endsAt:c.endsAt||null}));
   const adminIds=new Set(fromCollections.map(c=>c.id));
   return DEFAULT_CONTESTS.filter(c=>!adminIds.has(c.id)).concat(fromCollections)
     .filter(c=>c.id&&c.prizeCoins>0);
 }
+function contestMetricScore(e,metric){
+  const amt=Math.abs(Number(e.amount)||0);
+  if(metric==='gifts-sent') return e.type==='gift-send'?Math.max(amt,Math.floor(Number(e.giftValue)||0)):0;
+  if(metric==='gifts-received') return e.type==='gift-host-60'?Math.max(Math.floor(Number(e.giftValue)||0),Math.round(amt/0.6)):0;
+  if(metric==='topup') return (['topup','agent-topup'].includes(e.type)&&Number(e.amount)>0)?Math.floor(Number(e.amount)):0;
+  if(metric==='games') return (/^(casino|mini)-.+-bet$/.test(String(e.type||''))&&Number(e.amount)<0)?amt:0;
+  return 0;
+}
+function contestStandings(contest,period){
+  const windowStart=Math.max(period.startsAt,contest.createdAt||0,contest.firstEnabledAt||0);
+  if(windowStart>=period.endsAt) return [];
+  const totals={};
+  for(const e of ledger){
+    if(!e||e.at<windowStart||e.at>=period.endsAt) continue;
+    const score=contestMetricScore(e,contest.metric);
+    if(!(score>0)) continue;
+    const uid=String(resolveAccountId(String(e.userId||'')));
+    if(!uid||uid==='1') continue; // owner never ranks in his own contest
+    if(!authAccounts[uid]&&!(accounts[uid]&&accounts[uid].name)) continue;
+    const t=totals[uid]=totals[uid]||{id:uid,score:0,achievedAt:0};
+    t.score+=score; if(e.at>t.achievedAt) t.achievedAt=e.at;
+  }
+  return Object.values(totals).filter(t=>t.score>0)
+    .sort((a,b)=>(b.score-a.score)||(a.achievedAt-b.achievedAt)||(Number(a.id)-Number(b.id)))
+    .map((t,idx)=>({rank:idx+1,id:t.id,score:Math.floor(t.score),achievedAt:t.achievedAt}));
+}
+function contestPrizeForRank(prizes,rank){ const p=(prizes||[]).find(x=>x.rank===rank); return p?p.prizeCoins:0; }
+function contestPublicRow(contest,row,prizes,exact){
+  const sb=scoreBucket(row.score);
+  return {rank:row.rank,id:row.id,...displayIdOf(row.id),
+    name:(authAccounts[row.id]&&authAccounts[row.id].name)||(accounts[row.id]&&accounts[row.id].name)||('آيدي '+row.id),
+    photo:(accounts[row.id]&&accounts[row.id].photo)||null,
+    level:(typeof userLevels==='function'?userLevels(row.id).main.level:null),
+    vip:serverVipLevel(row.id),badges:badgesPublic(row.id),
+    // Exact top-up totals reveal what someone spent: bucketed in public,
+    // exact only for the owner (admin) and for your own score.
+    score:(exact||contest.metric!=='topup')?row.score:null,
+    scoreLabel:sb.label,prizeCoins:contestPrizeForRank(prizes,row.rank)};
+}
+function rankedContestView(contest,authId,exact){
+  const now=contestNow();
+  const period=contestPeriod(contest.periodType,now);
+  const prev=contestPeriod(contest.periodType,period.startsAt-1);
+  const curRows=contestStandings(contest,period);
+  const prevRows=contestStandings(contest,prev);
+  const prevPrizes=prizesAt(contest,prev.endsAt);
+  const myCur=authId?curRows.find(r=>r.id===String(authId)):null;
+  const myPrev=authId?prevRows.find(r=>r.id===String(authId)):null;
+  const claim=authId?contestClaims[contest.id+':'+prev.key+':'+authId]:null;
+  const prevPrize=myPrev?contestPrizeForRank(prevPrizes,myPrev.rank):0;
+  const claimable=(authId&&enabledAt(contest,prev.endsAt)&&(prevPrize>0||claim))
+    ? {periodKey:prev.key,rank:claim?claim.rank:(myPrev?myPrev.rank:null),
+       prizeCoins:claim?claim.prizeCoins:prevPrize,claimed:!!claim}
+    : null;
+  return {id:String(contest.id),title:String(contest.title||'مسابقة'),kind:'ranked',
+    periodType:contest.periodType,metric:contest.metric,enabled:contest.enabled===true,
+    prizes:Array.isArray(contest.prizes)?contest.prizes:[],
+    createdAt:contest.createdAt||null,period,
+    leaderboard:curRows.slice(0,50).map(r=>contestPublicRow(contest,r,contest.prizes,exact)),
+    totalRanked:curRows.length,
+    my:authId?{rank:myCur?myCur.rank:null,score:myCur?myCur.score:0}:null,
+    previous:{period:prev,prizes:prevPrizes,enabled:enabledAt(contest,prev.endsAt),
+      leaderboard:prevRows.slice(0,exact?50:10).map(r=>contestPublicRow(contest,r,prevPrizes,exact)),
+      totalRanked:prevRows.length,
+      myRank:myPrev?myPrev.rank:null,myScore:myPrev?myPrev.score:0},
+    claimable};
+}
 app.get('/contests',(req,res)=>{
   const auth=verifyToken(bearer(req));
+  const now=contestNow();
+  const ranked=rankedContestRaw()
+    .filter(c=>c.enabled===true||enabledAt(c,contestPeriod(c.periodType,contestPeriod(c.periodType,now).startsAt-1).endsAt))
+    .map(c=>rankedContestView(c,auth?String(auth.id):null,false));
   res.json({ok:true,contests:contestList().filter(c=>c.enabled).map(c=>({...c,
-    claimed:auth?!!contestClaims[c.id+':'+auth.id]:false}))});
+    claimed:auth?!!contestClaims[c.id+':'+auth.id]:false})),ranked});
+});
+app.get('/contests/:id/leaderboard',(req,res)=>{
+  const auth=verifyToken(bearer(req));
+  const isOwner=!!(auth&&auth.role==='owner');
+  const contest=rankedContestRaw().find(c=>String(c.id)===String(req.params.id));
+  if(!contest) return res.status(404).json({ok:false,error:'المسابقة مو موجودة'});
+  const now=contestNow();
+  const cur=contestPeriod(contest.periodType,now);
+  const wanted=String(req.query.period||'current');
+  let period=null;
+  if(wanted==='current') period=cur;
+  else if(wanted==='previous') period=contestPeriod(contest.periodType,cur.startsAt-1);
+  else period=contestPeriodFromKey(contest.periodType,wanted);
+  if(!period) return res.status(400).json({ok:false,error:'فترة غير صحيحة'});
+  if(period.startsAt>now) return res.status(400).json({ok:false,error:'هالفترة لسا ما بلشت'});
+  const ended=period.endsAt<=now;
+  if(!isOwner&&contest.enabled!==true&&!(ended&&enabledAt(contest,period.endsAt)))
+    return res.status(404).json({ok:false,error:'المسابقة مو مفعّلة'});
+  const prizes=ended?prizesAt(contest,period.endsAt):(contest.prizes||[]);
+  const rows=contestStandings(contest,period);
+  const my=auth?rows.find(r=>r.id===String(auth.id)):null;
+  const claim=auth?contestClaims[contest.id+':'+period.key+':'+auth.id]:null;
+  res.json({ok:true,contest:{id:String(contest.id),title:String(contest.title||'مسابقة'),kind:'ranked',
+      periodType:contest.periodType,metric:contest.metric,enabled:contest.enabled===true,prizes},
+    period,ended,enabledForPeriod:ended?enabledAt(contest,period.endsAt):contest.enabled===true,
+    leaderboard:rows.slice(0,50).map(r=>contestPublicRow(contest,r,prizes,isOwner)),
+    totalRanked:rows.length,
+    my:auth?{rank:my?my.rank:null,score:my?my.score:0,
+      prizeCoins:my?contestPrizeForRank(prizes,my.rank):0,claimed:!!claim}:null});
+});
+app.get('/admin/contests',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth) return;
+  if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const ranked=rankedContestRaw().map(c=>({...rankedContestView(c,null,true),
+    firstEnabledAt:c.firstEnabledAt||null,updatedAt:c.updatedAt||null,
+    claims:Object.entries(contestClaims)
+      .filter(([,v])=>v&&v.contestId===String(c.id))
+      .map(([key,v])=>({key,...v,
+        name:(authAccounts[v.userId]&&authAccounts[v.userId].name)||(accounts[v.userId]&&accounts[v.userId].name)||('آيدي '+v.userId)}))
+      .sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200)}));
+  res.json({ok:true,contests:contestList(),legacy:legacyContestRaw(),ranked});
 });
 app.post('/admin/contests',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
   if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const isRanked=req.body.kind==='ranked'||req.body.metric!==undefined||req.body.periodType!==undefined;
+  adminCollections.contests=adminCollections.contests||[];
+  if(isRanked){
+    const id=String(req.body.id||'').trim().slice(0,60)||('ranked-'+crypto.randomBytes(4).toString('hex'));
+    if(!/^[A-Za-z0-9_-]{1,60}$/.test(id)) return res.status(400).json({ok:false,error:'آيدي المسابقة لازم أحرف/أرقام إنجليزية بس'});
+    if(DEFAULT_CONTESTS.some(c=>c.id===id)) return res.status(409).json({ok:false,error:'هالآيدي مستخدم لمسابقة افتراضية'});
+    const title=String(req.body.title||'').trim().slice(0,120);
+    if(!title) return res.status(400).json({ok:false,error:'اكتب اسم المسابقة'});
+    const periodType=String(req.body.periodType||'');
+    const metric=String(req.body.metric||'');
+    if(!RANKED_PERIODS.includes(periodType)) return res.status(400).json({ok:false,error:'اختر يومية أو أسبوعية'});
+    if(!RANKED_METRICS.includes(metric)) return res.status(400).json({ok:false,error:'اختر نوع الترتيب'});
+    const prizes=normalizeRankPrizes(req.body.prizes);
+    if(!prizes) return res.status(400).json({ok:false,error:'الجوائز غير صحيحة: كل مركز مرة وحدة وجائزة أكبر من صفر'});
+    const enabled=req.body.enabled===true; // default DISABLED, never on by omission
+    if(enabled&&!prizes.length)
+      return res.status(400).json({ok:false,error:'حدد جائزة مركز واحد على الأقل قبل التفعيل — ما في جوائز افتراضية'});
+    let item=adminCollections.contests.find(c=>String(c.id)===id);
+    if(item&&item.kind!=='ranked') return res.status(409).json({ok:false,error:'هالآيدي مستخدم لمسابقة قديمة'});
+    const now=contestNow();
+    if(item){
+      if(item.periodType!==periodType||item.metric!==metric)
+        return res.status(400).json({ok:false,error:'نوع الفترة والترتيب ما بيتغيروا بعد الإنشاء — اعمل مسابقة جديدة'});
+      if(JSON.stringify(item.prizes||[])!==JSON.stringify(prizes)){
+        item.prizeHistory=Array.isArray(item.prizeHistory)?item.prizeHistory:[];
+        item.prizeHistory.push({at:now,prizes});
+      }
+      if((item.enabled===true)!==enabled){
+        item.enabledHistory=Array.isArray(item.enabledHistory)?item.enabledHistory:[];
+        item.enabledHistory.push({at:now,enabled});
+      }
+      item.title=title; item.prizes=prizes; item.enabled=enabled; item.updatedAt=now;
+      if(enabled&&!item.firstEnabledAt) item.firstEnabledAt=now;
+    } else {
+      item={id,title,kind:'ranked',periodType,metric,prizes,enabled,
+        createdAt:now,updatedAt:now,firstEnabledAt:enabled?now:null,
+        prizeHistory:[{at:now,prizes}],enabledHistory:[{at:now,enabled}]};
+      adminCollections.contests.push(item);
+    }
+    audit('contest-ranked-save',id+' '+periodType+' '+metric+' enabled='+enabled+' prizes='+prizes.map(p=>p.rank+':'+p.prizeCoins).join(','));
+    scheduleSave(); try{io.emit('content-update',{section:'contests',at:Date.now()});}catch(e){}
+    return res.json({ok:true,contest:item,ranked:rankedContestView(item,null,true),contests:contestList()});
+  }
   const id=String(req.body.id||'').trim().slice(0,60)||('contest-'+crypto.randomBytes(4).toString('hex'));
+  if(rankedContestRaw().some(c=>String(c.id)===id))
+    return res.status(409).json({ok:false,error:'هالآيدي مستخدم لمسابقة ترتيب يومية/أسبوعية'});
   const title=String(req.body.title||'مسابقة').trim().slice(0,120);
   const prizeCoins=Math.floor(Number(req.body.prizeCoins||req.body.value||req.body.price));
   if(!Number.isFinite(prizeCoins)||prizeCoins<=0||prizeCoins>1e9) return res.status(400).json({ok:false,error:'جائزة غير صحيحة'});
-  adminCollections.contests=adminCollections.contests||[];
   let item=adminCollections.contests.find(c=>String(c.id)===id);
   const data={id,title,prizeCoins,value:String(prizeCoins),price:prizeCoins,enabled:req.body.enabled!==false,
     endsAt:req.body.endsAt?Math.floor(Number(req.body.endsAt))||null:null,updatedAt:Date.now()};
@@ -1346,6 +1732,49 @@ app.post('/contest/claim',(req,res)=>{
   const opId=opIdFromReq(req); const dup=processedResult('contest-claim',auth.id,opId);
   if(dup) return res.json({...dup,duplicate:true});
   const contestId=String(req.body.contestId||req.body.id||'').slice(0,60);
+  const ranked=rankedContestRaw().find(c=>String(c.id)===contestId);
+  if(ranked){
+    if(banned[auth.id]&&(!banned[auth.id].until||banned[auth.id].until>Date.now()))
+      return res.status(403).json({ok:false,error:'حسابك محظور حالياً'});
+    const now=contestNow();
+    const cur=contestPeriod(ranked.periodType,now);
+    const periodKey=String(req.body.periodKey||'').trim();
+    const period=periodKey?contestPeriodFromKey(ranked.periodType,periodKey)
+      :contestPeriod(ranked.periodType,cur.startsAt-1);
+    if(!period) return res.status(400).json({ok:false,error:'فترة غير صحيحة'});
+    if(period.endsAt>now)
+      return res.status(409).json({ok:false,error:'المسابقة لسا ما خلصت — الاستلام بعد نهاية الفترة',period,endsAt:period.endsAt});
+    if(!enabledAt(ranked,period.endsAt))
+      return res.status(403).json({ok:false,error:'هالفترة ما كانت المسابقة مفعّلة فيها',period});
+    const rows=contestStandings(ranked,period);
+    const me=rows.find(r=>r.id===String(auth.id));
+    const acct=ensureAccount(auth.id);
+    const claimKey=contestId+':'+period.key+':'+auth.id;
+    const entryId='contest:'+contestId+':'+period.key+':'+auth.id;
+    const existingEntry=ledger.find(e=>e.id===entryId);
+    if(contestClaims[claimKey]||existingEntry){
+      const prevClaim=contestClaims[claimKey]||{at:existingEntry.at,prizeCoins:existingEntry.amount,rank:existingEntry.rank||(me?me.rank:null)};
+      if(!contestClaims[claimKey])
+        contestClaims[claimKey]={at:prevClaim.at,prizeCoins:prevClaim.prizeCoins,rank:prevClaim.rank,
+          contestId,periodKey:period.key,userId:String(auth.id),operationId:opId};
+      const out={ok:true,alreadyClaimed:true,contestId,periodKey:period.key,rank:prevClaim.rank,
+        prizeCoins:prevClaim.prizeCoins,balance:acct.coins,claimedAt:prevClaim.at};
+      rememberProcessed('contest-claim',auth.id,opId,out); scheduleSave(); return res.json(out);
+    }
+    if(!me||!(me.score>0))
+      return res.status(403).json({ok:false,error:'ما إلك ترتيب بهالفترة',period,rank:null,score:0});
+    const prizeCoins=contestPrizeForRank(prizesAt(ranked,period.endsAt),me.rank);
+    if(!prizeCoins)
+      return res.status(403).json({ok:false,error:'مركزك '+me.rank+' ما إله جائزة بهالمسابقة',period,rank:me.rank,score:me.score});
+    contestClaims[claimKey]={at:now,prizeCoins,rank:me.rank,score:me.score,
+      contestId,periodKey:period.key,userId:String(auth.id),operationId:opId};
+    acct.coins=(acct.coins||0)+prizeCoins; acct.updatedAt=Date.now();
+    pushLedger({id:entryId,userId:String(auth.id),amount:prizeCoins,type:'contest-prize',
+      note:ranked.title+' · '+period.key,at:now,operationId:opId,contestId,periodKey:period.key,rank:me.rank});
+    notifyBalance(auth.id,prizeCoins,'contest-prize');
+    const out={ok:true,contestId,periodKey:period.key,rank:me.rank,score:me.score,prizeCoins,balance:acct.coins};
+    rememberProcessed('contest-claim',auth.id,opId,out); scheduleSave(); return res.json(out);
+  }
   const contest=contestList().find(c=>c.id===contestId&&c.enabled);
   if(!contest) return res.status(404).json({ok:false,error:'المسابقة مو موجودة أو موقوفة'});
   if(contest.endsAt&&contest.endsAt<Date.now()) return res.status(410).json({ok:false,error:'المسابقة خلصت'});
@@ -1439,7 +1868,7 @@ function dmConversations(auth){
     if(!peerId||peerId===me) continue;
     let c=map.get('dm:'+peerId);
     if(!c){ c={kind:'dm',peer:dmPeer(peerId),lastText:'',lastAt:0,unread:0}; map.set('dm:'+peerId,c); }
-    if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=String(m.text||'').slice(0,160); c.lastFromMe=from===me; }
+    if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=dmPreview(m); c.lastFromMe=from===me; }
     if(dmUnreadFor(auth,m)) c.unread++;
   }
   for(const g of Object.values(groups)){
@@ -1448,7 +1877,7 @@ function dmConversations(auth){
       lastText:'',lastAt:g.createdAt||0,unread:0};
     for(const m of messages){
       if(!m||m.groupId!==g.id) continue;
-      if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=String(m.text||'').slice(0,160); c.lastFromMe=String(m.fromId)===me; }
+      if((m.at||0)>=c.lastAt){ c.lastAt=m.at||0; c.lastText=dmPreview(m); c.lastFromMe=String(m.fromId)===me; }
       if(dmUnreadFor(auth,m)) c.unread++;
     }
     map.set('group:'+g.id,c);
@@ -1466,6 +1895,155 @@ function dmMarkRead(auth,withId,groupId){
   if(changed) scheduleSave();
   return changed;
 }
+/* HALA_DM_MEDIA_V1: صورة/صوت بالخاص بس — تخزين محدود بجدول منفصل
+   عن سنابشوت الحالة، والمحتوى للمرسل والمستلم بس. */
+const DM_MEDIA_CAPS={
+  imageBytes:400*1024, voiceBytes:600*1024, durationSec:65,
+  perUserItems:Math.max(1,Number(process.env.HALA_DM_MEDIA_PER_USER_ITEMS)||40),
+  perUserBytes:Math.max(1024,Number(process.env.HALA_DM_MEDIA_PER_USER_BYTES)||16*1024*1024),
+  globalItems:Math.max(1,Number(process.env.HALA_DM_MEDIA_GLOBAL_ITEMS)||2000),
+  globalBytes:Math.max(1024,Number(process.env.HALA_DM_MEDIA_GLOBAL_BYTES)||256*1024*1024),
+  ttlMs:30*24*3600*1000};
+const dmMediaMem=new Map(); let dmMediaSeq=0; // local/no-DB only: id -> {fromId,toId,kind,mime,bytes,at,buf}
+let dmMediaTableReady=null;
+function dmMediaDbReady(){
+  if(!dbPool) return Promise.resolve(false);
+  if(!dmMediaTableReady) dmMediaTableReady=dbPool.query(
+    'CREATE TABLE IF NOT EXISTS hala_dm_media(id TEXT PRIMARY KEY,from_id TEXT NOT NULL,to_id TEXT NOT NULL,kind TEXT NOT NULL,mime TEXT NOT NULL,bytes INT NOT NULL,at BIGINT NOT NULL,seq BIGSERIAL,data BYTEA NOT NULL)')
+    .then(()=>dbPool.query('CREATE INDEX IF NOT EXISTS hala_dm_media_from_at ON hala_dm_media(from_id,at DESC)'))
+    .then(()=>true).catch(e=>{ dmMediaTableReady=null; throw e; });
+  return dmMediaTableReady;
+}
+function dmPreview(m){
+  const t=String((m&&m.text)||'').trim();
+  if(t) return t.slice(0,160);
+  if(m&&m.media) return m.media.kind==='voice'?'🎤 رسالة صوتية':'📷 صورة';
+  return '';
+}
+function dmMediaMagicOk(kind,mime,buf){
+  if(buf.length<12) return false;
+  if(kind==='image'){
+    if(mime==='image/jpeg') return buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff;
+    if(mime==='image/png') return buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47;
+    if(mime==='image/webp') return buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP';
+    return false;
+  }
+  if(mime==='audio/webm') return buf[0]===0x1a&&buf[1]===0x45&&buf[2]===0xdf&&buf[3]===0xa3;
+  if(mime==='audio/ogg') return buf.toString('ascii',0,4)==='OggS';
+  if(mime==='audio/mp4'||mime==='audio/x-m4a') return buf.toString('ascii',4,8)==='ftyp';
+  return false;
+}
+function dmMediaValidate(raw){
+  if(!raw||typeof raw!=='object') return {error:'invalid media'};
+  const kind=String(raw.kind||'');
+  if(kind!=='image'&&kind!=='voice') return {error:'invalid media kind'};
+  const mime=String(raw.mime||'').toLowerCase().split(';')[0].trim();
+  const allowed=kind==='image'?['image/jpeg','image/png','image/webp']
+                             :['audio/webm','audio/ogg','audio/mp4','audio/x-m4a'];
+  if(!allowed.includes(mime)) return {error:'unsupported media type'};
+  let data=String(raw.data||'');
+  const comma=data.indexOf(',');
+  if(data.startsWith('data:')&&comma>0) data=data.slice(comma+1);
+  data=data.replace(/\s+/g,'');
+  const cap=kind==='image'?DM_MEDIA_CAPS.imageBytes:DM_MEDIA_CAPS.voiceBytes;
+  if(!data||data.length>Math.ceil(cap*4/3)+8||!/^[A-Za-z0-9+/]+={0,2}$/.test(data))
+    return {error:'media too large',status:413};
+  const buf=Buffer.from(data,'base64');
+  if(buf.length<12) return {error:'invalid media'};
+  if(buf.length>cap) return {error:'media too large',status:413};
+  if(!dmMediaMagicOk(kind,mime,buf)) return {error:'media content mismatch'};
+  const meta={kind,mime,bytes:buf.length};
+  if(kind==='voice'){
+    const d=Math.round(Number(raw.duration)||0);
+    if(d<1||d>DM_MEDIA_CAPS.durationSec) return {error:'invalid voice duration'};
+    meta.duration=d;
+  }else{
+    const w=Math.floor(Number(raw.width)||0),h=Math.floor(Number(raw.height)||0);
+    if(w>0&&w<=8000) meta.width=w;
+    if(h>0&&h<=8000) meta.height=h;
+  }
+  return {meta,buf};
+}
+async function dmMediaPrune(senderId){
+  const cutoff=Date.now()-DM_MEDIA_CAPS.ttlMs;
+  if(dbPool){
+    await dmMediaDbReady();
+    await dbPool.query('DELETE FROM hala_dm_media WHERE at<$1',[cutoff]);
+    for(const [where,params,maxItems,maxBytes] of [
+      ['from_id=$1',[String(senderId)],DM_MEDIA_CAPS.perUserItems,DM_MEDIA_CAPS.perUserBytes],
+      ['TRUE',[],DM_MEDIA_CAPS.globalItems,DM_MEDIA_CAPS.globalBytes]]){
+      const r=await dbPool.query(
+        'SELECT id,bytes FROM hala_dm_media WHERE '+where+' ORDER BY seq DESC',params);
+      let kept=0,keptBytes=0; const drop=[];
+      for(const row of r.rows){
+        if(kept<maxItems&&keptBytes+Number(row.bytes)<=maxBytes){ kept++; keptBytes+=Number(row.bytes); }
+        else drop.push(row.id);
+      }
+      if(drop.length) await dbPool.query('DELETE FROM hala_dm_media WHERE id=ANY($1)',[drop]);
+    }
+    return;
+  }
+  for(const [id,r] of dmMediaMem) if(r.at<cutoff) dmMediaMem.delete(id);
+  for(const [mine,maxItems,maxBytes] of [
+    [true,DM_MEDIA_CAPS.perUserItems,DM_MEDIA_CAPS.perUserBytes],
+    [false,DM_MEDIA_CAPS.globalItems,DM_MEDIA_CAPS.globalBytes]]){
+    const rows=[...dmMediaMem.entries()]
+      .filter(([,r])=>!mine||String(r.fromId)===String(senderId))
+      .sort((a,b)=>b[1].seq-a[1].seq);
+    let kept=0,keptBytes=0;
+    for(const [id,r] of rows){
+      if(kept<maxItems&&keptBytes+r.bytes<=maxBytes){ kept++; keptBytes+=r.bytes; }
+      else dmMediaMem.delete(id);
+    }
+  }
+}
+async function dmMediaPut(id,fromId,toId,meta,buf){
+  const rec={fromId:String(fromId),toId:String(toId),kind:meta.kind,mime:meta.mime,
+             bytes:buf.length,at:Date.now()};
+  if(dbPool){
+    await dmMediaDbReady();
+    await dbPool.query(
+      'INSERT INTO hala_dm_media(id,from_id,to_id,kind,mime,bytes,at,data) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      [id,rec.fromId,rec.toId,rec.kind,rec.mime,rec.bytes,rec.at,buf]);
+  }else{
+    if(process.env.DATABASE_URL) throw new Error('media storage unavailable');
+    dmMediaMem.set(id,{...rec,seq:++dmMediaSeq,buf});
+  }
+  await dmMediaPrune(fromId).catch(()=>{});
+  return rec;
+}
+async function dmMediaGet(id){
+  const cutoff=Date.now()-DM_MEDIA_CAPS.ttlMs;
+  if(dbPool){
+    await dmMediaDbReady();
+    const r=await dbPool.query('SELECT mime,at,data FROM hala_dm_media WHERE id=$1',[id]);
+    if(!r.rows[0]) return null;
+    if(Number(r.rows[0].at)<cutoff){
+      await dbPool.query('DELETE FROM hala_dm_media WHERE id=$1',[id]).catch(()=>{});
+      return null;
+    }
+    return {mime:r.rows[0].mime,buf:r.rows[0].data};
+  }
+  const r=dmMediaMem.get(id);
+  if(!r) return null;
+  if(r.at<cutoff){ dmMediaMem.delete(id); return null; }
+  return {mime:r.mime,buf:r.buf};
+}
+app.get('/messages/media/:id',async(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const id=String(req.params.id||'').slice(0,40);
+  const m=messages.find(x=>x&&!x.groupId&&x.media&&x.media.id===id);
+  if(!m) return res.status(404).json({ok:false,error:'media not found'});
+  if(String(m.fromId)!==String(auth.id)&&String(m.toId)!==String(auth.id))
+    return res.status(403).json({ok:false,error:'forbidden'});
+  try{
+    const got=await dmMediaGet(id);
+    if(!got) return res.status(410).json({ok:false,error:'media expired'});
+    res.set({'Content-Type':got.mime,'Content-Length':got.buf.length,
+      'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
+      'Content-Disposition':'inline'});
+    return res.send(got.buf);
+  }catch(e){ return res.status(503).json({ok:false,error:'media storage unavailable'}); }
+});
 app.get('/messages/conversations',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   res.json({ok:true,...dmConversations(auth)}); });
 app.post('/messages/read',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
@@ -1476,10 +2054,18 @@ app.post('/messages/read',(req,res)=>{ const auth=requireAuth(req,res); if(!auth
   if(!groupId&&!withId) return res.status(404).json({ok:false,error:'user not found'});
   dmMarkRead(auth,withId,groupId);
   res.json({ok:true,...dmConversations(auth)}); });
-app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+app.post('/messages', async(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   const groupId=String((req.body&&req.body.groupId)||'').slice(0,40);
   const text=String((req.body&&req.body.text)||'').trim().slice(0,1000);
-  if(!text) return res.status(400).json({ok:false,error:'message required'});
+  const rawMedia=req.body&&req.body.media?req.body.media:null; /* HALA_DM_MEDIA_V1 */
+  if(rawMedia&&groupId) return res.status(400).json({ok:false,error:'media is private only'});
+  if(!text&&!rawMedia) return res.status(400).json({ok:false,error:'message required'});
+  let media=null;
+  if(rawMedia){
+    const v=dmMediaValidate(rawMedia);
+    if(v.error) return res.status(v.status||400).json({ok:false,error:v.error});
+    media=v;
+  }
   let toId=null;
   if(groupId){
     const g=groups[groupId];
@@ -1494,12 +2080,17 @@ app.post('/messages', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) re
   const m={id:crypto.randomBytes(8).toString('hex'),fromId:String(auth.id),
     fromName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||auth.name||'',
     toId:toId||null,groupId:groupId||null,text,at:Date.now(),readAt:null,readBy:[String(auth.id)]};
+  if(media){
+    m.media={id:crypto.randomBytes(12).toString('hex'),...media.meta};
+    try{ await dmMediaPut(m.media.id,auth.id,toId,media.meta,media.buf); }
+    catch(e){ return res.status(503).json({ok:false,error:'media storage unavailable'}); }
+  }
   messages.push(m);
   try{
     if(toId){
       io.to('user:'+toId).emit('dm-message',m);
       io.to('user:'+auth.id).emit('dm-message',m);
-      sendPushToUser(toId,{title:'💬 '+(m.fromName||'رسالة جديدة'),body:text.slice(0,120),tag:'hala-dm-'+auth.id});
+      sendPushToUser(toId,{title:'💬 '+(m.fromName||'رسالة جديدة'),body:dmPreview(m).slice(0,120),tag:'hala-dm-'+auth.id});
     }else{
       for(const mem of groups[groupId].members){
         io.to('user:'+mem).emit('dm-message',m);
@@ -1536,13 +2127,244 @@ app.get('/admin/private-messages',(req,res)=>{const auth=requireAuth(req,res);if
  if(userId)list=list.filter(m=>String(m.fromId)===userId||String(m.toId)===userId);
  if(q)list=list.filter(m=>[m.fromId,m.toId,m.fromName,nameOf(String(m.fromId)),nameOf(String(m.toId)),m.text].join(' ').toLowerCase().includes(q));
  const total=list.length;
- const out=list.slice(-limit).reverse().map(m=>({id:m.id,fromId:String(m.fromId),fromName:m.fromName||nameOf(String(m.fromId)),toId:String(m.toId),toName:nameOf(String(m.toId)),text:String(m.text||''),at:m.at||0}));
+ const out=list.slice(-limit).reverse().map(m=>({id:m.id,fromId:String(m.fromId),fromName:m.fromName||nameOf(String(m.fromId)),toId:String(m.toId),toName:nameOf(String(m.toId)),text:String(m.text||''),mediaKind:m.media?m.media.kind:null,at:m.at||0}));
  const conv={};for(const m of list){const k=[String(m.fromId),String(m.toId)].sort().join(':');if(!conv[k])conv[k]={a:String(m.fromId),aName:m.fromName||nameOf(String(m.fromId)),b:String(m.toId),bName:nameOf(String(m.toId)),count:0,lastAt:0,lastText:''};conv[k].count++;if((m.at||0)>=conv[k].lastAt){conv[k].lastAt=m.at||0;conv[k].lastText=String(m.text||'').slice(0,120)}}
  const conversations=Object.values(conv).sort((x,y)=>y.lastAt-x.lastAt).slice(0,100);
  res.json({ok:true,total,messages:out,conversations});});
 app.post('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='g'+crypto.randomBytes(6).toString('hex'); const memberIds=[String(auth.id)]; for(const raw of (Array.isArray(req.body.memberIds)?req.body.memberIds:[]).slice(0,50)){ const mid=dmResolveId(raw); if(mid&&!memberIds.includes(String(mid))&&!dmBlocked(auth.id,mid)) memberIds.push(String(mid)); } groups[id]={id,name,ownerId:auth.id,members:memberIds,createdAt:Date.now()}; scheduleSave(); res.json({ok:true,group:groups[id]}); });
 app.get('/groups', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; res.json({ok:true,groups:Object.values(groups).filter(g=>g.members.includes(auth.id)||auth.role==='owner')}); });
 app.post('/groups/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const g=groups[req.params.id]; if(!g) return res.status(404).json({ok:false,error:'not found'}); if(!g.members.includes(auth.id)) g.members.push(auth.id); res.json({ok:true,group:g}); });
+
+/* ===== HALA_SALARIES_V1: أرباح شهرية ورواتب المضيفين والوكالات =====
+   التوزيع 60/20/20 ما بيتغير أبداً: المضيف بياخد 60% فوراً متل قبل،
+   وحصة الوكالة 20% بتنسجل بالدفتر متل قبل. الراتب هون مكافأة إضافية
+   بالكوينز بيحددها المالك من اللوحة (الافتراضي: موقوف وبلا أي مبالغ)،
+   وبتندفع مرة وحدة بس بعد اعتماد المالك. الأرباح الشهرية بتنحسب من
+   الدفتر فقط (gift-host-60 / gift-agency-20) بشهر تقويمي بتوقيت برلين. */
+function salaryCfg(){ return salaryConfig&&typeof salaryConfig==='object'
+  ? {enabled:!!salaryConfig.enabled,
+     hostLevels:Array.isArray(salaryConfig.hostLevels)?salaryConfig.hostLevels:[],
+     agencyLevels:Array.isArray(salaryConfig.agencyLevels)?salaryConfig.agencyLevels:[]}
+  : {enabled:false,hostLevels:[],agencyLevels:[]}; }
+function salaryPeriodNow(){ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+  const g=t=>p.find(x=>x.type===t).value; return g('year')+'-'+g('month'); }
+function salaryValidPeriod(v){ const s=String(v||''); return /^\d{4}-(0[1-9]|1[0-2])$/.test(s)?s:null; }
+/* UTC instant of Berlin-local midnight on y-m-01 (iterative offset fix). */
+function berlinMonthStart(y,m){
+  let guess=Date.UTC(y,m-1,1);
+  for(let i=0;i<3;i++){
+    const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date(guess));
+    const g=t=>Number(p.find(x=>x.type===t).value);
+    const asUTC=Date.UTC(g('year'),g('month')-1,g('day'),g('hour')%24,g('minute'),g('second'));
+    const diff=Date.UTC(y,m-1,1)-asUTC; if(!diff) break; guess+=diff;
+  }
+  return guess;
+}
+function salaryRange(period){
+  const p=salaryValidPeriod(period)||salaryPeriodNow();
+  const y=Number(p.slice(0,4)), m=Number(p.slice(5,7));
+  const start=berlinMonthStart(y,m);
+  const end=m===12?berlinMonthStart(y+1,1):berlinMonthStart(y,m+1);
+  return {period:p,start,end};
+}
+function salaryLevelFor(levels,giftCoins){
+  let cur=null,next=null;
+  for(const l of [...levels].sort((a,b)=>a.minGiftCoins-b.minGiftCoins)){
+    if(giftCoins>=l.minGiftCoins) cur=l; else if(!next) next=l;
+  }
+  return {level:cur,next,remainingToNext:next?Math.max(0,next.minGiftCoins-giftCoins):0};
+}
+function hostMonthly(uid,range){
+  uid=String(resolveAccountId(String(uid)));
+  let giftCoins=0,hostShare=0,count=0;
+  for(const e of ledger){
+    if(e.type!=='gift-host-60'||e.at<range.start||e.at>=range.end) continue;
+    if(String(resolveAccountId(String(e.userId)))!==uid) continue;
+    const amt=Math.abs(Number(e.amount)||0);
+    hostShare+=amt; count++;
+    giftCoins+=Math.max(Math.floor(Number(e.giftValue)||0),Math.round(amt/0.6));
+  }
+  return {userId:uid,giftCoins,hostShare,count};
+}
+function agencyMonthly(agency,range){
+  let giftCoins=0,agencyShare=0,count=0,legacyCount=0;
+  for(const e of ledger){
+    if(e.type!=='gift-agency-20'||e.at<range.start||e.at>=range.end) continue;
+    const mine=e.agencyId?String(e.agencyId)===String(agency.id)
+      :(String(resolveAccountId(String(e.userId)))===String(resolveAccountId(String(agency.ownerId)))&&String(e.note||'')===String(agency.name||''));
+    if(!mine) continue;
+    if(!e.agencyId) legacyCount++;
+    const amt=Math.abs(Number(e.amount)||0);
+    agencyShare+=amt; count++;
+    giftCoins+=Math.max(Math.floor(Number(e.giftValue)||0),Math.round(amt/0.2));
+  }
+  const members=(agency.members||[]).map(mem=>{
+    const h=hostMonthly(mem.userId,range);
+    return {userId:String(mem.userId),role:mem.role||'member',
+      name:(authAccounts[mem.userId]&&authAccounts[mem.userId].name)||(accounts[mem.userId]&&accounts[mem.userId].name)||('آيدي '+mem.userId),
+      giftCoins:h.giftCoins,hostShare:h.hostShare,count:h.count};
+  }).sort((a,b)=>b.giftCoins-a.giftCoins);
+  return {agencyId:String(agency.id),name:agency.name,ownerId:String(agency.ownerId),
+    giftCoins,agencyShare,count,legacyCount,members};
+}
+function salaryNameOf(id){ id=String(id);
+  return (authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||(id==='1'?'محمد':'آيدي '+id); }
+function salaryPublicLevels(cfg){ return cfg.enabled
+  ? {enabled:true,hostLevels:cfg.hostLevels,agencyLevels:cfg.agencyLevels}
+  : {enabled:false,hostLevels:[],agencyLevels:[]}; }
+function salaryPayoutPublic(p){ return {...p,payeeName:salaryNameOf(p.payeeId)}; }
+
+app.get('/salaries/me',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth) return;
+  const range=salaryRange(req.query.period); const cfg=salaryCfg();
+  const host=hostMonthly(auth.id,range);
+  const hostLevel=cfg.enabled?salaryLevelFor(cfg.hostLevels,host.giftCoins):{level:null,next:null,remainingToNext:0};
+  const myAgencies=Object.values(agencies)
+    .filter(a=>String(a.ownerId)===String(auth.id)||(a.members||[]).some(m=>String(m.userId)===String(auth.id)))
+    .map(a=>{ const s=agencyMonthly(a,range);
+      const isOwner=String(a.ownerId)===String(auth.id);
+      return {...s,isOwner,
+        members:isOwner?s.members:s.members.filter(m=>String(m.userId)===String(auth.id)),
+        level:cfg.enabled?salaryLevelFor(cfg.agencyLevels,s.giftCoins):{level:null,next:null,remainingToNext:0}}; });
+  const payouts=Object.values(salaryPayouts)
+    .filter(p=>String(p.payeeId)===String(auth.id))
+    .sort((a,b)=>(b.generatedAt||0)-(a.generatedAt||0)).slice(0,60).map(salaryPayoutPublic);
+  res.json({ok:true,period:range.period,config:salaryPublicLevels(cfg),
+    host:{...host,...hostLevel},agencies:myAgencies,payouts,
+    split:{host:60,agency:20,app:20}});
+});
+app.get('/salaries/agency/:id',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth) return;
+  const a=agencies[req.params.id]; if(!a) return res.status(404).json({ok:false,error:'not found'});
+  const isOwner=String(a.ownerId)===String(auth.id)||auth.role==='owner';
+  const isMember=(a.members||[]).some(m=>String(m.userId)===String(auth.id));
+  if(!isOwner&&!isMember) return res.status(403).json({ok:false,error:'forbidden'});
+  const range=salaryRange(req.query.period); const cfg=salaryCfg();
+  const s=agencyMonthly(a,range);
+  res.json({ok:true,period:range.period,config:salaryPublicLevels(cfg),
+    agency:{...s,isOwner:!!isOwner,
+      members:isOwner?s.members:s.members.filter(m=>String(m.userId)===String(auth.id)),
+      level:cfg.enabled?salaryLevelFor(cfg.agencyLevels,s.giftCoins):{level:null,next:null,remainingToNext:0}}});
+});
+app.get('/admin/salaries',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const range=salaryRange(req.query.period); const cfg=salaryCfg();
+  const hostIds=new Set();
+  let appShare=0,giftCoinsTotal=0;
+  for(const e of ledger){
+    if(e.at<range.start||e.at>=range.end) continue;
+    if(e.type==='gift-host-60') hostIds.add(String(resolveAccountId(String(e.userId))));
+    if(e.type==='gift-app-20') appShare+=Math.abs(Number(e.amount)||0);
+    if(e.type==='gift-send') giftCoinsTotal+=Math.max(Math.floor(Number(e.giftValue)||0),Math.abs(Number(e.amount)||0));
+  }
+  const hosts=[...hostIds].map(id=>{ const h=hostMonthly(id,range);
+    return {...h,name:salaryNameOf(id),
+      level:cfg.enabled?salaryLevelFor(cfg.hostLevels,h.giftCoins):{level:null,next:null,remainingToNext:0}}; })
+    .sort((a,b)=>b.giftCoins-a.giftCoins);
+  const agencyRows=Object.values(agencies).map(a=>{ const s=agencyMonthly(a,range);
+    return {...s,ownerName:salaryNameOf(a.ownerId),
+      level:cfg.enabled?salaryLevelFor(cfg.agencyLevels,s.giftCoins):{level:null,next:null,remainingToNext:0}}; })
+    .sort((a,b)=>b.giftCoins-a.giftCoins);
+  const payouts=Object.values(salaryPayouts).filter(p=>p.period===range.period)
+    .sort((a,b)=>(b.generatedAt||0)-(a.generatedAt||0)).map(salaryPayoutPublic);
+  res.json({ok:true,period:range.period,config:cfg,hosts,agencies:agencyRows,payouts,
+    totals:{giftCoins:giftCoinsTotal,appShare,
+      hostShare:hosts.reduce((s,h)=>s+h.hostShare,0),
+      agencyShare:agencyRows.reduce((s,a)=>s+a.agencyShare,0),
+      salaryPending:payouts.filter(p=>p.status==='pending').reduce((s,p)=>s+p.salaryCoins,0),
+      salaryPaid:payouts.filter(p=>p.status==='approved').reduce((s,p)=>s+p.salaryCoins,0)}});
+});
+function salaryCleanLevels(raw){
+  if(!Array.isArray(raw)) return null;
+  if(raw.length>50) return null;
+  const out=[]; const seenLevel=new Set(); const seenMin=new Set();
+  for(const r of raw){
+    const level=Math.floor(Number(r&&r.level));
+    const minGiftCoins=Math.floor(Number(r&&r.minGiftCoins));
+    const salaryCoins=Math.floor(Number(r&&r.salaryCoins));
+    if(!Number.isFinite(level)||level<1||level>999) return null;
+    if(!Number.isFinite(minGiftCoins)||minGiftCoins<1||minGiftCoins>1e12) return null;
+    if(!Number.isFinite(salaryCoins)||salaryCoins<1||salaryCoins>1e9) return null;
+    if(seenLevel.has(level)||seenMin.has(minGiftCoins)) return null;
+    seenLevel.add(level); seenMin.add(minGiftCoins);
+    out.push({level,minGiftCoins,salaryCoins});
+  }
+  return out.sort((a,b)=>a.minGiftCoins-b.minGiftCoins);
+}
+app.post('/admin/salaries/config',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const hostLevels=salaryCleanLevels(req.body.hostLevels||[]);
+  const agencyLevels=salaryCleanLevels(req.body.agencyLevels||[]);
+  if(!hostLevels||!agencyLevels) return res.status(400).json({ok:false,error:'invalid levels: each needs level>=1, minGiftCoins>=1, salaryCoins>=1, all unique'});
+  const enabled=!!req.body.enabled;
+  if(enabled&&!hostLevels.length&&!agencyLevels.length)
+    return res.status(400).json({ok:false,error:'cannot enable with no levels — set amounts first'});
+  salaryConfig={enabled,hostLevels,agencyLevels,updatedAt:Date.now(),updatedBy:String(auth.id)};
+  audit('salary-config',(enabled?'enabled':'disabled')+' host:'+hostLevels.length+' agency:'+agencyLevels.length);
+  scheduleSave(); res.json({ok:true,config:salaryCfg()});
+});
+app.post('/admin/salaries/generate',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const cfg=salaryCfg();
+  if(!cfg.enabled) return res.status(400).json({ok:false,error:'salaries disabled — set levels and enable first'});
+  const range=salaryRange(req.body.period);
+  if(range.period>salaryPeriodNow()) return res.status(400).json({ok:false,error:'future period'});
+  let created=0,refreshed=0,skippedDecided=0;
+  const upsert=(kind,subjectId,payeeId,earnings,levelRow)=>{
+    if(!levelRow) return;
+    const id=range.period+':'+kind+':'+subjectId;
+    const ex=salaryPayouts[id];
+    if(ex&&ex.status!=='pending'){ skippedDecided++; return; }
+    const rec={id,period:range.period,kind,subjectId:String(subjectId),payeeId:String(payeeId),
+      level:levelRow.level,minGiftCoins:levelRow.minGiftCoins,salaryCoins:levelRow.salaryCoins,
+      giftCoins:earnings.giftCoins,shareCoins:earnings.shareCoins,count:earnings.count,
+      status:'pending',generatedAt:Date.now(),decidedAt:null,decidedBy:null};
+    salaryPayouts[id]=rec; if(ex) refreshed++; else created++;
+  };
+  if(cfg.hostLevels.length){
+    const ids=new Set();
+    for(const e of ledger) if(e.type==='gift-host-60'&&e.at>=range.start&&e.at<range.end)
+      ids.add(String(resolveAccountId(String(e.userId))));
+    for(const id of ids){ const h=hostMonthly(id,range);
+      upsert('host',id,id,{giftCoins:h.giftCoins,shareCoins:h.hostShare,count:h.count},
+        salaryLevelFor(cfg.hostLevels,h.giftCoins).level); }
+  }
+  if(cfg.agencyLevels.length){
+    for(const a of Object.values(agencies)){ const s=agencyMonthly(a,range);
+      upsert('agency',a.id,a.ownerId,{giftCoins:s.giftCoins,shareCoins:s.agencyShare,count:s.count},
+        salaryLevelFor(cfg.agencyLevels,s.giftCoins).level); }
+  }
+  audit('salary-generate',range.period+' created:'+created+' refreshed:'+refreshed);
+  scheduleSave();
+  res.json({ok:true,period:range.period,created,refreshed,skippedDecided,
+    payouts:Object.values(salaryPayouts).filter(p=>p.period===range.period).map(salaryPayoutPublic)});
+});
+app.post('/admin/salaries/payout',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth||auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const p=salaryPayouts[String(req.body.id||'')];
+  if(!p) return res.status(404).json({ok:false,error:'not found'});
+  const action=String(req.body.action||'');
+  if(action!=='approve'&&action!=='reject') return res.status(400).json({ok:false,error:'action approve|reject'});
+  if(p.status==='approved') return res.json({ok:true,duplicate:true,payout:salaryPayoutPublic(p),balance:ensureAccount(p.payeeId).coins});
+  if(p.status==='rejected') return res.status(409).json({ok:false,error:'already rejected for this period',payout:salaryPayoutPublic(p)});
+  p.decidedAt=Date.now(); p.decidedBy=String(auth.id);
+  if(action==='reject'){ p.status='rejected'; audit('salary-reject',p.id); scheduleSave();
+    return res.json({ok:true,payout:salaryPayoutPublic(p),balance:ensureAccount(p.payeeId).coins}); }
+  const entryId='salary:'+p.id;
+  const acct=ensureAccount(p.payeeId);
+  if(!ledger.some(e=>e.id===entryId)){
+    acct.coins=(acct.coins||0)+p.salaryCoins; acct.updatedAt=Date.now();
+    pushLedger({id:entryId,userId:String(p.payeeId),amount:p.salaryCoins,
+      type:p.kind==='agency'?'salary-agency':'salary-host',
+      note:'راتب '+p.period+' مستوى '+p.level,at:Date.now(),
+      operationId:opIdFromReq(req),period:p.period,level:p.level,subjectId:p.subjectId});
+    notifyBalance(p.payeeId,p.salaryCoins,'salary');
+  }
+  p.status='approved'; audit('salary-approve',p.id+' +'+p.salaryCoins);
+  scheduleSave();
+  res.json({ok:true,payout:salaryPayoutPublic(p),balance:acct.coins});
+});
+
 app.post('/agencies', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const name=String(req.body.name||'').trim().slice(0,60); if(!name) return res.status(400).json({ok:false,error:'name required'}); const id='a'+crypto.randomBytes(6).toString('hex'); agencies[id]={id,name,ownerId:auth.id,members:[{userId:auth.id,role:'owner',points:0}],commissionRate:Math.min(50,Math.max(0,Number(req.body.commissionRate)||10)),createdAt:Date.now()}; res.json({ok:true,agency:agencies[id]}); });
 app.get('/agencies', (req,res)=>{ res.json({ok:true,agencies:Object.values(agencies).map(a=>({...a,memberCount:a.members.length,totalPoints:a.members.reduce((s,m)=>s+(m.points||0),0)}))}); });
 app.post('/agencies/:id/join', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const a=agencies[req.params.id]; if(!a) return res.status(404).json({ok:false,error:'not found'}); if(!a.members.some(m=>m.userId===auth.id)) a.members.push({userId:auth.id,role:'member',points:0}); res.json({ok:true,agency:a}); });
@@ -1707,8 +2529,36 @@ app.post('/admin/agents',(req,res)=>{ const auth=requireAuth(req,res); if(!auth)
 app.post('/agent/login',(req,res)=>{ const id=String(req.body.id||'').trim(); const password=String(req.body.password||''); const a=topupAgents[id]; if(!a) return res.status(401).json({ok:false,error:'wrong login'}); const given=Buffer.from(hashPass(password,a.salt)),expected=Buffer.from(a.passHash); if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); res.json({ok:true,id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0,token:signToken({id,role:'agent',name:a.name})}); });
 app.get('/agent/me',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='agent') return res.status(403).json({ok:false,error:'forbidden'}); const a=topupAgents[auth.id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); res.json({ok:true,id:auth.id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0,charges:agentCharges.filter(c=>c.agentId===auth.id).slice().reverse().slice(0,100)}); });
 app.post('/agent/charge',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='agent') return res.status(403).json({ok:false,error:'forbidden'}); const a=topupAgents[auth.id]; const userId=resolveAccountId(String(req.body.userId||'').trim()); const coins=Math.floor(Number(req.body.coins)); const opId=opIdFromReq(req); const dup=processedResult('agent-charge',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); if(!a||!userId||!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid charge'}); if(userId!=='1'&&!authAccounts[userId]) return res.status(404).json({ok:false,error:'user not found'}); if(banned[userId]) return res.status(403).json({ok:false,error:'user banned'}); const chargeId=opId?('AG-'+crypto.createHash('sha256').update(auth.id+':'+opId).digest('hex').slice(0,16).toUpperCase()):('AG-'+crypto.randomBytes(6).toString('hex').toUpperCase()); const existingCharge=agentCharges.find(c=>c.id===chargeId); if(existingCharge){ const out={ok:true,duplicate:true,charge:existingCharge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); return res.json(out); } if((a.balance||0)<coins) return res.status(400).json({ok:false,error:'insufficient agent balance'}); a.balance-=coins; const commissionCoins=Math.floor(coins*(a.commission||0)/100); a.earned=(a.earned||0)+commissionCoins; const acct=ensureAccount(userId); acct.coins=(acct.coins||0)+coins; acct.updatedAt=Date.now(); const charge={id:chargeId,agentId:String(auth.id),agentName:a.name,userId,userName:acct.name||'',coins,commissionCoins,at:Date.now(),operationId:opId}; agentCharges.push(charge); awardLevel100(userId,'charge',coins,charge.id,'agent-topup'); pushLedger({id:charge.id,userId,amount:coins,type:'agent-topup',note:a.name,at:charge.at,operationId:opId}); notifyBalance(userId,coins,'agent-topup'); const out={ok:true,charge,balance:a.balance,earned:a.earned}; rememberProcessed('agent-charge',auth.id,opId,out); scheduleSave(); res.json(out); });
-app.get('/gifts/catalog',(req,res)=>res.json({ok:true,gifts:giftCatalog}));
-app.post('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'gifts'))return res.status(403).json({ok:false});const name=String(req.body.name||'').trim().slice(0,60),price=Math.max(0,Math.floor(Number(req.body.price)||0)),cat=String(req.body.category||'custom').slice(0,30),icon=String(req.body.icon||'🎁').slice(0,10);if(!name)return res.status(400).json({ok:false});let g=giftCatalog.find(x=>x.name===name);if(g){g.price=price;g.category=cat;g.icon=icon}else giftCatalog.push({id:'g'+Date.now(),name,price,category:cat,icon});audit('gift-save',name+' '+price);res.json({ok:true,gifts:giftCatalog})});
+app.get('/gifts/catalog',(req,res)=>res.json({ok:true,gifts:giftCatalog.map(tgPublic)}));
+app.get('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'gifts'))return res.status(403).json({ok:false});res.json({ok:true,gifts:giftCatalog.map(g=>({...tgPublic(g),enabled:g.enabled===true,sendable:tgSendable(g)}))})});
+app.post('/admin/gifts',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'gifts'))return res.status(403).json({ok:false,error:'forbidden'});
+  const b=req.body||{};
+  if(b.action==='delete'){ const id=String(b.id||''); const i=giftCatalog.findIndex(g=>String(g.id)===id);
+    if(i<0) return res.status(404).json({ok:false,error:'الهدية مو موجودة'});
+    const [gone]=giftCatalog.splice(i,1); audit('gift-delete',gone.name); scheduleSave();
+    return res.json({ok:true,gifts:giftCatalog.map(tgPublic)}); }
+  const name=String(b.name||'').trim().slice(0,60);
+  if(!name) return res.status(400).json({ok:false,error:'اسم الهدية مطلوب'});
+  let g=(b.id&&tgFind(b.id))||giftCatalog.find(x=>x.name===name)||null;
+  const cat=String(b.category||(g&&g.category)||'custom').slice(0,30);
+  const mediaRaw=b.mediaUrl===undefined?(g?g.mediaUrl:''):String(b.mediaUrl||'').trim();
+  const mediaUrl=mediaRaw?tgValidMediaUrl(mediaRaw):'';
+  if(mediaRaw&&!mediaUrl) return res.status(400).json({ok:false,error:'رابط الوسائط لازم يكون https وينتهي بـ webm أو gif أو mp4'});
+  const isTg=cat==='transparent'||!!mediaUrl;
+  const priceGiven=b.price!==undefined&&b.price!==null&&String(b.price).trim()!=='';
+  const price=priceGiven?Math.floor(Number(b.price)):(g?Math.max(0,Math.floor(Number(g.price)||0)):0);
+  if(priceGiven&&(!Number.isFinite(price)||price<0)) return res.status(400).json({ok:false,error:'السعر غير صالح'});
+  /* السعر والتفعيل للمالك (محمد) بس — السوبر أدمن بيجهّز مسودة موقّفة بلا سعر */
+  if(isTg&&auth.role!=='owner'&&priceGiven&&price!==(g?Math.floor(Number(g.price)||0):0))
+    return res.status(403).json({ok:false,error:'سعر الهدية الشفافة بيحدّده محمد بس'});
+  const enabled=b.enabled===undefined?(g?g.enabled===true:false):b.enabled===true;
+  if(isTg&&enabled&&auth.role!=='owner') return res.status(403).json({ok:false,error:'تفعيل الهدية الشفافة لمحمد بس'});
+  if(isTg&&enabled&&!(price>0&&mediaUrl)) return res.status(400).json({ok:false,error:'ما بتتفعّل قبل ما محمد يحدّد السعر ويكون في رابط وسائط صالح'});
+  const icon=String(b.icon||(g&&g.icon)||'🎁').slice(0,10);
+  if(g){ g.name=name; g.price=price; g.category=isTg?'transparent':cat; g.icon=icon; g.mediaUrl=mediaUrl||null; g.enabled=enabled; }
+  else { g={id:isTg?('tg_'+crypto.randomBytes(6).toString('hex')):('g'+Date.now()),name,price,category:isTg?'transparent':cat,icon,mediaUrl:mediaUrl||null,enabled}; giftCatalog.push(g); }
+  audit('gift-save',name+' '+price+(isTg?' transparent enabled='+enabled:'')); scheduleSave();
+  res.json({ok:true,gift:{...tgPublic(g),enabled:g.enabled===true,sendable:tgSendable(g)},gifts:giftCatalog.map(tgPublic)});});
 app.post('/admin/user-password',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||''),pw=String(req.body.password||'');if(!authAccounts[id]||pw.length<6)return res.status(400).json({ok:false});authAccounts[id].salt=require('crypto').randomBytes(16).toString('hex');authAccounts[id].passHash=hashPass(pw,authAccounts[id].salt);audit('user-password',id);res.json({ok:true})});
 app.post('/admin/create-room',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(!hasPerm(auth,'rooms'))return res.status(403).json({ok:false});const ownerId=String(req.body.ownerId||'').trim(),name=String(req.body.name||'').trim().slice(0,60);if(!ownerId||!name)return res.status(400).json({ok:false,error:'آيدي صاحب الغرفة واسمها لازمين'});if(isBlockedRoomName(name))return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});if(!authAccounts[ownerId])return res.status(404).json({ok:false,error:'حساب صاحب الغرفة مو موجود'});if(auth.role!=='owner'&&((ownerId==='1'||ownerId==='2')||roomRegistry[ownerId]))return res.status(403).json({ok:false,error:'ما فيك تنشئ أو تبدل غرفة موجودة، وغرفة 1 و2 بس للمالك'});delete roomTombstones[ownerId];roomRegistry[ownerId]={roomId:ownerId,name,ownerId,ownerName:authAccounts[ownerId]?.name||'Walaa',category:'chat',updatedAt:Date.now()};audit('create-room',ownerId+' '+name);res.json({ok:true,room:publicRoom(roomRegistry[ownerId])})});
 
@@ -3566,6 +4416,8 @@ io.on('connection', (socket) => {
     const { roomId, name, meta, token, userId, role, deviceInfo } = payload;
     const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest';
     if (!roomId) return;
+    const access=roomAccessCheck(roomId,auth,payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);
+    if(!access.ok){ const denial=roomDenialPayload(access,roomId); socket.emit('room-denied',denial); if(typeof ack==='function') ack(denial); return; }
     userName = String(name || 'ضيف').slice(0, 30);
     const nextRoom = String(roomId).slice(0, 80);
     if (currentRoom && currentRoom !== nextRoom) {
@@ -3632,6 +4484,9 @@ io.on('connection', (socket) => {
     }
     if (!currentRoom) return;
     if (replacedBlock(currentRoom, payload, ack)) return;
+    { const alreadyIn=!!(rooms[currentRoom]&&rooms[currentRoom].users&&rooms[currentRoom].users.has(socket.id));
+      if(!alreadyIn){ const access=roomAccessCheck(currentRoom,verifyToken(payload.token),payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);
+        if(!access.ok){ const denial=roomDenialPayload(access,currentRoom); socket.emit('room-denied',denial); if(typeof ack==='function') ack(denial); return; } } }
     const room = getRoom(currentRoom);
     if (!room.users.has(socket.id)) {
       /* انشال هالاتصال من الغرفة (نسخة تانية بنفس الحساب دخلت، أو
@@ -3708,6 +4563,8 @@ io.on('connection', (socket) => {
     const key = String(payload.roomId || '').slice(0, 80);
     if (!/^hala-room-[0-9]{1,10}$/.test(key)) return;
     const auth = verifyToken(payload.token);
+    { const access=roomAccessCheck(key,auth,payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);
+      if(!access.ok){ socket.emit('room-denied',roomDenialPayload(access,key)); return; } }
     songUserId = auth ? auth.id : null;
     songName = String((auth && authAccounts[auth.id] && authAccounts[auth.id].name) || payload.name || 'ضيف').slice(0, 30);
     if (songRoom && songRoom !== key) socket.leave(songRoom);
@@ -3771,6 +4628,8 @@ io.on('connection', (socket) => {
     const key = String(payload.roomId || '').slice(0, 80);
     if (!/^hala-room-[0-9]{1,10}$/.test(key)) return;
     const auth = verifyToken(payload.token);
+    { const access=roomAccessCheck(key,auth,payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);
+      if(!access.ok){ socket.emit('room-denied',roomDenialPayload(access,key)); return; } }
     ytUserId = auth ? auth.id : null;
     ytRole = auth ? auth.role : null;
     ytName = String((auth && authAccounts[auth.id] && authAccounts[auth.id].name) || payload.name || 'ضيف').slice(0, 30);
@@ -3856,6 +4715,8 @@ io.on('connection', (socket) => {
 
   socket.on('gift', ({ to, gift, price } = {}) => {
     if (!currentRoom || maintenanceOn()) return;
+    const cg=tgFind(gift);
+    if(cg&&tgIsTransparent(cg)) return; /* الشفافة: الخادم بيبثّها بعد الخصم بس، ما بتنبث من العميل */
     io.to(currentRoom).emit('gift', { from: socket.id, fromName: userName, to, gift, price, at: Date.now() });
   });
 
