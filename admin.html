@@ -1,20 +1,76 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة تحكم حلا شات</title>
-<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#120b24;color:#fff;font-size:17px}header{padding:18px;background:linear-gradient(135deg,#4c1d95,#be185d)}h1{margin:0;font-size:26px}.wrap{padding:14px;max-width:980px;margin:auto}.card{background:#21143f;border:1px solid #ffffff22;border-radius:18px;padding:16px;margin:14px 0}input,button,select{padding:13px;border-radius:12px;border:1px solid #ffffff33;margin:6px 0;font-size:16px}input,select{background:#120b24;color:#fff;width:100%}button{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;font-weight:800;border:0;cursor:pointer}.small{padding:8px 12px;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.num{font-size:30px;font-weight:900}.muted{color:#cbd5e1}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff18;word-break:break-word}.hidden{display:none}nav{display:flex;gap:8px;flex-wrap:wrap}.bar{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:12px}.col{flex:1;background:linear-gradient(180deg,#fbbf24,#ec4899);border-radius:8px 8px 0 0;min-height:4px;position:relative}.col span{position:absolute;bottom:-24px;right:0;font-size:11px;color:#cbd5e1}.alert{background:#7f1d1d;border:1px solid #fca5a5;padding:12px;border-radius:14px;margin:10px 0}.ok{background:#14532d;border-color:#86efac}</style></head>
-<body><header><h1>لوحة تحكم حلا شات 👑</h1><div class="muted">نظام منفصل عن التطبيق، للسوبر أدمن فقط</div></header><div class="wrap">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><title>لوحة تحكم حلا شات</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#120b24;color:#fff;font-size:17px}header{padding:18px;background:linear-gradient(135deg,#4c1d95,#be185d)}h1{margin:0;font-size:26px}.wrap{padding:14px;max-width:980px;margin:auto}.card{background:#21143f;border:1px solid #ffffff22;border-radius:18px;padding:16px;margin:14px 0}input,button,select{padding:13px;border-radius:12px;border:1px solid #ffffff33;margin:6px 0;font-size:16px}input,select{background:#120b24;color:#fff;width:100%}button{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;font-weight:800;border:0;cursor:pointer}.small{padding:8px 12px;font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.num{font-size:30px;font-weight:900}.muted{color:#cbd5e1}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff18;word-break:break-word}.hidden{display:none}.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:8px;background:#4c1d95}.clickable{cursor:pointer}.modal{position:fixed;inset:0;background:#000a;z-index:50;overflow:auto;padding:14px}.modal .card{max-width:640px;margin:30px auto}.bigavatar{width:110px;height:110px;border-radius:50%;object-fit:cover;display:block;margin:auto;background:#4c1d95}nav{display:flex;gap:8px;flex-wrap:wrap}.bar{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:12px}.col{flex:1;background:linear-gradient(180deg,#fbbf24,#ec4899);border-radius:8px 8px 0 0;min-height:4px;position:relative}.col span{position:absolute;bottom:-24px;right:0;font-size:11px;color:#cbd5e1}.alert{background:#7f1d1d;border:1px solid #fca5a5;padding:12px;border-radius:14px;margin:10px 0}.ok{background:#14532d;border-color:#86efac}body:not(.authed) .card[id^="sec-"],body:not(.authed) #sec-roles{display:none}</style></head>
+<body><header><h1>لوحة تحكم حلا شات 👑</h1><div class="muted">نظام منفصل عن التطبيق، للسوبر أدمن فقط · نسخة اللوحة 2026-12-30-ب</div></header><div class="wrap">
 <section id="login" class="card"><h2>دخول السوبر أدمن</h2><input id="user" value="1" inputmode="numeric" placeholder="الآيدي"><input id="pass" type="password" placeholder="كلمة السر"><button style="width:100%" onclick="showPass()">إظهار / إخفاء كلمة السر</button><button style="width:100%" onclick="login()">دخول</button><p id="err" class="muted"></p></section>
 <section id="reset" class="card hidden"><h2>تعيين كلمة سر جديدة</h2><input id="newpass" type="password" placeholder="كلمة السر الجديدة (8 أحرف+)"><input id="newpass2" type="password" placeholder="كرر كلمة السر"><button style="width:100%" onclick="resetPass()">حفظ كلمة السر الجديدة</button><p id="rmsg" class="muted"></p></section>
 <section id="panel" class="hidden"><nav><button onclick="loadAll()">🔄 تحديث</button><button onclick="downloadBackup()">⬇️ نسخة احتياطية</button><button onclick="logout()">خروج</button></nav>
 <div id="alerts"></div>
 <div class="card" id="sec-dashboard"><h2>نظرة عامة</h2><div class="grid" id="stats"></div><h3>الهدايا آخر 14 يوم</h3><div class="bar" id="chart"></div><div style="height:26px"></div></div>
 <div class="card" id="sec-currency"><h2>شحن يدوي</h2><input id="mid" inputmode="numeric" placeholder="آيدي الحساب (مثال 1)"><input id="mcoins" inputmode="numeric" placeholder="عدد العملات"><button style="width:100%" onclick="manualTopup()">تأكيد الشحن</button><p id="mmsg" class="muted"></p></div>
+<div class="card" id="sec-online"><h2>🟢 المتصلون الآن</h2><div id="onlineList" class="muted">—</div></div>
 <div class="card" id="sec-users"><h2>الحسابات</h2><input id="q" placeholder="ابحث بالاسم أو الآيدي" oninput="renderAccounts()"><select id="filter" onchange="renderAccounts()"><option value="all">الكل</option><option value="online">المتصلون الآن</option><option value="banned">المحظورون</option></select><div id="accounts" class="muted">—</div></div>
+<div class="card" id="sec-special-ids"><h2>👑 الآيديات المميزة بالأحرف</h2><input id="specialQ" placeholder="ابحث بالاسم أو الآيدي الرقمي أو المميز" oninput="renderSpecialIds()"><div id="specialIds" class="muted">—</div><h3>سجل تدقيق الآيدي المميز</h3><div id="specialAudit" class="muted">—</div></div>
+<div id="userModal" class="modal hidden"><div class="card"><button class="small" onclick="closeUser()">✕ إغلاق</button><h2>ملف المستخدم</h2><img id="uPhoto" class="bigavatar" alt=""><div id="uInfo" class="muted"></div><label>الاسم</label><input id="uName" maxlength="40"><label>رابط الصورة</label><input id="uPhotoUrl" placeholder="https://..."><label>أو اختر صورة من الجهاز</label><input id="uPhotoFile" type="file" accept="image/*" onchange="pickUserPhoto(event)"><button style="width:100%" onclick="saveUser()">💾 حفظ الاسم والصورة</button>
+<h3>👑 الآيدي الظاهر: رقم أو أحرف</h3><p class="muted">اختار شو يظهر بدل الآيدي: الرقم أو الأحرف. الرقم الداخلي بيضل محفوظ للأمان وما بيتغير. آيدي الأحرف 1-12 خانة (حرف واحد بيكفي) ويبدأ بحرف إنجليزي.</p><label><input type="radio" name="uDisplayMode" value="numeric" style="width:auto" onchange="previewDisplayId()"> يظهر الرقم</label> <label><input type="radio" name="uDisplayMode" value="special" style="width:auto" onchange="previewDisplayId()"> يظهر الأحرف بدل الرقم</label><p id="uDisplayPreview" class="muted"></p>
+<label>الآيدي الرقمي الحالي</label><input id="uNumericId" disabled>
+<label>آيدي الأحرف</label><input id="uSpecialId" maxlength="12" placeholder="مثال KING" oninput="previewDisplayId()">
+<div style="display:flex;gap:8px"><button style="flex:1" onclick="saveSpecialId(false)">حفظ الاختيار</button><button style="flex:1" onclick="saveSpecialId(true)">سحب</button></div><p id="uSpecialMsg" class="muted"></p><p id="uMsg" class="muted"></p></div></div>
 <div class="card" id="sec-sellers"><h2>وكلاء الشحن</h2><div id="agents" class="muted">—</div><button onclick="createAgent()">➕ إنشاء وكيل شحن</button></div>
 <div class="card" id="sec-topups"><h2>طلبات الشحن</h2><div id="topups" class="muted">—</div></div>
-<div class="card" id="sec-rooms"><h2>الغرف</h2><div id="rooms" class="muted">—</div></div>
+<div class="card" id="sec-rooms"><h2>الغرف</h2><div id="rooms" class="muted">—</div><h3>إنشاء غرفة لمستخدم</h3><input id="crOwnerId" inputmode="numeric" placeholder="آيدي صاحب الغرفة"><input id="crName" placeholder="اسم الغرفة"><button style="width:100%" onclick="createRoomAdmin()">إنشاء الغرفة</button><p id="crMsg" class="muted"></p></div>
+<div class="card" id="sec-social-youtube"><h2>🎁 متابعة تيك توك/يوتيوب ويوتيوب الغرف</h2>
+<p class="muted">حط رابط صفحتك وقناتك. المستخدم بيتابع وبيطلب، وإنت بتراجع هون؛ القبول بينزّل المكافأة مرة وحدة بس لكل حساب ولكل مهمة.</p>
+<label>رابط تيك توك</label><input id="socTiktokUrl" placeholder="https://www.tiktok.com/@...">
+<label><input type="checkbox" id="socTiktokEnabled" style="width:auto"> مهمة تيك توك مفعّلة</label>
+<label>مكافأة تيك توك (عملات)</label><input id="socTiktokReward" inputmode="numeric" value="100">
+<label>رابط قناة يوتيوب</label><input id="socYoutubeUrl" placeholder="https://www.youtube.com/@...">
+<label><input type="checkbox" id="socYoutubeEnabled" style="width:auto"> مهمة يوتيوب مفعّلة</label>
+<label>مكافأة يوتيوب (عملات)</label><input id="socYoutubeReward" inputmode="numeric" value="100">
+<button style="width:100%" onclick="saveSocialConfig()">💾 حفظ روابط ومكافآت المتابعة</button>
+<p id="socMsg" class="muted"></p>
+<h3>طلبات المتابعة</h3><div id="socClaims" class="muted">—</div>
+<h3>▶️ يوتيوب داخل الغرف</h3>
+<label><input type="checkbox" id="ytEnabled" style="width:auto"> يوتيوب الغرف مفعّل</label>
+
+<button style="width:100%" onclick="saveYoutubeConfig()">💾 حفظ إعداد يوتيوب الغرف</button>
+<p id="ytMsg" class="muted"></p>
+<h3>سجل تشغيل يوتيوب بالغرف</h3><div id="ytLog" class="muted">—</div></div>
+
+<div class="card" id="sec-invites"><h2>🎁 دعوة صديق وربح كوينز</h2>
+<p class="muted">كل مستخدم إله رابط دعوة خاص. المكافأة بتنزل مرة وحدة بس لكل حساب جديد، وبعد ما يدخل أول غرفة حقيقية. الافتراضي: الداعي 1000 والمدعو 500 — غيّرها من هون إذا بدك.</p>
+<label><input type="checkbox" id="invEnabled" style="width:auto"> ميزة الدعوة مفعّلة</label>
+<label>مكافأة الداعي (كوينز)</label><input id="invInviterCoins" inputmode="numeric" value="1000">
+<label>هدية المدعو (كوينز)</label><input id="invInviteeCoins" inputmode="numeric" value="500">
+<label>أقصى مكافآت من نفس الآيبي باليوم (0 = بلا حد)</label><input id="invMaxIp" inputmode="numeric" value="3">
+<label><input type="checkbox" id="invBlockDevice" style="width:auto" checked> منع المكافأة إذا نفس الجهاز (حسابات وهمية)</label>
+<button style="width:100%" onclick="saveInviteConfig()">💾 حفظ إعدادات الدعوة</button>
+<p id="invMsg" class="muted"></p>
+<h3>الدعوات</h3><div id="invTotals" class="muted">—</div><div id="invList" class="muted">—</div></div>
+<div class="card" id="sec-private-messages"><h2>💬 رسائل الخاص</h2><p class="muted">كل الرسائل الخاصة بين المستخدمين — إلك بس.</p><input id="pmQ" placeholder="ابحث بالاسم أو الآيدي أو كلمة بالرسالة"><button style="width:100%" onclick="loadPrivateMessages()">عرض / بحث</button><div id="pmList" class="muted">—</div></div>
 <div class="card" id="sec-reports"><h2>البلاغات</h2><div id="reports" class="muted">—</div></div>
 <div class="card" id="sec-audit"><h2>سجل عملياتي</h2><div id="audit" class="muted">—</div></div>
 <div class="card" id="sec-hosts"><h2>المضيفون</h2><div id="col-hosts" class="muted">سجّل دخول واضغط تحديث لتظهر العناصر المحفوظة على الخادم.</div><input id="col-hosts-title" placeholder="اسم العنصر"><input id="col-hosts-value" placeholder="وصف أو قيمة (اختياري)"><input id="col-hosts-price" inputmode="numeric" placeholder="السعر بالعملات (اختياري)"><button style="width:100%" onclick="addCollection('hosts')">إضافة / حفظ في المضيفون</button><p id="col-hosts-msg" class="muted"></p></div>
 <div class="card" id="sec-agencies"><h2>الوكالات</h2><div id="col-agencies" class="muted">سجّل دخول واضغط تحديث لتظهر العناصر المحفوظة على الخادم.</div><input id="col-agencies-title" placeholder="اسم العنصر"><input id="col-agencies-value" placeholder="وصف أو قيمة (اختياري)"><input id="col-agencies-price" inputmode="numeric" placeholder="السعر بالعملات (اختياري)"><button style="width:100%" onclick="addCollection('agencies')">إضافة / حفظ في الوكالات</button><p id="col-agencies-msg" class="muted"></p></div>
+
+<div class="card" id="sec-salaries"><h2>💵 رواتب المضيفين والوكالات</h2>
+<p class="muted">توزيع الهدايا ثابت: مضيف 60% (بينزل فوراً) · وكالة 20% · تطبيق 20%.
+الراتب مكافأة شهرية إضافية بالكوينز إنت بتحدد مستوياتها ومبالغها — ما في أي مبلغ جاهز،
+والنظام موقوف لحد ما تحفظ مستويات وتفعّله. كل سطر مستوى بصيغة:
+<b>المستوى,قيمة الهدايا المطلوبة بالشهر,الراتب بالكوينز</b></p>
+<label><input type="checkbox" id="salEnabled" style="width:auto"> نظام الرواتب مفعّل</label>
+<label>مستويات المضيفين (سطر لكل مستوى)</label>
+<textarea id="salHostLevels" rows="5" style="width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff33;background:#120b24;color:#fff;font-size:16px" placeholder="فارغ = ما في مستويات مضيفين"></textarea>
+<label>مستويات الوكالات (سطر لكل مستوى)</label>
+<textarea id="salAgencyLevels" rows="5" style="width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff33;background:#120b24;color:#fff;font-size:16px" placeholder="فارغ = ما في مستويات وكالات"></textarea>
+<button style="width:100%" onclick="saveSalaryConfig()">💾 حفظ المستويات والتفعيل</button>
+<p id="salMsg" class="muted"></p>
+<label>شهر الأرباح والرواتب</label><input id="salMonth" type="month">
+<button style="width:100%" onclick="loadSalaries()">🔄 عرض أرباح الشهر</button>
+<button style="width:100%" onclick="generateSalaries()">🧾 توليد رواتب الشهر (بانتظار اعتمادك)</button>
+<div id="salTotals" class="muted">—</div>
+<h3>🎙️ المضيفون هالشهر</h3><div id="salHosts" class="muted">—</div>
+<h3>🏢 الوكالات هالشهر</h3><div id="salAgencies" class="muted">—</div>
+<h3>🧾 رواتب الشهر</h3><div id="salPayouts" class="muted">—</div></div>
 <div class="card" id="sec-plans"><h2>الخطط</h2><div id="col-plans" class="muted">سجّل دخول واضغط تحديث لتظهر العناصر المحفوظة على الخادم.</div><input id="col-plans-title" placeholder="اسم العنصر"><input id="col-plans-value" placeholder="وصف أو قيمة (اختياري)"><input id="col-plans-price" inputmode="numeric" placeholder="السعر بالعملات (اختياري)"><button style="width:100%" onclick="addCollection('plans')">إضافة / حفظ في الخطط</button><p id="col-plans-msg" class="muted"></p></div>
 <div class="card" id="sec-games"><h2>الألعاب</h2><div id="col-games" class="muted">سجّل دخول واضغط تحديث لتظهر العناصر المحفوظة على الخادم.</div><input id="col-games-title" placeholder="اسم العنصر"><input id="col-games-value" placeholder="وصف أو قيمة (اختياري)"><input id="col-games-price" inputmode="numeric" placeholder="السعر بالعملات (اختياري)"><button style="width:100%" onclick="addCollection('games')">إضافة / حفظ في الألعاب</button><p id="col-games-msg" class="muted"></p></div>
 <div class="card" id="sec-banner"><h2>البانر</h2><div id="col-banner" class="muted">سجّل دخول واضغط تحديث لتظهر العناصر المحفوظة على الخادم.</div><input id="col-banner-title" placeholder="اسم العنصر"><input id="col-banner-value" placeholder="وصف أو قيمة (اختياري)"><input id="col-banner-price" inputmode="numeric" placeholder="السعر بالعملات (اختياري)"><button style="width:100%" onclick="addCollection('banner')">إضافة / حفظ في البانر</button><p id="col-banner-msg" class="muted"></p></div>
@@ -34,21 +90,52 @@ function showPass(){const p=$('pass');p.type=p.type==='password'?'text':'passwor
 async function api(path,opt={}){const r=await fetch(API+path,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});const j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.error||r.status);return j}
 async function login(){try{const j=await api('/admin-login',{method:'POST',body:JSON.stringify({user:norm($('user').value),password:$('pass').value.trim()})});token=j.token;sessionStorage.setItem('hala-admin-token',token);show()}catch(e){$('err').textContent='كلمة السر غلط أو الخادم مو متاح'}}
 function logout(){token='';sessionStorage.removeItem('hala-admin-token');location.reload()}
-function show(){$('login').classList.add('hidden');$('panel').classList.remove('hidden');loadAll();setInterval(()=>{if(!$('panel').classList.contains('hidden'))loadAll(true)},60000)}
-async function loadAll(quiet){try{DATA=await api('/admin/overview');render();loadCollections().catch(()=>{});loadCasino().catch(()=>{});if(typeof loadGamesControl==='function')loadGamesControl().catch(()=>{});if(typeof loadWealthLevel==='function')loadWealthLevel().catch(()=>{});if(typeof loadLevels100==='function')loadLevels100().catch(()=>{})}catch(e){if(!quiet)$('alerts').innerHTML='<div class="alert">تعذر جلب البيانات، جرّب تحديث أو سجّل دخول من جديد</div>'}}
+function show(){document.body.classList.add('authed');$('login').classList.add('hidden');$('panel').classList.remove('hidden');loadAll();setInterval(()=>{if(!$('panel').classList.contains('hidden'))loadAll(true)},60000)}
+
+async function loadPrivateMessages(){try{const q=encodeURIComponent(($('pmQ')?.value||'').trim());const j=await api('/admin/private-messages?limit=200'+(q?'&q='+q:''));const rows=(j.messages||[]).map(m=>`<div class="row" style="align-items:flex-start"><div><b>${esc(m.fromName||'')} (ID ${esc(m.fromId)}) ← ${esc(m.toName||'')} (ID ${esc(m.toId)})</b><div>${esc(m.text)}</div><small class="muted">${m.at?new Date(m.at).toLocaleString('ar'):''}</small></div></div>`).join('');$('pmList').innerHTML=`<p>المجموع: ${esc(j.total||0)} رسالة</p>`+(rows||'ما في رسائل خاصة بعد.')}catch(e){$('pmList').textContent='تعذر جلب الرسائل: '+e.message}}
+async function loadAll(quiet){try{DATA=await api('/admin/overview');render();loadCollections().catch(()=>{});loadPrivateMessages().catch(()=>{});if(typeof loadInvites==='function')loadInvites().catch(()=>{});if(typeof loadSalaries==='function')loadSalaries().catch(()=>{});if(typeof loadSocialYoutube==='function')loadSocialYoutube().catch(()=>{});loadCasino().catch(()=>{});if(typeof loadGamesControl==='function')loadGamesControl().catch(()=>{});if(typeof loadWealthLevel==='function')loadWealthLevel().catch(()=>{});if(typeof loadLevels100==='function')loadLevels100().catch(()=>{});if(typeof loadExtraSections==='function')loadExtraSections().catch(()=>{})}catch(e){if(!quiet)$('alerts').innerHTML='<div class="alert">تعذر جلب البيانات، جرّب تحديث أو سجّل دخول من جديد</div>'}}
 function render(){const s=DATA.stats;$('stats').innerHTML=[['حسابات',s.users],['أونلاين الآن',s.online],['غرف',s.rooms],['غرف حية',s.liveRooms],['بلاغات مفتوحة',s.reports],['شحن بانتظارك',s.pendingTopups],['محظورون',s.banned]].map(x=>`<div class="card"><div class="num">${esc(x[1])}</div>${esc(x[0])}</div>`).join('');
 let al='';if(s.pendingTopups)al+=`<div class="alert">💰 عندك ${s.pendingTopups} طلب شحن بانتظار الموافقة</div>`;if(s.reports)al+=`<div class="alert">🚨 عندك ${s.reports} بلاغ مفتوح</div>`;if(!al)al='<div class="alert ok">✅ كل شي تمام، ما في شي بانتظارك</div>';$('alerts').innerHTML=al;
 const max=Math.max(1,...DATA.chart.map(d=>d.gifts));$('chart').innerHTML=DATA.chart.length?DATA.chart.map(d=>`<div class="col" style="height:${Math.max(4,d.gifts/max*100)}%" title="${esc(d.day)} هدايا ${fmt(d.gifts)}"><span>${esc(d.day.slice(5))}</span></div>`).join(''):'<span class="muted">لسا ما في بيانات هدايا</span>';
-renderAccounts();
+renderAccounts();renderSpecialIds();
+$('onlineList').innerHTML=(DATA.online&&DATA.online.length)?DATA.online.map(u=>`<div class="row clickable" onclick="openUser('${esc(u.userId||u.id||'')}')"><span>🟢 <b>${esc(u.name||'زائر')}</b> · ID ${esc(u.displayId||u.userId||u.id||'—')}<br><span class="muted">${esc(u.roomName||u.roomId||'برا الغرف')}${u.seat!==null&&u.seat!==undefined?' · مايك '+(Number(u.seat)+1):''} · من ${u.joinedAt?new Date(u.joinedAt).toLocaleTimeString('ar'):'—'}<br>${esc(devModel(u.deviceInfo))} · ${esc(devNetwork(u.deviceInfo))}</span></span></div>`).join(''):'ما في حدا متصل هلق';
 $('agents').innerHTML=(DATA.agents&&DATA.agents.length)?DATA.agents.map(a=>`<div class="row"><span><b>${esc(a.name)}</b> ID ${esc(a.id)}<br><span class="muted">رصيد ${fmt(a.balance)} · عمولة ${esc(a.commission)}% · أرباح ${fmt(a.earned)}</span></span><span><button class="small" onclick="agentBalance('${esc(a.id)}')">+ رصيد</button> <button class="small" onclick="agentReset('${esc(a.id)}')">كلمة سر</button></span></div>`).join(''):'لسا ما في وكلاء شحن';
 $('topups').innerHTML=DATA.topups.length?DATA.topups.map(r=>`<div class="row"><span>${esc(r.name||'')} ID ${esc(r.userId)}<br><b>${fmt(r.coins)} عملة</b> ${esc(r.price||'')}</span><span>${r.status==='pending'?`<button class="small" onclick="decideTopup('${esc(r.id)}',false)">موافقة</button> <button class="small" onclick="decideTopup('${esc(r.id)}',true)">رفض</button>`:esc(r.status)}</span></div>`).join(''):'ما في طلبات شحن';
 $('rooms').innerHTML=DATA.rooms.length?DATA.rooms.map(r=>`<div class="row"><span>${esc(r.name)}</span><span class="muted">${esc(r.ownerName||'')} · ID ${esc(r.roomId)}</span></div>`).join(''):'ما في غرف';
 $('reports').innerHTML=DATA.reports.length?DATA.reports.map(r=>`<div class="row"><span>${esc(r.reason||r.text||'بلاغ')}<br><span class="muted">${esc(r.reporterName||'')} ← ${esc(r.targetName||r.targetId||'')}</span></span><span>${r.status==='open'?`<button class="small" onclick="closeReport('${esc(r.id)}')">إغلاق</button>`:esc(r.status)}</span></div>`).join(''):'ما في بلاغات';
 $('audit').innerHTML=DATA.audit.length?DATA.audit.map(a=>`<div class="row"><span>${esc(a.action)} ${esc(a.detail)}</span><span class="muted">${new Date(a.at).toLocaleString('ar')}</span></div>`).join(''):'لسا ما عملت عمليات من اللوحة';}
-function renderAccounts(){if(!DATA)return;const q=$('q').value.trim(),f=$('filter').value,onlineIds=new Set(DATA.online.map(u=>String(u.userId||u.id||'')));let list=DATA.accounts.filter(a=>(!q||a.name.includes(q)||String(a.id).includes(q))&&(f==='all'||(f==='banned'&&a.banned)||(f==='online'&&onlineIds.has(String(a.id)))));
-$('accounts').innerHTML=list.length?list.map(a=>{const on=DATA.online.find(u=>String(u.userId||u.id||'')===String(a.id));return `<div class="row"><span><b>${esc(a.name)}</b> ID ${esc(a.id)} ${a.banned?'🚫':''}<br><span class="muted">رصيد ${fmt(a.coins)} · دخل بـ${esc(a.entryMethod||'')} · آخر دخول ${a.lastLogin?new Date(a.lastLogin).toLocaleString('ar'):'—'}${a.banUntil?' · حظر حتى '+new Date(a.banUntil).toLocaleString('ar'):''} ${on?`· أونلاين ${esc(on.meta?.country||'')} ${esc(on.meta?.device||'')} ${esc(on.meta?.entry||'')} · IP ${esc(on.ip||'—')}`:''}</span></span><span><button class="small" onclick="adjust('${esc(a.id)}')">± رصيد</button> <button class="small" onclick="banToggle('${esc(a.id)}',${a.banned})">${a.banned?'فك حظر':'حظر'}</button></span></div>`}).join(''):'ما انوجد حساب';}
+function renderAccounts(){if(!DATA)return;const q=$('q').value.trim(),f=$('filter').value,onlineIds=new Set(DATA.online.map(u=>String(u.userId||u.id||'')));let list=DATA.accounts.filter(a=>(!q||a.name.includes(q)||String(a.id).includes(q)||String(a.specialId||'').toLowerCase().includes(q.toLowerCase()))&&(f==='all'||(f==='banned'&&a.banned)||(f==='online'&&onlineIds.has(String(a.id)))));
+$('accounts').innerHTML=list.length?list.map(a=>{const on=DATA.online.find(u=>String(u.userId||u.id||'')===String(a.id));return `<div class="row"><span class="clickable" onclick="openUser('${esc(a.id)}')">${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="">`:''}<b>${esc(a.name)}</b> ID ${esc(a.displayId||a.id)}${a.displayIdMode==='special'?' 👑':''} ${a.banned?'🚫':''}<br><span class="muted">رصيد ${fmt(a.coins)} · 💎 ${fmt(a.diamonds||0)} · دخل بـ${esc(a.entryMethod||'')} · آخر دخول ${a.lastLogin?new Date(a.lastLogin).toLocaleString('ar'):'—'}${a.banUntil?' · حظر حتى '+new Date(a.banUntil).toLocaleString('ar'):''} ${on?`· أونلاين ${esc(on.meta?.country||'')} ${esc(devModel(devInfo(a,on)))} · ${esc(devNetwork(devInfo(a,on)))} · IP ${esc(on.ip||'—')}`:''}</span></span><span><button class="small" onclick="openUser('${esc(a.id)}')">👤 ملفه</button> <button class="small" onclick="adjust('${esc(a.id)}')">± رصيد</button> <button class="small" onclick="adjustDiamonds('${esc(a.id)}')">💎 ± ماس</button> <button class="small" onclick="banToggle('${esc(a.id)}',${a.banned})">${a.banned?'فك حظر':'حظر'}</button></span></div>`}).join(''):'ما انوجد حساب';}
+
+let CURUSER=null,CURPHOTO=null;
+const dt=v=>v?new Date(v).toLocaleString('ar'):'—';
+function devInfo(a,on){return {...((a&&a.deviceInfo)||{}),...((on&&on.deviceInfo)||{}),...((on&&on.meta&&on.meta.country)?{country:on.meta.country,flag:on.meta.flag}:{})}}
+/* HALA_DEVICE_INFO_V2 */
+function devModel(d){if(!d)return '—';const code=d.model||d.device;if(d.modelName&&code&&d.modelName!==code&&!d.modelName.endsWith(code))return d.modelName+' ('+code+')';return d.modelName||code||'المتصفح ما بيكشف اسم الهاتف'}
+function devCountry(d){if(!d)return '—';return [d.ipFlag||d.flag,d.ipCountry||d.country].filter(Boolean).join(' ')||'—'}
+function devCarrier(d){if(!d)return '—';return d.carrier||d.isp||'المتصفح ما بيكشف اسم الشبكة'}
+function devSystem(d){return d?([d.platform,d.platformVersion].filter(Boolean).join(' ')||'—'):'—'}
+function devBrowser(d){return d?([d.browser,d.browserVersion].filter(Boolean).join(' ')||'—'):'—'}
+function devNetwork(d){if(!d)return '—';const t=d.networkType||'';const e=d.effectiveType||'';const label=t==='wifi'?'Wi-Fi':t==='cellular'?'بيانات الهاتف':t==='ethernet'?'كابل':t;return [label,e?('سرعة تقريبية '+e):''].filter(Boolean).join(' · ')||'المتصفح ما بيكشف نوع الشبكة'}
+function devSpeed(d){if(!d)return '—';const parts=[];if(d.downlink!==undefined&&d.downlink!==null)parts.push('تنزيل تقريبي '+d.downlink+' Mbps');if(d.rtt!==undefined&&d.rtt!==null)parts.push('تأخير '+d.rtt+'ms');if(d.saveData)parts.push('توفير البيانات شغال');return parts.join(' · ')||'—'}
+function openUser(id){if(!DATA||!id)return;const a=DATA.accounts.find(x=>String(x.id)===String(id));if(!a)return alert('الحساب مو موجود بالقائمة');CURUSER=a;CURPHOTO=a.photo||null;const on=DATA.online.find(u=>String(u.userId||u.id||'')===String(id));$('uName').value=a.name||'';$('uNumericId').value=a.id;$('uSpecialId').value=a.specialId||'';document.querySelectorAll('input[name=uDisplayMode]').forEach(r=>r.checked=r.value===(a.displayIdMode||(a.specialId?'special':'numeric')));previewDisplayId();$('uSpecialMsg').textContent='';$('uPhotoUrl').value=(a.photo&&!String(a.photo).startsWith('data:'))?a.photo:'';$('uPhoto').src=a.photo||'';$('uMsg').textContent='';
+$('uInfo').innerHTML=[['الآيدي الظاهر',a.displayId||a.id],['طريقة العرض',a.displayIdMode==='special'?'أحرف بدل الرقم':'رقم'],['الآيدي الرقمي الداخلي',a.id],['آيدي الأحرف',a.specialId||'—'],['الرصيد',fmt(a.coins)+' عملة'],['فتح الحساب',dt(a.createdAt)],['آخر دخول',dt(a.lastLogin)],['آخر ظهور',dt(a.lastSeen)],['طريقة الدخول',a.entryMethod||'—'],['VIP',a.vip||0],['المنح/الإطارات',(a.grants||[]).join('، ')||'—'],['الحالة',a.banned?('محظور'+(a.banUntil?' حتى '+dt(a.banUntil):'')):'طبيعي'],['أونلاين',on?('نعم · '+(on.roomName||on.roomId||'برا الغرف')+(on.seat!==null&&on.seat!==undefined?' · مايك '+(Number(on.seat)+1):'')):'لا'],['البلد (من الآيبي)',devCountry(devInfo(a,on))],['المدينة (من الآيبي)',devInfo(a,on)?.ipCity||'—'],['اسم الهاتف',devModel(devInfo(a,on))],['نظام الهاتف',devSystem(devInfo(a,on))],['المتصفح',devBrowser(devInfo(a,on))],['اسم الشبكة/شركة الإنترنت',devCarrier(devInfo(a,on))],['نوع الشبكة',devNetwork(devInfo(a,on))],['سرعة الشبكة',devSpeed(devInfo(a,on))],['آخر تحديث للجهاز',devInfo(a,on)?.updatedAt?dt(devInfo(a,on).updatedAt):'—'],['IP',on?.ip||devInfo(a,on)?.ip||'—']].map(x=>`<div class="row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('');
+$('userModal').classList.remove('hidden');}
+function closeUser(){$('userModal').classList.add('hidden')}
+function pickUserPhoto(e){const f=e.target.files[0];if(!f)return;if(f.size>400000)return alert('الصورة كبيرة، اختر أصغر من 400KB');const r=new FileReader();r.onload=()=>{CURPHOTO=r.result;$('uPhoto').src=CURPHOTO;$('uPhotoUrl').value=''};r.readAsDataURL(f)}
+async function saveUser(){if(!CURUSER)return;const name=$('uName').value.trim();if(!name)return alert('اكتب الاسم');const photo=$('uPhotoUrl').value.trim()||CURPHOTO||null;try{const j=await api('/admin/user-profile',{method:'POST',body:JSON.stringify({id:CURUSER.id,name,photo})});$('uMsg').textContent='✅ انحفظ الاسم والصورة';await loadAll(true);openUser(j.id)}catch(e){$('uMsg').textContent='❌ ما انحفظ: '+e.message}}
+
+function renderSpecialIds(){if(!DATA)return;const q=($('specialQ')?.value||'').trim().toLowerCase();const list=(DATA.specialIds||[]).filter(x=>!q||x.name.toLowerCase().includes(q)||String(x.id).includes(q)||x.specialId.toLowerCase().includes(q));
+$('specialIds').innerHTML=list.length?list.map(x=>`<div class="row"><span>👑 <b>${esc(x.displayId||x.specialId)}</b> · ${esc(x.name)} · ${x.displayIdMode==='special'?'ظاهر بالأحرف':'ظاهر بالرقم '+esc(x.id)}</span><span><button class="small" onclick="openUser('${esc(x.id)}')">تعديل</button> <button class="small" onclick="revokeSpecialId('${esc(x.id)}')">سحب</button></span></div>`).join(''):'ما في آيديات مميزة ممنوحة بعد';
+$('specialAudit').innerHTML=(DATA.specialIdAudit&&DATA.specialIdAudit.length)?DATA.specialIdAudit.map(a=>`<div class="row"><span>${esc(a.action)} ${esc(a.detail)}</span><span class="muted">${new Date(a.at).toLocaleString('ar')}</span></div>`).join(''):'ما في عمليات بعد';}
+function displayMode(){return document.querySelector('input[name=uDisplayMode]:checked')?.value||'numeric'}
+function previewDisplayId(){if(!CURUSER)return;const m=displayMode(),sp=$('uSpecialId').value.trim();$('uDisplayPreview').textContent='الظاهر هلق: ID '+((m==='special'&&sp)?sp:CURUSER.id)+(m==='special'&&!sp?' (اكتب آيدي الأحرف)':'')}
+async function saveSpecialId(revoke){if(!CURUSER)return;const specialId=$('uSpecialId').value.trim();const mode=revoke?'numeric':displayMode();if(!revoke&&mode==='special'&&!specialId)return alert('اكتب آيدي الأحرف');if(revoke&&!confirm('سحب الآيدي المميز؟ بيرجع الحساب لآيديه الرقمي'))return;
+try{const j=await api('/admin/special-id',{method:'POST',body:JSON.stringify({id:CURUSER.id,specialId,revoke,displayMode:mode})});$('uSpecialMsg').textContent=revoke?'✅ انسحب آيدي الأحرف ورجع الرقم':'✅ صار الآيدي الظاهر: '+j.displayId;await loadAll(true);openUser(j.id)}catch(e){$('uSpecialMsg').textContent='❌ '+e.message}}
+async function revokeSpecialId(id){if(!confirm('سحب الآيدي المميز عن ID '+id+'؟'))return;try{await api('/admin/special-id',{method:'POST',body:JSON.stringify({id,revoke:true})});await loadAll(true)}catch(e){alert('❌ '+e.message)}}
 async function manualTopup(){const id=norm($('mid').value),amount=Number(norm($('mcoins').value));if(!id||!amount)return alert('اكتب الآيدي وعدد العملات');if(!confirm('شحن '+fmt(amount)+' عملة لآيدي '+id+'؟'))return;try{const j=await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'adjust',amount})});$('mmsg').textContent='✅ تم الشحن، الرصيد الآن '+fmt(j.coins);loadAll()}catch(e){$('mmsg').textContent='❌ ما تم الشحن: '+(e.message==='unauthorized'?'سجّل خروج ودخول من جديد':e.message)}}
 async function adjust(id){const v=prompt('كم عملة أضيف؟ رقم سالب للخصم');if(!v)return;try{await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'adjust',amount:Number(v)})});loadAll()}catch(e){alert('ما تمت العملية')}}
+async function adjustDiamonds(id){const v=prompt('كم ماسة أضيف؟ رقم سالب للخصم');if(!v)return;try{const j=await api('/admin/diamonds',{method:'POST',body:JSON.stringify({id,amount:Number(v),operationId:'diamonds-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})});alert('💎 الماس الآن '+fmt(j.diamonds));loadAll()}catch(e){alert('ما تمت العملية: '+e.message)}} /* HALA_DIAMONDS_V1 */
 async function banToggle(id,banned){if(banned){if(!confirm('فك الحظر؟'))return;await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'unban'})});loadAll();return}const h=prompt('مدة الحظر بالساعات (0 = دائم)','24');if(h===null)return;await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'ban',minutes:Math.round(Number(h)*60)})});loadAll()}
 async function decideTopup(id,reject){try{await api('/topup/approve',{method:'POST',body:JSON.stringify({id,reject})});loadAll()}catch(e){alert('ما تمت العملية')}}
 async function closeReport(id){try{await api('/admin/reports/'+encodeURIComponent(id),{method:'POST',body:JSON.stringify({status:'closed'})});loadAll()}catch(e){alert('ما تمت العملية')}}
@@ -59,7 +146,7 @@ async function downloadBackup(){const b=await api('/admin/backup');const a=docum
 async function resetPass(){const p1=$('newpass').value,p2=$('newpass2').value;if(p1.length<8)return $('rmsg').textContent='كلمة السر لازم 8 أحرف على الأقل';if(p1!==p2)return $('rmsg').textContent='كلمتا السر مو متطابقتين';try{await api('/admin/reset-password',{method:'POST',body:JSON.stringify({token:new URLSearchParams(location.search).get('reset'),password:p1})});$('rmsg').textContent='✅ تم تغيير كلمة السر، سجّل دخول فيها هلأ';history.replaceState(null,'',location.pathname);$('reset').classList.add('hidden');$('login').classList.remove('hidden')}catch(e){$('rmsg').textContent='❌ رابط التغيير منتهي أو غلط'}}
 const resetToken=new URLSearchParams(location.search).get('reset');if(resetToken){$('login').classList.add('hidden');$('reset').classList.remove('hidden')}else if(token)show();
 
-const COL_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings'];
+const COL_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings','contests'];
 let COLS={};
 async function loadCollections(){const j=await api('/admin/collections');COLS=j.collections||{};COL_SECTIONS.forEach(sec=>{const el=$('col-'+sec);if(!el)return;const items=COLS[sec]||[];el.innerHTML=items.length?items.map(x=>'<div class="row"><span>'+esc(x.title)+(x.price?' · '+fmt(x.price)+' عملة':'')+(x.enabled===false?' · موقوف':'')+'</span><span><button class="small" onclick="toggleCollection(\''+sec+'\',\''+esc(x.id)+'\')">'+(x.enabled===false?'تشغيل':'إيقاف')+'</button> <button class="small" onclick="deleteCollection(\''+sec+'\',\''+esc(x.id)+'\')">حذف</button></span></div>').join(''):'لا توجد عناصر بعد.'})}
 async function addCollection(sec){const title=$('col-'+sec+'-title').value.trim();if(!title){$('col-'+sec+'-msg').textContent='اكتب اسم العنصر أولاً';return}try{await api('/admin/collections/'+sec,{method:'POST',body:JSON.stringify({title,value:$('col-'+sec+'-value').value.trim(),price:Number(norm($('col-'+sec+'-price').value))||0,enabled:true})});$('col-'+sec+'-msg').textContent='✅ انحفظ على الخادم';$('col-'+sec+'-title').value='';$('col-'+sec+'-value').value='';$('col-'+sec+'-price').value='';await loadCollections()}catch(e){$('col-'+sec+'-msg').textContent='❌ ما انحفظ: '+e.message}}
@@ -152,7 +239,7 @@ async function saveGamesControl(){const games={};for(const [,list] of GAME_GROUP
 <button style="width:100%" onclick="saveCasino()">حفظ إعدادات الألعاب</button>
 <p id="casinoMsg" class="muted"></p>
 <h3>الإحصائيات</h3><div id="casinoStats" class="muted">—</div>
-<h3>سجل الرهانات</h3><div id="casinoLog" class="muted">—</div></div>
+<h3>سجل الرهانات</h3><div id="casinoLog" class="muted">—</div><button style="width:100%" onclick="loadCasinoLogFull()">عرض آخر 200 رهان</button></div>
 <script>
 const CASINO_NAMES={slots:'🎰 سلوتس',roulette:'🎡 روليت','royal-roulette':'👑 روليت الملكي','slots777':'7️⃣ سلوتس 777','slots777-fruit':'🍒 سلوتس 777 فواكه','royal-jackpot':'💎 الجاك بوت الملكي','blackjack':'🃏 بلاك جاك','baccarat':'🎴 باكارات','dice-luck':'🎲 نرد الحظ','crash':'🚀 صاروخ كراش','mines':'💣 ألغام الكنز','plinko':'🔵 بلينكو','casino':'🎰 كازينو','fairy-wheel':'🧚 عجلة فيري',teenpatti:'🂡 تينباتي','gift-rain':'🌧️ مطر الهدايا',jewels:'💎 جواهر','royal-tower':'🏰 برج حلا الملكي','eagle-race':'🦅 سباق نسور حلا','treasure-auction':'🔨 مزاد الكنز','gem-memory':'🧠 ذاكرة الجواهر','king-timing':'👑 توقيت الملك'};
 async function loadCasino(){const j=await api('/admin/casino');
@@ -175,15 +262,158 @@ async function saveCasino(){const games={};const J=id=>{try{return JSON.parse($(
 <input id="ctlNewId" placeholder="آيدي جديد (لتغيير الآيدي)" inputmode="numeric">
 <button onclick="changeId()">تغيير الآيدي</button>
 <select id="ctlItem"><option value="vip5-frame">إطار VIP5</option><option value="welcome-lion">إطار الأسد الترحيبي</option><option value="queen-frame">إطار الملكة</option><option value="top1-frame">إطار بطل الشحن</option><option value="top-girl-frame">عرش ملكة الشحن</option><option value="agency-frame">إطار وكالة المضيفين</option><option value="royal-badge">شارة الملكية</option><option value="chess-king">دخولية ملك الشطرنج</option><option value="horse-king">دخولية الحصان الملكي</option></select>
-<button onclick="grantItem(false)">إعطاء</button><button onclick="grantItem(true)">سحب</button>
+<button onclick="grantItem(false)">إعطاء</button><button onclick="grantItem(true)">سحب</button><h3>تبديل آيدي حسابين</h3><p class="muted">بيبدّل الحسابين بين الآيديين. عملية حساسة، تأكد من الرقمين.</p><input id="swapFrom" inputmode="numeric" placeholder="الآيدي الأول"><input id="swapTo" inputmode="numeric" placeholder="الآيدي الثاني"><button style="width:100%" onclick="swapIds()">تبديل الآيديين</button>
 <div id="ctlMsg"></div></div>
 <script>
-async function changeId(){const r=await api('/admin/assign-id',{method:'POST',body:JSON.stringify({fromId:ctlId.value,toId:ctlNewId.value})});ctlMsg.textContent=r.ok?'تم تغيير الآيدي إلى '+r.id:('خطأ: '+(r.error||''));load();}
-async function grantItem(revoke){const r=await api('/admin/grant',{method:'POST',body:JSON.stringify({id:ctlId.value,item:ctlItem.value,revoke})});ctlMsg.textContent=r.ok?(revoke?'تم السحب':'تم الإعطاء'):('خطأ: '+(r.error||''));load();}
-</script><div class="card" id="sec-gifts"><h2>الهدايا والأسعار</h2><input id="gName" placeholder="اسم الهدية"><input id="gPrice" placeholder="السعر" inputmode="numeric"><select id="gCat"><option value="custom">مخصصة</option><option value="cp">CP</option><option value="flags">أعلام عربية</option><option value="luxury">فخمة</option></select><input id="gIcon" placeholder="أيقونة 🎁"><button onclick="saveGift()">إضافة / تغيير سعر</button><div id="gMsg"></div></div>
-<div class="card"><h2>كلمة سر حساب</h2><input id="pId" placeholder="آيدي الحساب"><input id="pPw" placeholder="كلمة سر جديدة"><button onclick="savePw()">تغيير كلمة السر</button><div id="pMsg"></div></div>
-<script>async function saveGift(){try{await api('/admin/gifts',{method:'POST',body:JSON.stringify({name:gName.value,price:Number(gPrice.value),category:gCat.value,icon:gIcon.value||'🎁'})});gMsg.textContent='✅ تم حفظ الهدية والسعر'}catch(e){gMsg.textContent='❌ ما تم الحفظ'}}
-async function savePw(){try{await api('/admin/user-password',{method:'POST',body:JSON.stringify({id:pId.value.trim(),password:pPw.value.trim()})});pMsg.textContent='✅ تم تغيير كلمة السر'}catch(e){pMsg.textContent='❌ '+e.message}}</script><div id="sec-roles" style="background:#1b1230;color:#fff;padding:14px;border-radius:14px;margin:12px"><h3>سوبر أدمن</h3><input id=saId placeholder="آيدي المستخدم"><label><input type=checkbox class=saP value=ban> حظر</label><label><input type=checkbox class=saP value=adjust> شحن/تعديل عملات</label><label><input type=checkbox class=saP value=grant> منح إطارات</label><label><input type=checkbox class=saP value=gifts> هدايا</label><label><input type=checkbox class=saP value=reports> بلاغات</label><label><input type=checkbox class=saP value=rooms> غرف</label><label><input type=checkbox class=saP value=room-id> تغيير آيدي الغرفة</label><label><input type=checkbox class=saP value=room-delete> حذف الغرفة</label><button onclick="saSave(false)">إعطاء الصلاحيات</button><button onclick="saSave(true)">سحب الصلاحيات</button><div id=saMsg></div></div><script>async function saSave(revoke){const t=window.token||sessionStorage.getItem('hala-admin-token')||localStorage.getItem('halaAdmin')||'';const perms=[...document.querySelectorAll('.saP:checked')].map(x=>x.value);const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/super-admins',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({id:document.getElementById('saId').value,perms,revoke})});document.getElementById('saMsg').textContent=r.ok?(revoke?'تم سحب الصلاحيات':'تم إعطاء الصلاحيات، بيدخل من نفس اللوحة بآيديه وكلمة سر حسابه'):(r.status===404?'الآيدي مو موجود، تأكد منه':'لازم تسجل دخول كمالك أول')}</script><div style="background:#1b1230;color:#fff;padding:14px;border-radius:14px;margin:12px"><h3>تغيير آيدي غرفة</h3><input id=rFrom placeholder="آيدي الغرفة الحالي"><input id=rTo placeholder="آيدي جديد"><button onclick="roomId()">تغيير</button><div id=rMsg></div></div><script>async function roomId(){const t=sessionStorage.getItem('hala-admin-token')||'';const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/room-id',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fromId:rFrom.value.trim(),toId:rTo.value.trim()})});const j=await r.json().catch(()=>({}));rMsg.textContent=r.ok?'تم':'❌ '+(j.error||'ما تم')}</script><div class=card data-perm=room-delete style="background:#1b1230;color:#fff;padding:14px;border-radius:14px;margin:12px"><h3>حذف غرفة</h3><input id=rdId placeholder="آيدي الغرفة"><button onclick="rd()">حذف الغرفة</button><div id=rdMsg></div></div><script>async function rd(){const t=sessionStorage.getItem('hala-admin-token')||sessionStorage.getItem('hala-super-token')||'';const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/room-delete',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({id:rdId.value.trim()})});rdMsg.textContent=r.ok?'تم حذف الغرفة':'❌ ما تم'}</script><style>#volaNav{position:fixed;right:0;top:0;bottom:0;width:220px;max-width:75vw;overflow:auto;background:#17102b;padding:12px;z-index:99;transform:translateX(100%);transition:.2s}#volaNav.open{transform:none}#volaNav a{display:block;color:#fff;padding:10px;text-decoration:none}#volaBtn{position:fixed;right:12px;top:12px;z-index:100;background:#ff7a18;color:#fff;border:0;border-radius:10px;padding:10px 14px}</style><button id=volaBtn onclick="volaNav.classList.toggle('open')">☰ الأقسام</button><nav id=volaNav onclick="this.classList.remove('open')"><b style=color:#fff>حلا شات</b><a href="#sec-dashboard" data-target="sec-dashboard">لوحة المعلومات</a><a href="#sec-users" data-target="sec-users">المستخدمون</a><a href="#sec-hosts" data-target="sec-hosts">المضيفون</a><a href="#sec-agencies" data-target="sec-agencies">الوكالات</a><a href="#sec-sellers" data-target="sec-sellers">بائعو العملات</a><a href="#sec-plans" data-target="sec-plans">الخطط</a><a href="#sec-topups" data-target="sec-topups">طلبات الشحن</a><a href="#sec-currency" data-target="sec-currency">العملة</a><a href="#sec-games" data-target="sec-games">الألعاب</a><a href="#sec-games-control" data-target="sec-games-control">🎮 تحكم بالألعاب</a><a href="#sec-casino" data-target="sec-casino">🎰 ألعاب العملات</a><a href="#sec-gifts" data-target="sec-gifts">الهدايا</a><a href="#sec-banner" data-target="sec-banner">البانر</a><a href="#sec-themes" data-target="sec-themes">الثيمات</a><a href="#sec-songs" data-target="sec-songs">الأغاني</a><a href="#sec-posts" data-target="sec-posts">المنشورات</a><a href="#sec-video" data-target="sec-video">الفيديو</a><a href="#sec-store" data-target="sec-store">المتجر</a><a href="#sec-reports" data-target="sec-reports">المبلّغ عنهم</a><a href="#sec-reports" data-target="sec-reports">الشكاوى</a><a href="#sec-levels" data-target="sec-levels">المستويات</a><a href="#sec-wealth-level" data-target="sec-wealth-level">💎 تحكم لفل الثروة والدعم والجاذبية</a><a href="#sec-levels100" data-target="sec-levels100">👑 لفل 100</a><a href="#sec-ads" data-target="sec-ads">الإعلانات</a><a href="#sec-languages" data-target="sec-languages">اللغات</a><a href="#sec-plan-history" data-target="sec-plan-history">سجل الخطط</a><a href="#sec-game-history" data-target="sec-game-history">سجل الألعاب</a><a href="#sec-reactions" data-target="sec-reactions">التفاعلات</a><a href="#sec-suggested" data-target="sec-suggested">الرسائل المقترحة</a><a href="#sec-broadcast" data-target="sec-broadcast">البث</a><a href="#sec-hashtags" data-target="sec-hashtags">الهاشتاغ</a><a href="#sec-bd-regions" data-target="sec-bd-regions">مناطق BD</a><a href="#sec-bd" data-target="sec-bd">BD</a><a href="#sec-redeem" data-target="sec-redeem">الاسترداد</a><a href="#sec-settings" data-target="sec-settings">الإعدادات</a><a href="#sec-roles" data-target="sec-roles">الصلاحيات</a><a href="#sec-roles" data-target="sec-roles">الموظفون</a><a href="#sec-audit" data-target="sec-audit">سجل العمليات</a></nav><div id="volaToast" style="display:none;position:fixed;bottom:16px;inset-inline:16px;background:#7f1d1d;color:#fff;padding:14px;border-radius:14px;z-index:20;text-align:center"></div>
+async function changeId(){try{const r=await api('/admin/assign-id',{method:'POST',body:JSON.stringify({fromId:ctlId.value,toId:ctlNewId.value})});ctlMsg.textContent='✅ تم تغيير الآيدي إلى '+r.id;loadAll(true)}catch(e){ctlMsg.textContent='❌ خطأ: '+e.message}}
+async function grantItem(revoke){try{await api('/admin/grant',{method:'POST',body:JSON.stringify({id:ctlId.value,item:ctlItem.value,revoke})});ctlMsg.textContent=revoke?'✅ تم السحب':'✅ تم الإعطاء';loadAll(true)}catch(e){ctlMsg.textContent='❌ خطأ: '+e.message}}
+</script><div class="card" id="sec-contests"><!-- HALA_RANKED_CONTESTS_V1 --><h2>🏆 المسابقات والفعاليات</h2>
+<h3>🏅 مسابقات الترتيب اليومية / الأسبوعية</h3>
+<p class="muted">مسابقة بتتكرر لحالها: اليومية من 00:00 لـ00:00 بتوقيت برلين، والأسبوعية من الاثنين 00:00 للاثنين اللي بعده بتوقيت برلين. الترتيب بينحسب من سجل العمليات الحقيقي، والفائز بيستلم جائزة مركزه بعد ما تخلص الفترة، مرة وحدة لكل فترة. <b>الجوائز أنت بتحددها: ما في جوائز افتراضية، والمسابقة مطفية حتى تفعّلها بنفسك.</b> نوع الفترة والترتيب ما بيتغيروا بعد الإنشاء (اعمل مسابقة جديدة إذا بدك غيرهن). تعديل الجوائز بعد نهاية فترة ما بيغيّر جوائز الفترة اللي خلصت، وإيقاف المسابقة بعد نهاية الفترة ما بيلغي استلام الفائزين؛ إيقافها قبل نهاية الفترة بيلغي هالفترة.</p>
+<div id="rankedContestList" class="muted">—</div>
+<input id="rcId" placeholder="آيدي المسابقة (اختياري، أحرف إنجليزية، مثال daily-gifts)">
+<input id="rcTitle" placeholder="اسم المسابقة (مثال: مسابقة هدايا اليوم)">
+<select id="rcPeriod"><option value="daily">يومية (بتوقيت برلين)</option><option value="weekly">أسبوعية — من الاثنين (بتوقيت برلين)</option></select>
+<select id="rcMetric"><option value="gifts-sent">الترتيب: قيمة الهدايا المرسلة</option><option value="gifts-received">الترتيب: قيمة الهدايا الواصلة (كاملة)</option><option value="topup">الترتيب: الشحن المؤكد (شحن + وكلاء بس)</option><option value="games">الترتيب: مجموع رهانات الألعاب</option></select>
+<textarea id="rcPrizes" rows="4" placeholder="جوائز المراكز بالعملات — كل سطر: رقم المركز:الجائزة&#10;اتركها فاضية إذا لسا ما قررت الجوائز (المسابقة بتضل مطفية)"></textarea>
+<label><input type="checkbox" id="rcEnabled" style="width:auto"> مفعّلة (لازم تحدد جائزة مركز واحد على الأقل قبل التفعيل)</label>
+<button style="width:100%" onclick="saveRankedContest()">حفظ مسابقة الترتيب</button>
+<button style="width:100%" onclick="resetRankedForm()">مسابقة جديدة (تفريغ النموذج)</button>
+<p id="rcMsg" class="muted"></p>
+<h3>🎁 المسابقات القديمة (جائزة وحدة لكل مستخدم)</h3>
+<p class="muted">الجائزة بالعملات وبتتطالب مرة وحدة لكل مستخدم من التطبيق. المسابقات الافتراضية (صندوق/تحدي/فائز كبير) بتتوقف بحفظ نفس آيديها مع إلغاء التفعيل.</p><div id="contestList" class="muted">—</div><input id="ctId" placeholder="آيدي المسابقة (اختياري، مثال ramadan)"><input id="ctTitle" placeholder="اسم المسابقة"><input id="ctPrize" inputmode="numeric" placeholder="الجائزة بالعملات"><label><input type="checkbox" id="ctEnabled" checked style="width:auto"> مفعّلة</label><button style="width:100%" onclick="saveContest()">حفظ المسابقة</button><p id="ctMsg" class="muted"></p></div><div class="card" id="sec-server-status"><h2>🖥️ حالة الخادم والصيانة</h2><div id="serverStatus" class="muted">—</div><button style="width:100%" onclick="loadServerStatus()">🔄 فحص الحالة</button></div><div class="card" id="sec-backup"><h2>💾 النسخ الاحتياطي والاستعادة</h2><p class="muted">النسخة العادية من زر «نسخة احتياطية» فوق. النسخة الكاملة فيها كل الحالة مع بصمات كلمات السر: سرّية، خليها عندك ولا تبعتها لحدا.</p><button style="width:100%" onclick="downloadFullBackup()">⬇️ تنزيل نسخة كاملة</button><h3>استعادة نسخة كاملة</h3><p class="muted">بتشتغل بس وقت الصيانة مفعّلة على الخادم، وبتستبدل كل البيانات الحالية.</p><input id="restoreFile" type="file" accept=".json,application/json"><button style="width:100%" onclick="restoreFullBackup()">استعادة من الملف</button><p id="backupMsg" class="muted"></p></div><div class="card" id="sec-gifts"><!-- HALA_TRANSPARENT_GIFTS_V1 --><h2>الهدايا والأسعار</h2>
+<p class="muted">الهدية الشفافة المتحركة: حط الاسم ورابط الوسائط (https وينتهي بـ webm أو gif أو mp4 — الشفاف الحقيقي بيكون webm بخلفية شفافة). بتضل <b>موقّفة وبلا سعر</b> حتى محمد بنفسه يحدّد السعر ويفعّلها. السعر والتفعيل للمالك بس.</p>
+<input id="gId" type="hidden">
+<input id="gName" placeholder="اسم الهدية">
+<input id="gPrice" placeholder="السعر بالعملات — محمد بس بيحدّده (اتركه فاضي = لسا ما تحدّد)" inputmode="numeric">
+<select id="gCat"><option value="transparent">✨ شفافة متحركة</option><option value="custom">مخصصة</option><option value="cp">CP</option><option value="flags">أعلام عربية</option><option value="luxury">فخمة</option></select>
+<input id="gMedia" placeholder="رابط الوسائط https://…/gift.webm (أو gif / mp4)" dir="ltr">
+<input id="gIcon" placeholder="أيقونة 🎁">
+<label style="display:block;margin:8px 0"><input type="checkbox" id="gEnabled" style="width:auto"> مفعّلة (محمد بس — وبدها سعر + رابط صالح)</label>
+<button style="width:100%" onclick="saveGift()">حفظ الهدية</button>
+<button style="width:100%" onclick="tgClearGift()">هدية جديدة (تفريغ الحقول)</button>
+<button style="width:100%" onclick="loadGiftCatalog()">🔄 عرض الهدايا المحفوظة</button>
+<div id="gMsg"></div><div id="gList" class="muted">—</div></div>
+<div class="card" id="sec-password"><h2>كلمة سر حساب</h2><input id="pId" placeholder="آيدي الحساب"><input id="pPw" placeholder="كلمة سر جديدة"><button onclick="savePw()">تغيير كلمة السر</button><div id="pMsg"></div></div>
+<script>
+function tgClearGift(){gId.value='';gName.value='';gPrice.value='';gMedia.value='';gIcon.value='';gEnabled.checked=false;gMsg.textContent=''}
+async function saveGift(){try{
+  const body={name:gName.value.trim(),category:gCat.value,icon:gIcon.value||'🎁',mediaUrl:gMedia.value.trim(),enabled:gEnabled.checked};
+  if(gId.value)body.id=gId.value;
+  if(gPrice.value.trim()!=='')body.price=Number(norm(gPrice.value)); /* فاضي = بلا سعر، ما بينخترع سعر */
+  const j=await api('/admin/gifts',{method:'POST',body:JSON.stringify(body)});
+  if(j.gift)gId.value=j.gift.id;
+  gMsg.textContent='✅ انحفظت الهدية'+(j.gift&&j.gift.transparent?(j.gift.sendable?' — مفعّلة وبتظهر بصندوق الهدايا':' — موقّفة/بلا سعر، ما بتظهر للمستخدمين'):'');
+  loadGiftCatalog();
+}catch(e){gMsg.textContent='❌ '+e.message}}
+async function loadGiftCatalog(){try{
+  const j=await api('/admin/gifts');
+  const list=(j.gifts||[]);
+  gList.innerHTML=list.length?list.map(g=>'<div class="row"><span>'+esc(g.icon||'🎁')+' <b>'+esc(g.name)+'</b> · '+(g.price>0?fmt(g.price)+' عملة':'بلا سعر')+(g.transparent?' · ✨ شفافة':'')+' · '+(g.sendable?'مفعّلة ✅':(g.enabled?'مفعّلة بس ناقصها سعر/رابط ⚠️':'موقّفة'))+(g.mediaUrl?'<br><span dir="ltr" style="font-size:12px">'+esc(g.mediaUrl)+'</span>':'')+'</span><span><button class="small" onclick="tgEditGift(\''+esc(g.id)+'\')">تعديل</button> <button class="small" onclick="tgDeleteGift(\''+esc(g.id)+'\')">حذف</button></span></div>').join(''):'لسا ما في هدايا محفوظة';
+  window.__tgGifts=list;
+}catch(e){gList.textContent='❌ '+e.message}}
+function tgEditGift(id){const g=(window.__tgGifts||[]).find(x=>String(x.id)===String(id));if(!g)return;
+  gId.value=g.id;gName.value=g.name;gPrice.value=g.price>0?g.price:'';gCat.value=g.transparent?'transparent':(g.category||'custom');
+  gMedia.value=g.mediaUrl||'';gIcon.value=g.icon||'';gEnabled.checked=!!g.enabled;
+  document.getElementById('sec-gifts').scrollIntoView({behavior:'smooth'});}
+async function tgDeleteGift(id){if(!confirm('حذف هالهدية نهائياً؟'))return;
+  try{await api('/admin/gifts',{method:'POST',body:JSON.stringify({action:'delete',id})});
+  gMsg.textContent='✅ انحذفت';tgClearGift();loadGiftCatalog();}catch(e){gMsg.textContent='❌ '+e.message}}
+async function savePw(){try{await api('/admin/user-password',{method:'POST',body:JSON.stringify({id:pId.value.trim(),password:pPw.value.trim()})});pMsg.textContent='✅ تم تغيير كلمة السر'}catch(e){pMsg.textContent='❌ '+e.message}}</script><div id="sec-roles" style="background:#1b1230;color:#fff;padding:14px;border-radius:14px;margin:12px"><h3>سوبر أدمن</h3><input id=saId placeholder="آيدي المستخدم"><label><input type=checkbox class=saP value=ban> حظر</label><label><input type=checkbox class=saP value=adjust> شحن/تعديل عملات</label><label><input type=checkbox class=saP value=grant> منح إطارات</label><label><input type=checkbox class=saP value=gifts> هدايا</label><label><input type=checkbox class=saP value=reports> بلاغات</label><label><input type=checkbox class=saP value=rooms> غرف</label><label><input type=checkbox class=saP value=room-id> تغيير آيدي الغرفة</label><label><input type=checkbox class=saP value=room-delete> حذف الغرفة</label><button onclick="saSave(false)">إعطاء الصلاحيات</button><button onclick="saSave(true)">سحب الصلاحيات</button><div id=saMsg></div><h3>السوبر أدمن الحاليون</h3><div id="saList" class="muted">—</div><button onclick="loadSuperAdmins()">🔄 تحديث القائمة</button></div><script>async function saSave(revoke){const t=window.token||sessionStorage.getItem('hala-admin-token')||localStorage.getItem('halaAdmin')||'';const perms=[...document.querySelectorAll('.saP:checked')].map(x=>x.value);const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/super-admins',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({id:document.getElementById('saId').value,perms,revoke})});document.getElementById('saMsg').textContent=r.ok?(revoke?'تم سحب الصلاحيات':'تم إعطاء الصلاحيات، بيدخل من نفس اللوحة بآيديه وكلمة سر حسابه'):(r.status===404?'الآيدي مو موجود، تأكد منه':'لازم تسجل دخول كمالك أول')}</script><div class="card" id="sec-room-id-change"><h3>تغيير آيدي غرفة</h3><input id=rFrom placeholder="آيدي الغرفة الحالي"><input id=rTo placeholder="آيدي جديد"><button onclick="roomId()">تغيير</button><div id=rMsg></div></div><script>async function roomId(){const t=sessionStorage.getItem('hala-admin-token')||'';const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/room-id',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fromId:rFrom.value.trim(),toId:rTo.value.trim()})});const j=await r.json().catch(()=>({}));rMsg.textContent=r.ok?'تم':'❌ '+(j.error||'ما تم')}</script><div class="card" id="sec-room-delete" data-perm="room-delete"><h3>حذف غرفة</h3><input id=rdId placeholder="آيدي الغرفة"><button onclick="rd()">حذف الغرفة</button><div id=rdMsg></div></div><script>async function rd(){const t=sessionStorage.getItem('hala-admin-token')||sessionStorage.getItem('hala-super-token')||'';const r=await fetch('https://hala-chat-server-production.up.railway.app/admin/room-delete',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({id:rdId.value.trim()})});rdMsg.textContent=r.ok?'تم حذف الغرفة':'❌ ما تم'}</script><style>#volaNav{position:fixed;right:0;top:0;bottom:0;width:220px;max-width:75vw;overflow:auto;background:#17102b;padding:12px;z-index:99;transform:translateX(100%);transition:.2s}#volaNav.open{transform:none}#volaNav a{display:block;color:#fff;padding:10px;text-decoration:none}#volaBtn{position:fixed;right:12px;top:12px;z-index:100;background:#ff7a18;color:#fff;border:0;border-radius:10px;padding:10px 14px}</style><button id=volaBtn onclick="volaNav.classList.toggle('open')">☰ الأقسام</button><nav id=volaNav onclick="this.classList.remove('open')"><b style=color:#fff>حلا شات</b><a href="#sec-dashboard" data-target="sec-dashboard">لوحة المعلومات</a><a href="#sec-online" data-target="sec-online">🟢 المتصلون الآن</a><a href="#sec-server-status" data-target="sec-server-status">🖥️ حالة الخادم والصيانة</a><a href="#sec-users" data-target="sec-users">المستخدمون</a><a href="#sec-special-ids" data-target="sec-special-ids">👑 الآيدي بالأحرف</a><a href="#sec-hosts" data-target="sec-hosts">المضيفون</a><a href="#sec-agencies" data-target="sec-agencies">الوكالات</a><a href="#sec-salaries" data-target="sec-salaries">💵 الرواتب</a><a href="#sec-sellers" data-target="sec-sellers">بائعو العملات</a><a href="#sec-plans" data-target="sec-plans">الخطط</a><a href="#sec-topups" data-target="sec-topups">طلبات الشحن</a><a href="#sec-rooms" data-target="sec-rooms">الغرف</a><a href="#sec-room-id-change" data-target="sec-room-id-change">تغيير آيدي غرفة</a><a href="#sec-room-delete" data-target="sec-room-delete">حذف غرفة</a><a href="#sec-currency" data-target="sec-currency">العملة</a><a href="#sec-games" data-target="sec-games">الألعاب</a><a href="#sec-games-control" data-target="sec-games-control">🎮 تحكم بالألعاب</a><a href="#sec-casino" data-target="sec-casino">🎰 ألعاب العملات</a><a href="#sec-gifts" data-target="sec-gifts">الهدايا</a><a href="#sec-banner" data-target="sec-banner">البانر</a><a href="#sec-themes" data-target="sec-themes">الثيمات</a><a href="#sec-songs" data-target="sec-songs">الأغاني</a><a href="#sec-posts" data-target="sec-posts">المنشورات</a><a href="#sec-video" data-target="sec-video">الفيديو</a><a href="#sec-social-youtube" data-target="sec-social-youtube">🎁 متابعة ويوتيوب الغرف</a><a href="#sec-store" data-target="sec-store">المتجر</a><a href="#sec-invites" data-target="sec-invites">🎁 دعوة صديق</a><a href="#sec-private-messages" data-target="sec-private-messages">💬 رسائل الخاص</a><a href="#sec-reports" data-target="sec-reports">المبلّغ عنهم</a><a href="#sec-levels" data-target="sec-levels">المستويات</a><a href="#sec-wealth-level" data-target="sec-wealth-level">💎 تحكم لفل الثروة والدعم والجاذبية</a><a href="#sec-levels100" data-target="sec-levels100">👑 لفل 100</a><a href="#sec-ads" data-target="sec-ads">الإعلانات</a><a href="#sec-languages" data-target="sec-languages">اللغات</a><a href="#sec-plan-history" data-target="sec-plan-history">سجل الخطط</a><a href="#sec-game-history" data-target="sec-game-history">سجل الألعاب</a><a href="#sec-reactions" data-target="sec-reactions">التفاعلات</a><a href="#sec-suggested" data-target="sec-suggested">الرسائل المقترحة</a><a href="#sec-broadcast" data-target="sec-broadcast">البث</a><a href="#sec-hashtags" data-target="sec-hashtags">الهاشتاغ</a><a href="#sec-bd-regions" data-target="sec-bd-regions">مناطق BD</a><a href="#sec-bd" data-target="sec-bd">BD</a><a href="#sec-redeem" data-target="sec-redeem">الاسترداد</a><a href="#sec-settings" data-target="sec-settings">الإعدادات</a><a href="#sec-roles" data-target="sec-roles">الصلاحيات</a><a href="#sec-contests" data-target="sec-contests">🏆 المسابقات والفعاليات</a><a href="#sec-control" data-target="sec-control">تحكم كامل بالمستخدم</a><a href="#sec-password" data-target="sec-password">كلمة سر حساب</a><a href="#sec-backup" data-target="sec-backup">💾 النسخ الاحتياطي والاستعادة</a><a href="#sec-audit" data-target="sec-audit">سجل العمليات</a></nav><div id="volaToast" style="display:none;position:fixed;bottom:16px;inset-inline:16px;background:#7f1d1d;color:#fff;padding:14px;border-radius:14px;z-index:20;text-align:center"></div>
+<script>
+async function loadExtraSections(){await Promise.allSettled([loadServerStatus(),loadContests(),loadSuperAdmins()])}
+async function loadServerStatus(){const el=$('serverStatus');if(!el)return;try{
+ const [h,m,st]=await Promise.allSettled([api('/health'),api('/maintenance'),api('/admin/status')]);
+ const H=h.status==='fulfilled'?h.value:{},M=m.status==='fulfilled'?m.value:{},S=st.status==='fulfilled'?st.value:null;
+ const up=S?Math.floor(S.uptime/3600)+' ساعة و'+Math.floor(S.uptime%3600/60)+' دقيقة':'—';
+ el.innerHTML=[['الخادم',H.ok?'✅ شغال':'❌ مو متاح'],['الصيانة',H.maintenance?'🛠️ مفعّلة':'مطفية'],
+ ['قاعدة البيانات',H.dbHealthy?'✅ سليمة':'❌ فيها مشكلة'],
+ ['آخر حفظ ناجح',M.db&&M.db.lastSaveOkAt?new Date(M.db.lastSaveOkAt).toLocaleString('ar'):'—'],
+ ['مدة التشغيل',up],['حسابات',S?fmt(S.users):'—'],['غرف مسجلة',S?fmt(S.registryRooms):'—'],
+ ['غرف حية هلق',S?fmt(S.rooms):'—'],['بلاغات مفتوحة',S?fmt(S.reports):'—'],['عمليات بالسجل',S?fmt(S.ledger):'—']]
+ .map(x=>'<div class="row"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('');
+}catch(e){el.textContent='❌ تعذر فحص الحالة: '+e.message}}
+/* HALA_RANKED_CONTESTS_V1 */
+const RC_METRIC_AR={'gifts-sent':'هدايا مرسلة','gifts-received':'هدايا واصلة','topup':'شحن مؤكد','games':'رهانات ألعاب'};
+function rcBerlin(ts){try{return new Date(ts).toLocaleString('ar',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' بتوقيت برلين'}catch(e){return new Date(ts).toLocaleString('ar')}}
+function rcPrizesText(prizes){return (prizes||[]).length?(prizes||[]).map(p=>'مركز '+p.rank+': '+fmt(p.prizeCoins)+' عملة').join(' · '):'ما في جوائز محددة لسا'}
+function rcRows(rows){return (rows||[]).length?rows.map(r=>'<div class="row"><span>'+r.rank+'. <b>'+esc(r.name)+'</b> <span class="muted">ID '+esc(r.id)+'</span></span><b>'+fmt(r.score)+' '+(r.prizeCoins?'· جائزة '+fmt(r.prizeCoins):'')+'</b></div>').join(''):'<div class="muted">ما في ترتيب لسا بهالفترة</div>'}
+async function loadContests(){const el=$('contestList'),rel=$('rankedContestList');if(!el)return;try{
+ const j=await api('/admin/contests');const items=j.legacy||[];const ranked=j.ranked||[];
+ el.innerHTML=items.length?items.map(c=>'<div class="row"><span><b>'+esc(c.title)+'</b> · '+fmt(c.prizeCoins||c.price||c.value)+' عملة'+(c.enabled===false?' · موقوفة':'')+'<br><span class="muted">ID '+esc(c.id)+'</span></span><span><button class="small" onclick="toggleContest(\''+esc(c.id)+'\')">'+(c.enabled===false?'تشغيل':'إيقاف')+'</button> <button class="small" onclick="deleteContest(\''+esc(c.id)+'\')">حذف</button></span></div>').join(''):'ما في مسابقات محفوظة من اللوحة، الافتراضية شغالة.';
+ window._contests=items;window._rankedContests=ranked;
+ if(rel)rel.innerHTML=ranked.length?ranked.map(c=>'<div style="border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0"><b>'+esc(c.title)+'</b> · '+(c.periodType==='weekly'?'أسبوعية':'يومية')+' · '+esc(RC_METRIC_AR[c.metric]||c.metric)+' · '+(c.enabled?'✅ مفعّلة':'⏸️ مطفية')+'<br><span class="muted">ID '+esc(c.id)+' · الفترة الحالية '+esc(c.period.key)+' وبتنتهي '+esc(rcBerlin(c.period.endsAt))+'</span><br>الجوائز: '+esc(rcPrizesText(c.prizes))+'<h4>ترتيب الفترة الحالية</h4>'+rcRows((c.leaderboard||[]).slice(0,5))+'<h4>الفترة اللي خلصت ('+esc(c.previous.period.key)+')</h4>'+rcRows((c.previous.leaderboard||[]).slice(0,5))+'<div class="muted">استلموا جوائزهم: '+((c.claims||[]).length?(c.claims||[]).slice(0,10).map(x=>esc(x.name)+' (مركز '+x.rank+' · '+fmt(x.prizeCoins)+' · '+esc(x.periodKey)+')').join('، '):'لسا ما حدا')+'</div><button class="small" onclick="editRankedContest(\''+esc(c.id)+'\')">تعديل</button> <button class="small" onclick="toggleRankedContest(\''+esc(c.id)+'\')">'+(c.enabled?'إيقاف':'تشغيل')+'</button> <button class="small" onclick="deleteRankedContest(\''+esc(c.id)+'\')">حذف</button></div>').join(''):'ما في مسابقات ترتيب يومية/أسبوعية لسا. اعمل وحدة من النموذج تحت، وحدد جوائزها بنفسك.';
+}catch(e){el.textContent='❌ '+e.message;if(rel)rel.textContent='❌ '+e.message}}
+async function saveContest(){const title=$('ctTitle').value.trim(),prize=Number(norm($('ctPrize').value));
+ if(!title||!prize)return $('ctMsg').textContent='اكتب اسم المسابقة والجائزة';
+ try{await api('/admin/contests',{method:'POST',body:JSON.stringify({id:$('ctId').value.trim(),title,prizeCoins:prize,enabled:$('ctEnabled').checked})});
+ $('ctMsg').textContent='✅ انحفظت المسابقة';$('ctId').value='';$('ctTitle').value='';$('ctPrize').value='';await loadContests()}
+ catch(e){$('ctMsg').textContent='❌ ما انحفظت: '+e.message}}
+async function toggleContest(id){const c=(window._contests||[]).find(x=>String(x.id)===String(id));if(!c)return;
+ try{await api('/admin/contests',{method:'POST',body:JSON.stringify({id:c.id,title:c.title,prizeCoins:Number(c.prizeCoins||c.price||c.value),enabled:c.enabled===false})});await loadContests()}
+ catch(e){alert('❌ '+e.message)}}
+async function deleteContest(id){if(!confirm('حذف هالمسابقة نهائياً؟'))return;
+ try{await api('/admin/collections/contests/'+encodeURIComponent(id),{method:'DELETE'});await loadContests()}
+ catch(e){alert('❌ '+e.message)}}
+function parseRankPrizes(text){const out=[];for(const line of String(text||'').split(/\n+/)){const t=line.trim();if(!t)continue;const m=/^([0-9٠-٩]+)\s*[:=]\s*([0-9٠-٩,،\s]+)$/.exec(t);if(!m)return null;out.push({rank:Number(norm(m[1])),prizeCoins:Number(norm(m[2]))})}return out}
+function resetRankedForm(){$('rcId').value='';$('rcTitle').value='';$('rcPrizes').value='';$('rcEnabled').checked=false;$('rcPeriod').disabled=false;$('rcMetric').disabled=false;$('rcMsg').textContent=''}
+function editRankedContest(id){const c=(window._rankedContests||[]).find(x=>String(x.id)===String(id));if(!c)return;
+ $('rcId').value=c.id;$('rcTitle').value=c.title;$('rcPeriod').value=c.periodType;$('rcMetric').value=c.metric;
+ $('rcPeriod').disabled=true;$('rcMetric').disabled=true;
+ $('rcPrizes').value=(c.prizes||[]).map(p=>p.rank+':'+p.prizeCoins).join('\n');
+ $('rcEnabled').checked=!!c.enabled;
+ $('rcMsg').textContent='عم تعدّل «'+c.title+'» — نوع الفترة والترتيب ثابتين. تعديل الجوائز بيأثر على الفترة الحالية واللي بعدها، مو على فترة خلصت.';
+ $('sec-contests').scrollIntoView({behavior:'smooth'})}
+async function saveRankedContest(){const title=$('rcTitle').value.trim();const prizes=parseRankPrizes($('rcPrizes').value);
+ if(!title)return $('rcMsg').textContent='اكتب اسم المسابقة';
+ if(!prizes)return $('rcMsg').textContent='صيغة الجوائز غلط: كل سطر رقم المركز:الجائزة';
+ if($('rcEnabled').checked&&!prizes.length)return $('rcMsg').textContent='حدد جائزة مركز واحد على الأقل قبل التفعيل — ما في جوائز افتراضية';
+ try{const j=await api('/admin/contests',{method:'POST',body:JSON.stringify({kind:'ranked',id:$('rcId').value.trim(),title,periodType:$('rcPeriod').value,metric:$('rcMetric').value,prizes,enabled:$('rcEnabled').checked})});
+ $('rcMsg').textContent='✅ انحفظت مسابقة الترتيب'+(j.contest&&j.contest.enabled?' وهي مفعّلة':' وهي مطفية حتى تفعّلها');resetRankedForm();await loadContests()}
+ catch(e){$('rcMsg').textContent='❌ ما انحفظت: '+e.message}}
+async function toggleRankedContest(id){const c=(window._rankedContests||[]).find(x=>String(x.id)===String(id));if(!c)return;
+ if(!c.enabled&&!(c.prizes||[]).length)return alert('حدد جوائز المراكز أولاً من «تعديل» — ما في جوائز افتراضية');
+ try{await api('/admin/contests',{method:'POST',body:JSON.stringify({kind:'ranked',id:c.id,title:c.title,periodType:c.periodType,metric:c.metric,prizes:c.prizes||[],enabled:!c.enabled})});await loadContests()}
+ catch(e){alert('❌ '+e.message)}}
+async function deleteRankedContest(id){if(!confirm('حذف مسابقة الترتيب نهائياً؟ جوائز الفترات اللي خلصت ولسا ما انستلمت رح تضيع.'))return;
+ try{await api('/admin/collections/contests/'+encodeURIComponent(id),{method:'DELETE'});await loadContests()}
+ catch(e){alert('❌ '+e.message)}}
+async function createRoomAdmin(){const ownerId=norm($('crOwnerId').value),name=$('crName').value.trim();
+ if(!ownerId||!name)return $('crMsg').textContent='اكتب آيدي صاحب الغرفة واسمها';
+ try{const j=await api('/admin/create-room',{method:'POST',body:JSON.stringify({ownerId,name})});
+ $('crMsg').textContent='✅ انعملت الغرفة: '+j.room.name+' · ID '+j.room.roomId;$('crName').value='';loadAll(true)}
+ catch(e){$('crMsg').textContent='❌ ما انعملت: '+e.message}}
+async function swapIds(){const fromId=norm($('swapFrom').value),toId=norm($('swapTo').value);
+ if(!fromId||!toId||fromId===toId)return alert('اكتب آيديين مختلفين');
+ if(!confirm('تبديل الحسابين بين ID '+fromId+' وID '+toId+'؟'))return;
+ if(prompt('للتأكيد اكتب: تبديل')!=='تبديل')return;
+ try{await api('/admin/swap-id',{method:'POST',body:JSON.stringify({fromId,toId})});
+ ctlMsg.textContent='✅ تم التبديل بين '+fromId+' و'+toId;loadAll(true)}
+ catch(e){ctlMsg.textContent='❌ ما تم التبديل: '+e.message}}
+async function loadSuperAdmins(){const el=$('saList');if(!el)return;try{
+ const j=await api('/admin/super-admins');const list=Object.entries(j.superAdmins||{});
+ el.innerHTML=list.length?list.map(([id,v])=>'<div class="row"><span>ID '+esc(id)+'<br><span class="muted">'+esc((v.perms||[]).join('، ')||'بلا صلاحيات')+'</span></span><button class="small" onclick="revokeSuper(\''+esc(id)+'\')">سحب</button></div>').join(''):'ما في سوبر أدمن غيرك';
+}catch(e){el.textContent='—'}}
+async function revokeSuper(id){if(!confirm('سحب صلاحيات السوبر أدمن عن ID '+id+'؟'))return;
+ try{await api('/admin/super-admins',{method:'POST',body:JSON.stringify({id,revoke:true})});await loadSuperAdmins()}
+ catch(e){alert('❌ '+e.message)}}
+async function loadCasinoLogFull(){try{const j=await api('/admin/casino/log?limit=200');
+ $('casinoLog').innerHTML=j.log.length?j.log.map(e=>'<div class="row"><span>'+esc(CASINO_NAMES[e.game]||e.game)+' · آيدي '+esc(e.userId)+' · '+esc(e.result)+'</span><span>رهان '+fmt(e.bet)+' · دفع '+fmt(e.payout)+'</span></div>').join(''):'لا رهانات بعد.'}
+ catch(e){alert('❌ '+e.message)}}
+async function downloadFullBackup(){if(!confirm('النسخة الكاملة سرّية وفيها بصمات كلمات السر. تنزيلها؟'))return;
+ try{const b=await api('/admin/backup/full');const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,2)],{type:'application/json'}));
+ a.download='hala-chat-full-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ $('backupMsg').textContent='✅ نزلت النسخة الكاملة، خليها بمكان آمن'}
+ catch(e){$('backupMsg').textContent='❌ ما نزلت: '+e.message}}
+async function restoreFullBackup(){const f=$('restoreFile').files[0];
+ if(!f)return $('backupMsg').textContent='اختر ملف النسخة الكاملة أولاً';
+ if(prompt('الاستعادة بتستبدل كل البيانات وبتشتغل بس وقت الصيانة. اكتب RESTORE للتأكيد')!=='RESTORE')return;
+ try{const j=JSON.parse(await f.text());const state=j.state||j;
+ const r=await api('/admin/backup/restore',{method:'POST',body:JSON.stringify({confirm:'RESTORE',state})});
+ $('backupMsg').textContent='✅ تمت الاستعادة: '+fmt(r.users)+' حساب';loadAll(true)}
+ catch(e){$('backupMsg').textContent='❌ ما تمت الاستعادة: '+e.message}}
+</script>
 <script>
 document.querySelectorAll('#volaNav a').forEach(a=>a.addEventListener('click',e=>{
   const t=a.dataset.target, soon=a.dataset.soon, toast=document.getElementById('volaToast');
@@ -192,4 +422,182 @@ document.querySelectorAll('#volaNav a').forEach(a=>a.addEventListener('click',e=
   if(document.getElementById('panel').classList.contains('hidden') && el.closest('#panel')){toast.textContent='سجّل دخول أول، بعدين بيفتح القسم.';toast.style.display='block';setTimeout(()=>toast.style.display='none',3000);return}
   el.scrollIntoView({behavior:'smooth',block:'start'}); el.style.outline='2px solid #f59e0b'; setTimeout(()=>el.style.outline='',1600);
 }));
-</script></body></html>
+</script><script>
+/* HALA_YOUTUBE_FOLLOW_V1 — متابعة ويوتيوب الغرف بلوحة التحكم */
+async function loadSocialYoutube(){
+  const j=await api('/admin/social-tasks');
+  const c=j.config||{};
+  $('socTiktokUrl').value=(c.tiktok||{}).url||'';
+  $('socTiktokEnabled').checked=(c.tiktok||{}).enabled!==false;
+  $('socTiktokReward').value=(c.tiktok||{}).reward==null?100:c.tiktok.reward;
+  $('socYoutubeUrl').value=(c.youtube||{}).url||'';
+  $('socYoutubeEnabled').checked=(c.youtube||{}).enabled!==false;
+  $('socYoutubeReward').value=(c.youtube||{}).reward==null?100:c.youtube.reward;
+  const names={tiktok:'🎵 تيك توك',youtube:'▶️ يوتيوب'};
+  const st={pending:'⏳ بانتظار المراجعة',approved:'✅ انقبلت ونزلت المكافأة',rejected:'❌ انرفضت'};
+  $('socClaims').innerHTML=(j.claims&&j.claims.length)?j.claims.map(x=>
+    `<div class="row"><span><b>${esc(x.name||'')}</b> ID ${esc(x.userId)}<br>${esc(names[x.task]||x.task)} · ${fmt(x.reward)} عملة · ${esc(st[x.status]||x.status)}<br><span class="muted">${x.requestedAt?new Date(x.requestedAt).toLocaleString('ar'):''}</span></span>`+
+    (x.status==='pending'
+      ?`<span><button class="small" onclick="reviewSocial('${esc(x.userId)}','${esc(x.task)}','approve')">قبول +${fmt(x.reward)}</button> <button class="small" onclick="reviewSocial('${esc(x.userId)}','${esc(x.task)}','reject')">رفض</button></span>`
+      :'')+'</div>').join('')
+    :'ما في طلبات متابعة بعد.';
+  const y=await api('/admin/youtube');
+  $('ytEnabled').checked=(y.config||{}).enabled!==false;
+  $('ytLog').innerHTML=(y.log&&y.log.length)?y.log.map(x=>
+    `<div class="row"><span>غرفة ${esc(x.roomId)} · ${esc(x.title||x.videoId)}<br><span class="muted">شغّله ${esc(x.by||'')} ID ${esc(x.byId||'—')} · ${x.at?new Date(x.at).toLocaleString('ar'):''}</span></span></div>`).join('')
+    :'لسا ما حدا شغّل يوتيوب بغرفة.';
+}
+async function saveSocialConfig(){
+  try{
+    await api('/admin/social-tasks/config',{method:'POST',body:JSON.stringify({
+      tiktok:{url:$('socTiktokUrl').value.trim(),enabled:$('socTiktokEnabled').checked,
+        reward:Number(norm($('socTiktokReward').value))||0},
+      youtube:{url:$('socYoutubeUrl').value.trim(),enabled:$('socYoutubeEnabled').checked,
+        reward:Number(norm($('socYoutubeReward').value))||0}})});
+    $('socMsg').textContent='✅ انحفظت الروابط والمكافآت';
+    await loadSocialYoutube();
+  }catch(e){$('socMsg').textContent='❌ ما انحفظ: '+e.message}
+}
+async function reviewSocial(userId,task,decision){
+  try{
+    const j=await api('/admin/social-tasks/review',{method:'POST',
+      body:JSON.stringify({userId,task,decision})});
+    $('socMsg').textContent=decision==='approve'
+      ?('✅ انقبل ونزلت '+(j.credited||0)+' عملة مرة وحدة')
+      :'انرفض الطلب';
+    await loadSocialYoutube();
+  }catch(e){$('socMsg').textContent='❌ ما تمت المراجعة: '+e.message}
+}
+async function saveYoutubeConfig(){
+  try{
+    await api('/admin/youtube/config',{method:'POST',body:JSON.stringify({
+      enabled:$('ytEnabled').checked})});
+    $('ytMsg').textContent='✅ انحفظ إعداد يوتيوب الغرف';
+    await loadSocialYoutube();
+  }catch(e){$('ytMsg').textContent='❌ ما انحفظ: '+e.message}
+}
+</script>
+
+<script>
+/* HALA_INVITE_FRIEND_V1 — دعوة صديق بلوحة التحكم */
+async function loadInvites(){
+  const j=await api('/admin/invites');
+  const c=j.config||{};
+  $('invEnabled').checked=c.enabled!==false;
+  $('invInviterCoins').value=c.inviterCoins==null?1000:c.inviterCoins;
+  $('invInviteeCoins').value=c.inviteeCoins==null?500:c.inviteeCoins;
+  $('invMaxIp').value=c.maxCreditedPerIpPerDay==null?3:c.maxCreditedPerIpPerDay;
+  $('invBlockDevice').checked=c.blockSameDevice!==false;
+  const t=j.totals||{};
+  $('invTotals').innerHTML='المجموع '+fmt(t.total||0)+' دعوة · ⏳ بانتظار دخول الغرفة '+fmt(t.pending||0)+
+    ' · ✅ نزلت مكافأتها '+fmt(t.credited||0)+' · 🚫 موقوفة '+fmt(t.blocked||0)+
+    '<br>اندفع للداعين '+fmt(t.paidInviter||0)+' كوينز · وللمدعوين '+fmt(t.paidInvitee||0)+' كوينز';
+  const st={pending:'⏳ بانتظار دخول أول غرفة',credited:'✅ نزلت المكافأة',blocked:'🚫 موقوفة'};
+  const rs={'same-device-as-inviter':'نفس جهاز الداعي','duplicate-device':'جهاز مكرر','ip-daily-limit':'تجاوز حد الآيبي اليومي','disabled':'الميزة موقوفة'};
+  $('invList').innerHTML=(j.invites&&j.invites.length)?j.invites.map(x=>
+    `<div class="row"><span><b>${esc(x.inviterName||'')}</b> ID ${esc(x.inviterDisplayId||x.inviterId)} دعا `+
+    `<b>${esc(x.inviteeName||'')}</b> ID ${esc(x.inviteeDisplayId||x.inviteeId)}<br>`+
+    `${esc(st[x.status]||x.status)}${x.reason?' · '+esc(rs[x.reason]||x.reason):''}`+
+    (x.status==='credited'?` · الداعي +${fmt(x.inviterCoins)} · المدعو +${fmt(x.inviteeCoins)}`:'')+
+    `<br><span class="muted">${x.createdAt?new Date(x.createdAt).toLocaleString('ar'):''}`+
+    `${x.inviteeIp?' · IP '+esc(x.inviteeIp):''}${x.device?' · جهاز '+esc(x.device):''}</span></span></div>`).join('')
+    :'لسا ما في دعوات.';
+}
+async function saveInviteConfig(){
+  try{
+    await api('/admin/invites/config',{method:'POST',body:JSON.stringify({
+      enabled:$('invEnabled').checked,
+      inviterCoins:Number(norm($('invInviterCoins').value))||0,
+      inviteeCoins:Number(norm($('invInviteeCoins').value))||0,
+      maxCreditedPerIpPerDay:Number(norm($('invMaxIp').value))||0,
+      blockSameDevice:$('invBlockDevice').checked})});
+    $('invMsg').textContent='✅ انحفظت إعدادات الدعوة';
+    await loadInvites();
+  }catch(e){$('invMsg').textContent='❌ ما انحفظ: '+e.message}
+}
+</script>
+
+<script>
+/* HALA_SALARIES_V1 — رواتب المضيفين والوكالات بلوحة التحكم */
+function salLevelsToText(levels){return (levels||[]).map(l=>l.level+','+l.minGiftCoins+','+l.salaryCoins).join('\n')}
+function salTextToLevels(text){
+  return String(text||'').split('\n').map(s=>s.trim()).filter(Boolean).map(line=>{
+    const p=line.split(/[,،\s]+/).map(x=>Number(norm(x)));
+    if(p.length!==3||p.some(n=>!Number.isFinite(n)||n<1)) throw new Error('سطر غلط: '+line+' — الصيغة: المستوى,قيمة الهدايا,الراتب');
+    return {level:p[0],minGiftCoins:p[1],salaryCoins:p[2]};});
+}
+function salLevelText(lv){
+  if(!lv||!lv.level) return 'ما وصل لأول مستوى';
+  return 'مستوى '+lv.level.level+' · راتب '+fmt(lv.level.salaryCoins)+' كوينز'+
+    (lv.next?' · التالي '+lv.next.level+' باقيله '+fmt(lv.remainingToNext):'');
+}
+async function loadSalaries(){
+  const month=$('salMonth').value;
+  const j=await api('/admin/salaries'+(month?'?period='+encodeURIComponent(month):''));
+  $('salMonth').value=j.period;
+  const c=j.config||{};
+  if(!window.__salDirty){ /* ما نمسح تعديل لسا ما انحفظ عند التحديث التلقائي */
+    $('salEnabled').checked=!!c.enabled;
+    $('salHostLevels').value=salLevelsToText(c.hostLevels);
+    $('salAgencyLevels').value=salLevelsToText(c.agencyLevels);
+  }
+  const t=j.totals||{};
+  $('salTotals').innerHTML=(c.enabled?'✅ النظام مفعّل':'⏸️ النظام موقوف — ما بيندفع شي لحد ما تحدد المستويات وتفعّله')+
+    '<br>هدايا الشهر '+fmt(t.giftCoins)+' · حصص مضيفين 60% = '+fmt(t.hostShare)+
+    ' · حصص وكالات 20% = '+fmt(t.agencyShare)+' · حصة التطبيق = '+fmt(t.appShare)+
+    '<br>رواتب بانتظار اعتمادك '+fmt(t.salaryPending)+' كوينز · اندفع هالشهر '+fmt(t.salaryPaid)+' كوينز';
+  $('salHosts').innerHTML=(j.hosts&&j.hosts.length)?j.hosts.map(h=>
+    `<div class="row"><span><b>${esc(h.name)}</b> ID ${esc(h.userId)}<br><span class="muted">${esc(salLevelText(h.level))}</span></span>`+
+    `<span>هدايا ${fmt(h.giftCoins)}<br>حصته 60% = ${fmt(h.hostShare)} · ${fmt(h.count)} هدية</span></div>`).join('')
+    :'ما في هدايا وصلت مضيفين هالشهر.';
+  $('salAgencies').innerHTML=(j.agencies&&j.agencies.length)?j.agencies.map(a=>
+    `<div class="row"><span><b>🏢 ${esc(a.name)}</b> · صاحبها ${esc(a.ownerName)} ID ${esc(a.ownerId)}<br>`+
+    `<span class="muted">${esc(salLevelText(a.level))}${a.legacyCount?' · '+fmt(a.legacyCount)+' هدية قديمة منسوبة بالاسم':''}</span>`+
+    (a.members&&a.members.length?'<br><span class="muted">'+a.members.map(m=>esc(m.name)+' (هدايا '+fmt(m.giftCoins)+')').join(' · ')+'</span>':'')+
+    `</span><span>هدايا ${fmt(a.giftCoins)}<br>حصة الوكالة 20% = ${fmt(a.agencyShare)}</span></div>`).join('')
+    :'ما في وكالات.';
+  const st={pending:'⏳ بانتظار اعتمادك',approved:'✅ اندفع',rejected:'🚫 مرفوض'};
+  $('salPayouts').innerHTML=(j.payouts&&j.payouts.length)?j.payouts.map(p=>
+    `<div class="row"><span><b>${esc(p.payeeName)}</b> ID ${esc(p.payeeId)} · ${p.kind==='agency'?'🏢 وكالة':'🎙️ مضيف'} مستوى ${esc(p.level)}`+
+    `<br><span class="muted">هدايا الشهر ${fmt(p.giftCoins)} · ${esc(st[p.status]||p.status)}</span></span>`+
+    `<span><b>${fmt(p.salaryCoins)} كوينز</b>`+
+    (p.status==='pending'
+      ? `<br><button class="small" onclick="salaryPayout(this,'${esc(p.id)}','approve')">✅ اعتماد ودفع</button>`+
+        ` <button class="small" onclick="salaryPayout(this,'${esc(p.id)}','reject')">🚫 رفض</button>`
+      : '')+
+    `</span></div>`).join('')
+    :'لسا ما تولدت رواتب لهالشهر — اضغط «توليد رواتب الشهر» بعد نهاية الشهر.';
+}
+['salEnabled','salHostLevels','salAgencyLevels'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',()=>{window.__salDirty=true})});
+async function saveSalaryConfig(){
+  try{
+    await api('/admin/salaries/config',{method:'POST',body:JSON.stringify({
+      enabled:$('salEnabled').checked,
+      hostLevels:salTextToLevels($('salHostLevels').value),
+      agencyLevels:salTextToLevels($('salAgencyLevels').value)})});
+    window.__salDirty=false;
+    $('salMsg').textContent='✅ انحفظت المستويات'+($('salEnabled').checked?' والنظام مفعّل':' والنظام موقوف');
+    await loadSalaries();
+  }catch(e){$('salMsg').textContent='❌ ما انحفظ: '+e.message}
+}
+async function generateSalaries(){
+  try{
+    const j=await api('/admin/salaries/generate',{method:'POST',body:JSON.stringify({period:$('salMonth').value||undefined})});
+    $('salMsg').textContent='🧾 تولد '+fmt(j.created)+' راتب جديد'+(j.refreshed?' · تحدث '+fmt(j.refreshed)+' لسا بانتظار الاعتماد':'')+
+      (j.skippedDecided?' · '+fmt(j.skippedDecided)+' محسوم قبل (اندفع/انرفض) ما تغير':'');
+    await loadSalaries();
+  }catch(e){$('salMsg').textContent='❌ ما تولدت الرواتب: '+e.message}
+}
+async function salaryPayout(btn,id,action){
+  if(btn.dataset.arm!=='1'){btn.dataset.arm='1';btn.textContent=action==='approve'?'متأكد؟ اضغط مرة ثانية للدفع':'متأكد؟ اضغط مرة ثانية للرفض';return}
+  btn.disabled=true;
+  try{
+    const j=await api('/admin/salaries/payout',{method:'POST',body:JSON.stringify({id,action,
+      operationId:'sal-'+id.replace(/[^A-Za-z0-9._:-]/g,'-')+'-'+action})});
+    $('salMsg').textContent=j.duplicate?'كان مدفوع قبل — ما اندفع مرة ثانية ✅':
+      (action==='approve'?'✅ اندفع الراتب ونزل برصيد صاحبه':'🚫 انرفض الراتب لهالشهر');
+    await loadSalaries();
+  }catch(e){$('salMsg').textContent='❌ ما صار: '+e.message;btn.disabled=false;btn.dataset.arm=''}
+}
+</script>
+</body></html>
