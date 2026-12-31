@@ -659,10 +659,16 @@ app.post('/auth/register', (req,res)=>{
   accounts[id]={coins:12450,name,photo:null,updatedAt:Date.now()}; saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'register');
   res.json({ok:true,id,name,token:signToken({id,role:'member',name})});
 });
-app.post('/auth/login', (req,res)=>{
-  const login=String((req.body&&req.body.login)||'').trim().slice(0,30);
+app.post('/auth/login', (req,res)=>{ /* HALA_LOGIN_SPECIAL_ID_V1: login by special/display ID too */
+  const login=String((req.body&&req.body.login)||'').trim().slice(0,30).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   const password=String((req.body&&req.body.password)||'');
-  const entry=Object.entries(authAccounts).find(([id,a])=>id===login||a.name===login||a.phone===login.replace(/[^+0-9]/g,''));
+  const phone=login.replace(/[^+0-9]/g,'');
+  const entries=Object.entries(authAccounts);
+  const entry=entries.find(([id])=>id===login)
+    ||entries.find(([id,a])=>String(a.specialId||accounts[id]?.specialId||'').toLowerCase()===login.toLowerCase()&&(a.specialId||accounts[id]?.specialId))
+    ||(phone.length>=8?entries.find(([id,a])=>a.phone&&String(a.phone).replace(/[^+0-9]/g,'')===phone):null)
+    ||entries.find(([id,a])=>a.name===login)
+    ||(()=>{const r=resolveAccountId(login);return r&&r!==login&&authAccounts[r]?[r,authAccounts[r]]:null;})();
   if(!entry) return res.status(401).json({ok:false,error:'wrong login'});
   const [id,a]=entry; if(banned[id]) return res.status(403).json({ok:false,error:'account banned'}); const given=Buffer.from(hashPass(password,a.salt)), expected=Buffer.from(a.passHash);
   if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'login');
@@ -1686,7 +1692,7 @@ app.post('/admin/social-tasks/review',(req,res)=>{ const auth=requireAuth(req,re
 function youtubeCfg(){
   if(!youtubeConfig||typeof youtubeConfig!=='object')youtubeConfig={};
   youtubeConfig.enabled=youtubeConfig.enabled!==false;
-  delete youtubeConfig.requiredLevel; /* HALA_YOUTUBE_NO_LEVEL_GATE_V2 */
+  delete youtubeConfig.requiredLevel; /* HALA_YOUTUBE_NO_LEVEL_GATE_V2 HALA_YOUTUBE_TOAST_FIX_V3: لا رسالة لفل 30 أبداً */
   return youtubeConfig;
 }
 function ytRoomOwnerId(roomId){ const r=roomRegistry[String(roomId)]; return r?String(r.ownerId||''):''; }
