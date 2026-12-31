@@ -1131,6 +1131,8 @@ app.post('/gifts/send',(req,res)=>{
   if(toId===String(auth.id)) return res.status(400).json({ok:false,error:'ما فيك تهدي حالك'});
   if(toId!=='1'&&!authAccounts[toId]) return res.status(404).json({ok:false,error:'المستلم مو موجود'});
   if(banned[auth.id]&&(!banned[auth.id].until||banned[auth.id].until>Date.now())) return res.status(403).json({ok:false,error:'حسابك محظور حالياً'});
+  const dmGift=!!req.body.dm; /* HALA_DM_GIFT_V1 */
+  if(dmGift&&typeof dmBlocked==='function'&&dmBlocked(auth.id,toId)) return res.status(403).json({ok:false,error:'blocked'}); /* HALA_DM_GIFT_V1 */
   const sender=accounts[auth.id];
   if(!sender) return res.status(400).json({ok:false,error:'ما عندك رصيد بالخادم'});
   if(fromInventory){
@@ -1163,7 +1165,7 @@ app.post('/gifts/send',(req,res)=>{
   recipient.diamonds=Math.max(0,Math.floor(Number(recipient.diamonds)||0))+diamondsEarned;
   addAttractionPoints(toId,amount); awardLevel100(toId,'charm',amount,giftId,'gift-receive');
   if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>String(m.userId)===toId); if(mem) mem.points=(mem.points||0)+host; }
-  const giftName=transparentGift?String(transparentGift.name).slice(0,60):String(req.body.giftName||req.body.gift||'gift').slice(0,60);
+  const giftName=transparentGift?String(transparentGift.name).slice(0,60):(GIFT_CATALOG[invGiftId]?GIFT_CATALOG[invGiftId][0]:String(req.body.giftName||req.body.gift||'gift').slice(0,60)); /* HALA_DM_GIFT_V1 */
   pushLedger({id:giftId+'-send',userId:String(auth.id),amount:fromInventory?0:-amount,type:'gift-send',note:giftName,at,operationId:opId,toId,giftId:invGiftId||null,qty:transparentGift?sendQty:invQty,giftValue:amount,fromInventory});
   pushLedger({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at,operationId:opId,fromId:String(auth.id),giftValue:amount});
   if(diamondsEarned>0&&!ledger.some(e=>e.id===giftId+'-diamonds')) pushLedger({id:giftId+'-diamonds',userId:toId,amount:diamondsEarned,currency:'diamonds',type:'gift-diamonds',note:giftName,at,operationId:opId,fromId:String(auth.id),giftValue:amount,diamondsAfter:recipient.diamonds}); /* HALA_DIAMONDS_GIFT_V1 */
@@ -1197,7 +1199,17 @@ app.post('/gifts/send',(req,res)=>{
     lampOut={...lampPublic(lampRoomId,auth.id),opened,reward};
   }
   const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,transparentGift:transparentGift?{...tgPublic(transparentGift),qty:sendQty}:null,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},diamondsEarned,recipientDiamonds:recipient.diamonds,policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
-  rememberProcessed('gift-send',auth.id,opId,out); scheduleSave();
+  rememberProcessed('gift-send',auth.id,opId,out);
+  if(dmGift){ /* HALA_DM_GIFT_V1: رسالة هدية بالخاص بعد الخصم مرة وحدة */
+    const dmMsg={id:crypto.randomBytes(8).toString('hex'),fromId:String(auth.id),
+      fromName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||sender.name||'',
+      toId:String(toId),groupId:null,text:'',at,readAt:null,readBy:[String(auth.id)],
+      gift:{giftId:invGiftId||null,name:giftName,icon:String(req.body.giftIcon||'🎁').slice(0,10),value:amount,qty:transparentGift?sendQty:invQty,coinsReceived:host,diamondsEarned,giftTxId:giftId}};
+    messages.push(dmMsg); out.dmMessage=dmMsg;
+    try{ io.to('user:'+toId).emit('dm-message',dmMsg); io.to('user:'+auth.id).emit('dm-message',dmMsg);
+      sendPushToUser(toId,{title:'🎁 '+(dmMsg.fromName||'هدية'),body:'وصلك '+giftName+' بالخاص · +'+diamondsEarned+' ألماسة 💎',tag:'hala-dm-gift-'+auth.id}); }catch(e){}
+  }
+  scheduleSave();
   if(transparentGift&&lampRoomId){ /* بث الأنيميشن من الخادم بعد الخصم — للمستلم وكل الغرفة */
     const tgPayload={from:'server:'+auth.id,fromName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||sender.name||'',
       to:(authAccounts[toId]&&authAccounts[toId].name)||recipient.name||'',toId,
@@ -1927,6 +1939,7 @@ function dmMediaDbReady(){
 function dmPreview(m){
   const t=String((m&&m.text)||'').trim();
   if(t) return t.slice(0,160);
+  if(m&&m.gift) return '🎁 هدية: '+(m.gift.name||'هدية')+' · +'+(m.gift.diamondsEarned||0)+' ألماسة 💎'; /* HALA_DM_GIFT_V1 */
   if(m&&m.media) return m.media.kind==='voice'?'🎤 رسالة صوتية':'📷 صورة';
   return '';
 }
