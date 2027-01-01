@@ -14027,8 +14027,23 @@
     rec.banned = ban;
     rec.banUntil = ban && minutes ? Date.now() + minutes * 60000 : 0;
     /* الحظر الحقيقي عالخادم بمدة (دقائق) — 0 = دائم */
-    var targetId = (typeof recipientServerId === "function" && recipientServerId(name)) || getUserId(name);
-    if(myAuthToken){
+    var targetId = (typeof recipientServerId === "function" && recipientServerId(name)) || 0;
+    if(!targetId && myAuthToken){ /* HALA_BAN_FIX4_V1: resolve real server id, never a local invented id */
+      fetchWithTimeout(HALA_SERVER + "/auth/lookup?q=" + encodeURIComponent(name), { headers:authHeaders({}) }, 5000)
+        .then(function(r){ return r.json().catch(function(){return {};}); })
+        .then(function(d){
+          if(d && d.ok && d.user && d.user.id && d.user.name === name) adminBanUserById(name, ban, minutes, d.user.id);
+          else { rec.banned = !ban; toast("ما انوجد حساب " + name + " عالخادم، ما انحظر"); }
+        }).catch(function(){ rec.banned = !ban; toast("ما وصل الحظر للخادم"); });
+      return;
+    }
+    adminBanUserById(name, ban, minutes, targetId);
+  }
+  function adminBanUserById(name, ban, minutes, targetId){
+    var rec = ua(name);
+    rec.banned = ban;
+    rec.banUntil = ban && minutes ? Date.now() + minutes * 60000 : 0;
+    if(myAuthToken && targetId){
       fetchWithTimeout(HALA_SERVER + "/admin/user-action", {
         method:"POST",
         headers:authHeaders({ "Content-Type":"application/json" }),
