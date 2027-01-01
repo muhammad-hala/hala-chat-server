@@ -7146,26 +7146,7 @@
   function person(name, lvl){ return { name:name, lvl:lvl, color:avaColor(name), muted:false, speaking:false }; }
 
   var CATS = { chat:"دردشة", music:"موسيقى وغناء", games:"ألعاب وتحديات", learn:"ثقافة وتعلم" };
-  var rooms = [
-    { id:1, name:"سهرة الشام 🌙 أغاني ودردشة", cat:"music", hot:true, listeners:0,
-      host:person("أم فادي",42),
-      seaters:[person("أبو فهد",35), person("سارة",28), person("يوسف",19), person("ليان",31), person("عمر",15), null, person("نور الهدى",22), null] },
-    { id:2, name:"قهوة الصباح ☕ سوالف وضحك", cat:"chat", hot:false, listeners:0,
-      host:person("خالد",27),
-      seaters:[person("رنا",24), person("زياد",12), null, person("مريم",33), person("طارق",9), null, person("هيا",18), null] },
-    { id:3, name:"تحدي المعلومات 🏆 مين الأذكى؟", cat:"games", hot:true, listeners:0,
-      host:person("كابتن سمير",51),
-      seaters:[person("ليث",21), person("داني",17), person("فرح",26), null, person("وسيم",14), person("جنى",29), null, person("باسل",11)] },
-    { id:4, name:"طرب أصيل 🎵 عود وقانون", cat:"music", hot:false, listeners:0,
-      host:person("أستاذ وائل",47),
-      seaters:[person("سامر",20), null, person("ريم",25), person("جاد",16), null, person("لينا",30), null, null] },
-    { id:5, name:"نقاشات ثقافية 📚 كتب وأفكار", cat:"learn", hot:false, listeners:0,
-      host:person("د. هبة",38),
-      seaters:[person("أنس",23), person("سلمى",27), null, person("فارس",13), person("آية",19), null, null, null] },
-    { id:6, name:"لمة الأصدقاء ❤️ تعارف وسوالف", cat:"chat", hot:false, listeners:0,
-      host:person("نور",34),
-      seaters:[person("كريم",18), person("دعاء",21), person("حسن",10), null, person("شام",26), person("رامي",15), null, person("تالا",20)] }
-  ];
+  var rooms = [] /* HALA_INSPECT_FIX2_V1: no seeded demo rooms, real server rooms only */;
 
   var CHAT_POOL = [
     "أهلاً بالكل 👋 نورتوا الغرفة", "الصوت واضح؟ سامعينني منيح؟",
@@ -10413,8 +10394,8 @@
   /* ---------- Moods ---------- */
   var MOODS = { night:"🌙 سهرة", fun:"😂 ضحك ووناسة", tarab:"🎵 طرب", calm:"🌿 روقان", hype:"🔥 حماس" };
   var moodFilter = "all";
-  rooms[0].mood = "night"; rooms[1].mood = "fun"; rooms[2].mood = "hype";
-  rooms[3].mood = "tarab"; rooms[4].mood = "calm"; rooms[5].mood = "fun";
+  /* HALA_INSPECT_FIX2_V1: rooms start empty (server registry fills them) */
+  ["night","fun","hype","tarab","calm","fun"].forEach(function(m,i){ if(rooms[i]) rooms[i].mood = m; });
   $("moodChips").addEventListener("click", function(e){
     var b = e.target.closest(".chip"); if(!b) return;
     this.querySelectorAll(".chip").forEach(function(c){ c.classList.remove("on"); });
@@ -10447,7 +10428,7 @@
      آيدي فريد خاص فيه، وآيديات الغرف ما بتتصادم مع آيديات الحسابات حتى
      البحث بالآيدي يلاقي صاحباً واحداً بس. */
   var myId = myAccountId || 0;
-  var userIds = { "محمد":1, "أم فادي":2, "خالد":3, "سارة":4, "كابتن سمير":5, "نور":6, "د. هبة":7, "يوسف":8, "ليان":9, "عمر":10, "رنا":11, "زياد":12, "مريم":13, "هيا":14, "ليث":15, "فرح":16 };
+  var userIds = { "محمد":1 } /* HALA_INSPECT_FIX2_V1: demo ID map removed (was stealing real IDs 2-16) */;
   var knownUserPhotos = {};   // صور حسابات حقيقية وصلت من بحث الخادم/الغرف الحية
   var USER_IDS_LS_KEY = "hala-chat-user-ids-v1";
   function normalizeIdDigits(value){
@@ -10496,8 +10477,10 @@
   (function restoreUserIds(){
     var saved = lsReadJSON(USER_IDS_LS_KEY);
     if(!saved || typeof saved !== "object") return;
+    var _demoIds = {"أم فادي":2,"خالد":3,"سارة":4,"كابتن سمير":5,"نور":6,"د. هبة":7,"يوسف":8,"ليان":9,"عمر":10,"رنا":11,"زياد":12,"مريم":13,"هيا":14,"ليث":15,"فرح":16};
     Object.keys(saved).forEach(function(n){
       var v = Number(saved[n]);
+      if(_demoIds[n] === v) return; /* HALA_INSPECT_FIX2_V1: آيدي تجريبي محفوظ */
       if(n === ME || !v || v < 1) return;   // آيدي حسابي من هويتي المحفوظة، مو من هون
       if(n === OWNER_NAME && !isOwner() && v !== OWNER_ID) return;
       if(n === OWNER_NAME && isOwner() && ME !== OWNER_NAME) return;
@@ -11002,14 +10985,7 @@
   var giftsSentCount = 0;
 
   /* ---------- Friends & following ---------- */
-  var FRIENDS = [
-    { name:"أم فادي", lvl:42, bio:"مضيفة سهرة الشام 🌙 أغاني ودردشة كل ليلة" },
-    { name:"خالد", lvl:27, bio:"قهوة الصباح وسوالف خفيفة ☕" },
-    { name:"سارة", lvl:28, bio:"بحب الطرب الأصيل والعود 🎵" },
-    { name:"كابتن سمير", lvl:51, bio:"تحديات معلومات وجوائز 🏆" },
-    { name:"نور", lvl:34, bio:"لمة الأصدقاء دايماً مفتوحة ❤️" },
-    { name:"د. هبة", lvl:38, bio:"نقاشات كتب وأفكار 📚" }
-  ];
+  var FRIENDS = [] /* HALA_INSPECT_FIX2_V1: no seeded demo friends */;
   var following = {}; // name -> true
   function renderFriends(){
     var wrap = $("friendsList"); wrap.innerHTML = "";
@@ -11034,20 +11010,8 @@
   }
 
   /* ---------- Private messages ---------- */
-  var DM_REPLIES = ["أهلاً فيك! كيفك؟ 🌹","تمام، وأنت؟ نورت","ههههه 😂","إن شاء الله، بنحكي بالغرفة الليلة","أوكي، اتفقنا 👍","شكراً إلك يا غالي"];
-  var conversations = [
-    { name:"أم فادي", lvl:42, unread:2, msgs:[
-      { from:"them", text:"محمد أهلاً فيك! الليلة في سهرة خاصة، لا تتأخر 🌙" },
-      { from:"them", text:"وجهز حالك، بدنا نغني سوا" } ] },
-    { name:"سارة", lvl:28, unread:1, msgs:[
-      { from:"me", text:"سارة، سمعتِ أغنية مبارح بالغرفة؟" },
-      { from:"them", text:"إيه! كانت بتجنن 🎵" } ] },
-    { name:"خالد", lvl:27, unread:0, msgs:[
-      { from:"them", text:"بكرا قهوة الصباح على الموعد ☕" } ] },
-    { name:"نور", lvl:34, unread:0, msgs:[
-      { from:"me", text:"نور، شكراً على الاستضافة الحلوة" },
-      { from:"them", text:"أي وقت يا غالي، الغرفة غرفتك ❤️" } ] }
-  ];
+  var DM_REPLIES = []; /* HALA_INSPECT_FIX2_V1: no fake auto-replies, real DMs only */
+  var conversations = [] /* HALA_INSPECT_FIX2_V1: no seeded demo conversations, real DMs only */;
   if(!isOwner()) conversations = [];   // حساب جديد: ما بيورث رسائل محمد
   var openConv = null;
   function totalUnread(){ return conversations.reduce(function(s,c){ return s + c.unread; }, 0); }
@@ -11104,7 +11068,7 @@
     inp.value = ""; renderThread();
     var c = openConv;
     setTimeout(function(){
-      if(openConv !== c) return;
+      if(openConv !== c || !DM_REPLIES.length) return; /* HALA_INSPECT_FIX2_V1 */
       var reply = DM_REPLIES[Math.floor(Math.random() * DM_REPLIES.length)];
       c.msgs.push({ from:"them", text:reply });
       renderThread(); sndJoin();
@@ -12032,11 +11996,7 @@
     box.innerHTML = '<div class="gift-log" style="max-height:none">' + chargeLog.slice().reverse().map(function(e){ return "• " + esc(e); }).join("<br>") + "</div>";
   }
   /* ---------- Agencies system ---------- */
-  var AGENCIES = [
-    { id:"agc1", name:"وكالة نجوم الشام", owner:"أم فادي", members:["أم فادي","سارة","يوسف","ليان"], points:18450 },
-    { id:"agc2", name:"وكالة الأساطير", owner:"كابتن سمير", members:["كابتن سمير","ليث","فرح","وسيم"], points:15230 },
-    { id:"agc3", name:"وكالة القهوة والطرب", owner:"خالد", members:["خالد","رنا","مريم"], points:9870 }
-  ];
+  var AGENCIES = [] /* HALA_INSPECT_FIX2_V1: no seeded demo agencies */;
   var myAgencyId = null;
   function agencyOf(name){
     var ag = AGENCIES.filter(function(x){ return x.members.indexOf(name) !== -1; })[0];
@@ -17624,28 +17584,7 @@
       }).slice(0, 30);
     }
   })();
-  (function injectNotifPermBtn(){
-    var view = $("viewNotifications"); if(!view) return;
-    var btn = document.createElement("button");
-    btn.className = "btn-ghost"; btn.type = "button"; btn.style.cssText = "width:100%;margin-bottom:12px;min-height:3rem";
-    function label(){
-      if(!("Notification" in window)) btn.textContent = "🔔 هالمتصفح ما بيدعم إشعارات المتصفح";
-      else if(Notification.permission === "granted") btn.textContent = "🔔 إشعارات المتصفح مفعّلة ✓";
-      else if(Notification.permission === "denied") btn.textContent = "🔔 إشعارات المتصفح محظورة من إعدادات المتصفح";
-      else btn.textContent = "🔔 فعّل إشعارات المتصفح";
-    }
-    label();
-    btn.addEventListener("click", function(){
-      if(!("Notification" in window)){ toast("هالمتصفح ما بيدعم الإشعارات"); return; }
-      Notification.requestPermission().then(function(p){
-        label();
-        if(p === "granted"){ toast("تفعّلت إشعارات المتصفح 🔔"); browserNotify("حلا شات 🎙️", "صارت إشعارات المتصفح شغالة."); }
-        else toast("ما تفعّلت الإشعارات — فيك تفعّلها من إعدادات المتصفح");
-      }).catch(function(){});
-    });
-    var list = $("notifList");
-    if(list) view.insertBefore(btn, list); else view.appendChild(btn);
-  })();
+  /* HALA_PUSH_FIX_V1: old permission-only button removed */
 
   /* ----- رفع اليد وطلب المايك بموافقة المضيف ----- */
   var handQueues = {};   // roomKey -> [{name, at, mine}]
@@ -18101,8 +18040,8 @@
         if(!data || data.app !== "hala-chat") throw new Error("bad backup");
         if(Array.isArray(data.reports)) saveReports(data.reports);
         if(Array.isArray(data.blocked)) lsSet("hala-blocked-v1", data.blocked);
-        if(Array.isArray(data.conversations)){ conversations = data.conversations; saveConversationsLocal(); renderConvs(); }
-        if(Array.isArray(data.agencies) && data.agencies.length){ AGENCIES = data.agencies; myAgencyId = data.myAgencyId || null; renderAgencies(); }
+        if(Array.isArray(data.conversations)){ conversations = data.conversations.filter(function(c){return c&&(c.id||c.peerId||c.userId||["أم فادي","خالد","سارة","كابتن سمير","نور","د. هبة"].indexOf(c.name)===-1);}); /* HALA_INSPECT_FIX2_V1 */ saveConversationsLocal(); renderConvs(); }
+        if(Array.isArray(data.agencies) && data.agencies.length){ AGENCIES = data.agencies.filter(function(a){return a&&["agc1","agc2","agc3"].indexOf(String(a.id))===-1;}); /* HALA_INSPECT_FIX2_V1 */ myAgencyId = data.myAgencyId || null; renderAgencies(); }
         backupMsg("استرجعت النسخة الاحتياطية ✓ (البلاغات والحظر والرسائل والوكالات)");
         toast("استرجعت النسخة الاحتياطية ✓");
         logAdmin("استرجاع نسخة احتياطية");
@@ -18259,7 +18198,8 @@
   (function loadAgenciesLocal(){
     var saved = lsGet("hala-agencies-v1", null);
     if(saved && saved.id === myAccountId && Array.isArray(saved.agencies) && saved.agencies.length){
-      AGENCIES = saved.agencies;
+      /* HALA_INSPECT_FIX2_V1: وكالات تجريبية محفوظة على الجهاز ما بترجع */
+      AGENCIES = saved.agencies.filter(function(a){ return a && ["agc1","agc2","agc3","agc4"].indexOf(String(a.id)) === -1; });
       myAgencyId = saved.myAgencyId || null;
     }
   })();
@@ -18275,7 +18215,11 @@
   (function loadConversationsLocal(){
     var saved = lsGet("hala-convs-v1", null);
     if(saved && saved.id === myAccountId && Array.isArray(saved.conversations) && saved.conversations.length){
-      conversations = saved.conversations;
+      /* HALA_INSPECT_FIX2_V1: محادثات تجريبية محفوظة (بلا آيدي حقيقي) ما بترجع */
+      var _demoNames = ["أم فادي","خالد","سارة","كابتن سمير","نور","د. هبة"];
+      conversations = saved.conversations.filter(function(c){
+        return c && (c.id || c.peerId || c.userId || _demoNames.indexOf(c.name) === -1);
+      });
     }
   })();
   var convSyncTimer = null;
@@ -18469,7 +18413,7 @@
     serverTry("/agencies", "GET", null).then(function(data){
       var list = data && (Array.isArray(data) ? data : data.agencies);
       if(!Array.isArray(list) || !list.length) return;
-      AGENCIES = list.filter(function(ag){ return ag && typeof ag.name === "string"; }).map(function(ag){
+      AGENCIES = list.filter(function(ag){ return ag && typeof ag.name === "string" && ["agc1","agc2","agc3"].indexOf(String(ag.id))===-1; }) /* HALA_INSPECT_FIX2_V1 */.map(function(ag){
         return { id: String(ag.id || ag.name), name: ag.name.slice(0, 40),
                  owner: String(ag.owner || "").slice(0, 24),
                  members: Array.isArray(ag.members) ? ag.members.map(function(m){ return String(m).slice(0, 24); }) : [],
@@ -19201,6 +19145,13 @@
       if(livePendingRoom){ var r = livePendingRoom; livePendingRoom = null; liveJoinRoom(r); }
       else if(currentRoom && (!liveJoined || liveRoomKey !== liveKeyFor(currentRoom)))
         liveJoinRoom(currentRoom);
+    });
+    liveSocket.on("account-banned", function(d){ /* HALA_BAN_FIX_V1 */
+      toast("🚫 حسابك محظور حالياً" + (d&&d.banUntil ? " حتى " + new Date(d.banUntil).toLocaleString("ar") : ""));
+      try{ sndError(); }catch(e){}
+      liveJoined = false;
+      try{ if(currentRoom) leaveRoom(); }catch(e){}
+      try{ liveLeaveCleanup(); }catch(e){}
     });
     liveSocket.on("balance-update", function(d){
       if(window.HALA_ON_BALANCE_UPDATE) window.HALA_ON_BALANCE_UPDATE(d);
@@ -33920,7 +33871,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 <script>/* HALA_REMOVE_LAMP_V1 */window.HALA_REMOVE_LAMP_V1=1;try{localStorage.removeItem("hala-chat-lamp-v1")}catch(e){}</script>
 <script>/*HALA_GIFT_ONE_TAP_V1*/window.HALA_GIFT_ONE_TAP_V1=1;</script>
 <script>
-/* HALA_PUSH_READD_V1 — تفعيل إشعارات الدفع: رسالة خاصة بتوصلك والتطبيق مسكر */
+/* HALA_PUSH_FIX_V1 HALA_PUSH_READD_V1 — تفعيل إشعارات الدفع: رسالة خاصة بتوصلك والتطبيق مسكر */
 (function(){
   var SERVER="https://hala-chat-server-production.up.railway.app";
   function tok(){var ks=['hala-chat-account-v1','hala-chat-identity-v2'];
@@ -33930,7 +33881,8 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
         for(var k in c)if(c[k]&&typeof c[k]==='object')st.push(c[k]);}}catch(e){}}return '';}
   function api(path,body){return fetch(SERVER+path,{method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},
-    body:JSON.stringify(body||{})}).then(function(r){return r.json();});}
+    body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{ok:false};})
+      .then(function(j){if(!r.ok||!j||j.ok===false)throw new Error((j&&j.error)||('server '+r.status));return j;});});}
   function b64uToBytes(s){var pad='='.repeat((4-s.length%4)%4);
     var raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));
     var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
@@ -33943,9 +33895,10 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
       btn.textContent=on?'🔔 الإشعارات مفعّلة':'🔔 فعّل الإشعارات';return;}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
       setStatus('هالمتصفح ما بيدعم الإشعارات. جرّب كروم أو تطبيق حلا شات.');btn.disabled=true;return;}
-    if(Notification.permission==='granted'){setStatus('الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.');
-      btn.textContent='🔔 الإشعارات مفعّلة';}
-    else if(Notification.permission==='denied'){setStatus('الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع.');
+    if(Notification.permission==='granted'){var on=false;try{on=localStorage.getItem('hala-push-on')==='1';}catch(e){}
+      setStatus(on?'الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.':'الإذن معطى، كبس «فعّل الإشعارات» حتى يكتمل الاشتراك.');
+      btn.textContent=on?'🔔 الإشعارات مفعّلة':'🔔 فعّل الإشعارات';}
+    else if(Notification.permission==='denied'){setStatus('الإشعارات محظورة. من كروم: ⋮ ← إعدادات الموقع ← الإشعارات ← اسمح، بعدين ارجع وكبس فعّل.');
       btn.textContent='🔔 فعّل الإشعارات';}
     else{setStatus('فعّل الإشعارات حتى توصلك الرسائل الخاصة والتطبيق مسكر.');
       btn.textContent='🔔 فعّل الإشعارات';}
@@ -33956,28 +33909,36 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
       .then(function(reg){
         return fetch(SERVER+'/push/key').then(function(r){return r.json();}).then(function(k){
           if(!k.ok||!k.publicKey)throw new Error('no key');
+          var keyBytes=b64uToBytes(k.publicKey);
           return reg.pushManager.getSubscription().then(function(ex){
+            if(ex){var cur=ex.options&&ex.options.applicationServerKey;
+              var same=cur&&new Uint8Array(cur).length===keyBytes.length&&
+                new Uint8Array(cur).every(function(v,i){return v===keyBytes[i];});
+              if(same)return ex;
+              return ex.unsubscribe().then(function(){return null;});}
+            return null;}).then(function(ex){
             if(ex)return ex;
-            return reg.pushManager.subscribe({userVisibleOnly:true,
-              applicationServerKey:b64uToBytes(k.publicKey)});});
+            return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes});});
         });})
       .then(function(sub){return api('/push/subscribe',{subscription:sub.toJSON()});});
   }
   function enable(){
     if(!tok()){setStatus('سجّل دخولك أولاً، بعدين فعّل الإشعارات.');return;}
     btn.disabled=true;setStatus('عم فعّل…');
-    var done=function(ok,msg){btn.disabled=false;setStatus(msg);refresh();
-      try{localStorage.setItem('hala-push-on',ok?'1':'0');}catch(e){}};
+    var done=function(ok,msg){btn.disabled=false;
+      try{localStorage.setItem('hala-push-on',ok?'1':'0');}catch(e){}
+      refresh();setStatus(msg);}; /* HALA_INSPECT_FIX2_V1 */
     if(isApk){
       try{window.HalaAndroid.requestNotifications(tok());}catch(e){}
-      setTimeout(function(){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
-        done(on,on?'الإشعارات مفعّلة ✓':'اسمح بالإشعارات من نافذة النظام وبعدين ارجع.');},1200);
+      var tries=0;(function poll(){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
+        if(on||++tries>25){done(on,on?'الإشعارات مفعّلة ✓':'ما انعطى إذن. من إعدادات التلفون ← التطبيقات ← حلا شات ← الإشعارات ← اسمح، بعدين ارجع وكبس فعّل.');return;}
+        setTimeout(poll,600);})();
       return;
     }
     Notification.requestPermission().then(function(p){
-      if(p!=='granted'){done(false,'ما انعطى إذن الإشعارات.');return;}
+      if(p!=='granted'){done(false,'ما انعطى الإذن. من كروم: ⋮ ← إعدادات الموقع ← الإشعارات ← اسمح، بعدين ارجع وكبس فعّل.');return;}
       return subscribeWeb().then(function(){done(true,'الإشعارات مفعّلة ✓');});
-    }).catch(function(){done(false,'صار خطأ بالتفعيل، جرّب مرة تانية.');});
+    }).catch(function(e){done(false,'ما صارت: '+((e&&e.name)||'')+' '+((e&&e.message)||e)+' — سكر التطبيق وافتحه وكبس فعّل مرة تانية.');});
   }
   function build(){
     var host=document.getElementById('viewNotifications');
@@ -34027,7 +33988,6 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
   setInterval(build,3000);
 })();
 </script>
-</body>
 <!-- ===== Three games 2026-12-20: auction / memory / timing. Separate cards+pages. ===== -->
 <style>
 #halaThree{position:fixed;inset:0;z-index:141;display:none;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0,#241056,#0c0722 55%,#07031a);color:#fff;font-family:inherit}
@@ -35256,4 +35216,6 @@ body:has(#threadView:not(.hidden)) #dmPlusPanel{position:fixed!important;left:10
 </style>
 <script>/* HALA_DM_BOTTOM_V1 */window.HALA_DM_BOTTOM_V1=1;(function(){function cap(){var e=document.getElementById('threadSub');if(!e)return;var t=(e.textContent||'').replace(/مستوى\s*(\d+)/,function(m,n){return 'مستوى '+Math.min(100,Math.max(1,parseInt(n,10)||1));});if(t!==e.textContent)e.textContent=t;}var e=document.getElementById('threadSub');if(e)new MutationObserver(cap).observe(e,{childList:true,characterData:true,subtree:true});cap();})();</script>
 <script>/* HALA_EXACT_20261229_ADDITIONS_V1 */window.HALA_EXACT_20261229_ADDITIONS_V1=1;</script>
+<script>/*HALA_INSPECT_FIX2_V1*/window.HALA_INSPECT_FIX2_V1=1;</script>
+</body>
 </html>
