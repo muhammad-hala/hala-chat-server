@@ -14027,8 +14027,8 @@
     rec.banned = ban;
     rec.banUntil = ban && minutes ? Date.now() + minutes * 60000 : 0;
     /* الحظر الحقيقي عالخادم بمدة (دقائق) — 0 = دائم */
-    var targetId = (typeof recipientServerId === "function" && recipientServerId(name)) || 0;
-    if(!targetId && myAuthToken){ /* HALA_BAN_FIX4_V1: resolve real server id, never a local invented id */
+    var targetId = 0; /* HALA_BAN_FIX6_V1: never trust a stale name->id map for a ban; always fresh exact lookup */
+    if(myAuthToken){ /* HALA_BAN_FIX4_V1: resolve real server id, never a local invented id */
       fetchWithTimeout(HALA_SERVER + "/auth/lookup?q=" + encodeURIComponent(name), { headers:authHeaders({}) }, 5000)
         .then(function(r){ return r.json().catch(function(){return {};}); })
         .then(function(d){
@@ -17854,7 +17854,7 @@
           '<button class="btn-ghost" type="button" id="ownerBanBtn" style="flex:1;min-height:2.9rem">🚫 تبنيد الحساب</button></div>'
         : '') +
       '<div style="display:flex;gap:8px;margin-top:12px">' +
-        '<button class="btn-ghost" type="button" id="blockUserBtn" style="flex:1;min-height:2.9rem">🚫 حظر</button>' +
+        '<button class="btn-ghost" type="button" id="blockUserBtn" style="flex:1;min-height:2.9rem">🚫 حظر عندي بس</button>' +
         '<button class="btn-ghost" type="button" id="reportUserBtn" style="flex:1;min-height:2.9rem">🚨 إبلاغ</button>' +
       '</div>' +
       '<div id="reportForm" class="hidden" style="margin-top:10px;text-align:start">' +
