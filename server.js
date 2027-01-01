@@ -785,7 +785,7 @@ app.use((req,res,next)=>{
 });
 app.get('/maintenance',(req,res)=>res.json({ok:true,maintenance:maintenanceOn(),message:maintenanceOn()?MAINTENANCE_MSG:'',db:{configured:!!dbPool,healthy:dbHealthy,lastSaveOkAt:dbLastSaveOkAt||null}}));
 app.get('/', (req, res) => res.json({ ok: true, app: 'hala-chat-server', rooms: Object.keys(rooms) }));
-app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', gifts12: 'HALA_GIFTS_12_NEW_V1', security:'HALA_SECURITY_AUDIT4_V1', authSecretConfigured:!!process.env.AUTH_SECRET, lastBackupAt:securityState.lastBackupAt||null, bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
+app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', gifts12: 'HALA_GIFTS_12_NEW_V1', security:'HALA_SECURITY_AUDIT4_V1', pausedGames:'HALA_PAUSE_3_GAMES_V1', authSecretConfigured:!!process.env.AUTH_SECRET, lastBackupAt:securityState.lastBackupAt||null, bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
 
 app.post('/admin-login', (req, res) => {
   /* AUDIT4: no global login bucket (one attacker could lock out the owner);
@@ -2676,7 +2676,7 @@ app.get('/admin/backup', (req,res)=>{ const auth=requireAuth(req,res); if(!auth)
    Restore only works while maintenance is ON and needs confirm:'RESTORE',
    so it cannot be triggered accidentally during normal operation. */
 app.get('/admin/backup/full', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,at:Date.now(),maintenance:maintenanceOn(),dbHealthy,state:snapshotState()}); });
-app.post('/admin/backup/restore', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!maintenanceOn()) return res.status(409).json({ok:false,error:'restore only during maintenance'}); if(!req.body||req.body.confirm!=='RESTORE'||!req.body.state||typeof req.body.state!=='object') return res.status(400).json({ok:false,error:'confirm RESTORE and state required'}); maybeDailyBackup(true).catch(()=>{});applyState(req.body.state);securityState.ownerTv=(Number(securityState.ownerTv)||1)+1; audit('backup-restore','full state restored by owner'); scheduleSave(); res.json({ok:true,restoredAt:Date.now(),users:Object.keys(authAccounts).length,ledger:ledger.length}); });
+app.post('/admin/backup/restore', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!maintenanceOn()) return res.status(409).json({ok:false,error:'restore only during maintenance'}); if(!req.body||req.body.confirm!=='RESTORE'||!req.body.state||typeof req.body.state!=='object') return res.status(400).json({ok:false,error:'confirm RESTORE and state required'}); maybeDailyBackup(true).catch(()=>{});applyState(req.body.state);runPause3GamesMigration();securityState.ownerTv=(Number(securityState.ownerTv)||1)+1; audit('backup-restore','full state restored by owner'); scheduleSave(); res.json({ok:true,restoredAt:Date.now(),users:Object.keys(authAccounts).length,ledger:ledger.length}); });
 
 function audit(action,detail){ auditLog.push({id:crypto.randomBytes(6).toString('hex'),action,detail:String(detail||'').slice(0,200),at:Date.now()}); auditLog=auditLog.slice(-500); }
 
@@ -3126,6 +3126,22 @@ return{games,fourSpecVersion:2,threeSpecVersion:1};}
 function casinoCfg(){if(!casinoConfig||!casinoConfig.games)casinoConfig=casinoDefaults();
  if(casinoConfig.fourSpecVersion!==2){const d=casinoDefaults();for(const g of FOUR_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.fourSpecVersion=2;} if(casinoConfig.threeSpecVersion!==1){const d=casinoDefaults();casinoConfig.games=casinoConfig.games||{};for(const g of THREE_GAMES)casinoConfig.games[g]={...d.games[g],enabled:casinoConfig.games[g]?casinoConfig.games[g].enabled!==false:true};casinoConfig.threeSpecVersion=1;}
  for(const g of CASINO_GAMES)casinoConfig.games[g]={...casinoDefaults().games[g],...(casinoConfig.games[g]||{})};return casinoConfig;}
+/* HALA_PAUSE_3_GAMES_V1: محمد وافق 2027-01-01 يوقف فوراً سلوتس 777
+   وعجلة فيري والجاك بوت الملكي لأن عائدها للاعب فوق 1 بالإعداد الحالي.
+   إيقاف مرة وحدة بالإعدادات المحفوظة بس: بلا تغيير أسعار/عوائد، وبلا
+   حظر دائم بالكود — محمد بيقدر يرجع يفعّل أي وحدة من اللوحة بعد ما
+   يضبط العوائد، وإعادة التشغيل ما بتلغي تفعيله لأن علم الترحيل محفوظ. */
+const PAUSE_3_GAMES=['slots777','fairy-wheel','royal-jackpot'];
+const PAUSE_3_GAMES_KEY='pause-3-games-20270101';
+function runPause3GamesMigration(){
+  if(migrations[PAUSE_3_GAMES_KEY]) return;
+  const c=casinoCfg(); /* materialise defaults first so missing settings still end up disabled + visible in admin */
+  for(const g of PAUSE_3_GAMES) c.games[g].enabled=false;
+  migrations[PAUSE_3_GAMES_KEY]={at:Date.now(),games:[...PAUSE_3_GAMES]};
+  audit('pause-games',PAUSE_3_GAMES.join(','));
+  scheduleSave();
+  console.log('Paused 3 games (one-time migration): '+PAUSE_3_GAMES.join(', '));
+}
 function drawWin(cfg){const lo=Math.min(100,Math.max(0,Number(cfg.winRateMin)||0)),hi=Math.min(100,Math.max(lo,Number(cfg.winRateMax)||lo));const rate=lo+(hi-lo)*(crypto.randomInt(10001)/10000);return{rate:Math.round(rate*10)/10,win:crypto.randomInt(10000)<rate*100};}
 function casinoPublicCfg(){const c=casinoCfg();const out={};for(const g of CASINO_GAMES)out[g]={...c.games[g],enabled:!!c.games[g].enabled};return out;}
 function casinoStats(){ const store=gameStats(); const st={}; for(const g of [...CASINO_GAMES,'chess','ludo','carrom']) st[g]={...emptyGameStat(),...(store.games[g]||{})}; return st; }
@@ -4987,4 +5003,4 @@ io.on('connection', (socket) => {
   });
 });
 
-initDb().finally(()=>{ runExact11PriceMigration(); runTempRoomMigration(); runRemovedGamesCleanup(); if(!runId2CoinGrant()){ const t=setInterval(()=>{ if(runId2CoinGrant()) clearInterval(t); },30000); if(t.unref) t.unref(); } server.listen(PORT, () => console.log('Hala Chat server on port ' + PORT)); });
+initDb().finally(()=>{ runPause3GamesMigration(); runExact11PriceMigration(); runTempRoomMigration(); runRemovedGamesCleanup(); if(!runId2CoinGrant()){ const t=setInterval(()=>{ if(runId2CoinGrant()) clearInterval(t); },30000); if(t.unref) t.unref(); } server.listen(PORT, () => console.log('Hala Chat server on port ' + PORT)); });
