@@ -1,5 +1,5 @@
 /* HALA_GIFTS_12_NEW_V1 */
-const CACHE='hala-chat-v22-gifts12-20270101'; /* HALA_BAN_FIX6_V1 */
+const CACHE='hala-chat-v23-security-gifts12-20270101'; /* HALA_BAN_FIX6_V1 */
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
 self.addEventListener('fetch',e=>{
