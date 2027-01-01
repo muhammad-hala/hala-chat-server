@@ -9466,8 +9466,7 @@
       return;
     }
     if(!toAll && toPerson.name === ME){ toast("ما فيك تهدي حالك 🎁"); sndError(); return; }
-    if(!useInventory && !freeGifts &&
-       !confirmPurchase("إرسال هدية «" + selGift.name + "»" + (qty > 1 ? " ×" + qty : "") + " إلى " + (toAll ? "الجميع" : toPerson.name), totalPrice)) return;
+    /* HALA_GIFT_ONE_TAP_V1: إرسال الهدية بكبسة وحدة فوراً، بلا كبسة تأكيد تانية */
     var invServerPaid = false;
     function proceedGift(){
     if(useInventory && !invServerPaid) giftInventory[selGift.id] -= needCount;
@@ -33919,6 +33918,115 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 
 <script>/*HALA_EXACT_11_GIFTS_V1*/window.HALA_EXACT_11_GIFTS_V1=1;</script><script>/*HALA_GIFTS_PRICE_10000_V1*/window.HALA_GIFTS_PRICE_10000_V1=1;</script><script>/* HALA_GIFT_ROOM_FIX_V1 */window.HALA_GIFT_ROOM_FIX_V1=1;</script>
 <script>/* HALA_REMOVE_LAMP_V1 */window.HALA_REMOVE_LAMP_V1=1;try{localStorage.removeItem("hala-chat-lamp-v1")}catch(e){}</script>
+<script>/*HALA_GIFT_ONE_TAP_V1*/window.HALA_GIFT_ONE_TAP_V1=1;</script>
+<script>
+/* HALA_PUSH_READD_V1 — تفعيل إشعارات الدفع: رسالة خاصة بتوصلك والتطبيق مسكر */
+(function(){
+  var SERVER="https://hala-chat-server-production.up.railway.app";
+  function tok(){var ks=['hala-chat-account-v1','hala-chat-identity-v2'];
+    for(var i=0;i<ks.length;i++){try{var o=JSON.parse(localStorage.getItem(ks[i])||'null'),st=[o],n=0;
+      while(st.length&&n++<200){var c=st.pop();if(!c||typeof c!=='object')continue;
+        if(typeof c.token==='string'&&c.token.split('.').length>=2)return c.token;
+        for(var k in c)if(c[k]&&typeof c[k]==='object')st.push(c[k]);}}catch(e){}}return '';}
+  function api(path,body){return fetch(SERVER+path,{method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},
+    body:JSON.stringify(body||{})}).then(function(r){return r.json();});}
+  function b64uToBytes(s){var pad='='.repeat((4-s.length%4)%4);
+    var raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));
+    var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
+  var isApk=!!(window.HalaAndroid&&window.HalaAndroid.requestNotifications);
+  var card,status,btn,testBtn;
+  function setStatus(t){if(status)status.textContent=t;}
+  function refresh(){
+    if(isApk){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
+      setStatus(on?'الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.':'الإشعارات مطفية. كبس الزر واسمح بالإشعارات.');
+      btn.textContent=on?'🔔 الإشعارات مفعّلة':'🔔 فعّل الإشعارات';return;}
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+      setStatus('هالمتصفح ما بيدعم الإشعارات. جرّب كروم أو تطبيق حلا شات.');btn.disabled=true;return;}
+    if(Notification.permission==='granted'){setStatus('الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.');
+      btn.textContent='🔔 الإشعارات مفعّلة';}
+    else if(Notification.permission==='denied'){setStatus('الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع.');
+      btn.textContent='🔔 فعّل الإشعارات';}
+    else{setStatus('فعّل الإشعارات حتى توصلك الرسائل الخاصة والتطبيق مسكر.');
+      btn.textContent='🔔 فعّل الإشعارات';}
+  }
+  function subscribeWeb(){
+    return navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+      .then(function(){return navigator.serviceWorker.ready;})
+      .then(function(reg){
+        return fetch(SERVER+'/push/key').then(function(r){return r.json();}).then(function(k){
+          if(!k.ok||!k.publicKey)throw new Error('no key');
+          return reg.pushManager.getSubscription().then(function(ex){
+            if(ex)return ex;
+            return reg.pushManager.subscribe({userVisibleOnly:true,
+              applicationServerKey:b64uToBytes(k.publicKey)});});
+        });})
+      .then(function(sub){return api('/push/subscribe',{subscription:sub.toJSON()});});
+  }
+  function enable(){
+    if(!tok()){setStatus('سجّل دخولك أولاً، بعدين فعّل الإشعارات.');return;}
+    btn.disabled=true;setStatus('عم فعّل…');
+    var done=function(ok,msg){btn.disabled=false;setStatus(msg);refresh();
+      try{localStorage.setItem('hala-push-on',ok?'1':'0');}catch(e){}};
+    if(isApk){
+      try{window.HalaAndroid.requestNotifications(tok());}catch(e){}
+      setTimeout(function(){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
+        done(on,on?'الإشعارات مفعّلة ✓':'اسمح بالإشعارات من نافذة النظام وبعدين ارجع.');},1200);
+      return;
+    }
+    Notification.requestPermission().then(function(p){
+      if(p!=='granted'){done(false,'ما انعطى إذن الإشعارات.');return;}
+      return subscribeWeb().then(function(){done(true,'الإشعارات مفعّلة ✓');});
+    }).catch(function(){done(false,'صار خطأ بالتفعيل، جرّب مرة تانية.');});
+  }
+  function build(){
+    var host=document.getElementById('viewNotifications');
+    if(!host||document.getElementById('halaPushCard'))return;
+    card=document.createElement('div');card.id='halaPushCard';
+    card.style.cssText='border:1px solid var(--line,#3a2a6a);border-radius:16px;padding:12px;margin-bottom:12px';
+    status=document.createElement('p');status.className='sound-hint';status.style.margin='0 0 10px';
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+    btn=document.createElement('button');btn.className='btn-primary';btn.style.flex='1';
+    btn.textContent='🔔 فعّل الإشعارات';btn.addEventListener('click',enable);
+    testBtn=document.createElement('button');testBtn.className='btn-ghost';testBtn.style.flex='1';
+    testBtn.textContent='جرّب إشعار';
+    testBtn.addEventListener('click',function(){
+      if(!tok()){setStatus('سجّل دخولك أولاً.');return;}
+      api('/push/test',{}).then(function(r){
+        setStatus(r&&(r.web||r.queued)?'انبعت إشعار تجريبي، لازم يوصلك هلق.':'فعّل الإشعارات أولاً بعدين جرّب.');
+      }).catch(function(){setStatus('ما انبعت، جرّب مرة تانية.');});});
+    row.appendChild(btn);row.appendChild(testBtn);
+    card.appendChild(status);card.appendChild(row);
+    var irow=document.createElement('div');irow.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var iinp=document.createElement('input');iinp.placeholder='آيدي صديقك لدعوته لغرفتك';iinp.inputMode='numeric';
+    iinp.style.cssText='flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line,#3a2a6a);background:transparent;color:inherit';
+    var ibtn=document.createElement('button');ibtn.className='btn-ghost';ibtn.textContent='🔗 ادعيه';
+    ibtn.addEventListener('click',function(){
+      if(!tok()){setStatus('سجّل دخولك أولاً.');return;}
+      var to=String(iinp.value||'').trim();if(!to){setStatus('اكتب آيدي صديقك أولاً.');return;}
+      var room='';try{room=String((window.currentRoom&&(currentRoom.roomId||currentRoom.id))||'');}catch(e){}
+      api('/push/room-invite',{toId:to,roomId:room}).then(function(r){
+        setStatus(r&&r.ok?'انبعتت الدعوة ✓ إذا مفعّل الإشعارات بيوصله إشعار.':'ما انبعتت الدعوة، تأكد من الآيدي.');
+      }).catch(function(){setStatus('ما انبعتت الدعوة، جرّب مرة تانية.');});});
+    irow.appendChild(iinp);irow.appendChild(ibtn);card.appendChild(irow);
+
+    var list=document.getElementById('notifList');
+    if(list&&list.parentNode===host)host.insertBefore(card,list);else host.appendChild(card);
+    refresh();
+  }
+  function auto(){
+    build();
+    var on=false;try{on=localStorage.getItem('hala-push-on')==='1';}catch(e){}
+    if(!on||!tok())return;
+    if(isApk){try{window.HalaAndroid.requestNotifications(tok());}catch(e){}return;}
+    if('Notification' in window&&Notification.permission==='granted')
+      subscribeWeb().catch(function(){});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',auto);
+  else auto();
+  setInterval(build,3000);
+})();
+</script>
 </body>
 <!-- ===== Three games 2026-12-20: auction / memory / timing. Separate cards+pages. ===== -->
 <style>

@@ -2492,6 +2492,18 @@ app.post('/push/unsubscribe',(req,res)=>{ const auth=requireAuth(req,res); if(!a
 app.post('/push/test',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   const r=sendPushToUser(auth.id,{title:'🔔 حلا شات',body:'الإشعارات شغالة ✓ هيك بيوصلك الإشعار والتطبيق مسكر.',tag:'hala-test'});
   res.json({ok:true,...r}); });
+/* HALA_PUSH_READD_V1: دعوة غرفة بإشعار */
+app.post('/push/room-invite',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
+  const toId=dmResolveId(String((req.body&&req.body.toId)||'').trim());
+  if(!toId||!authAccounts[toId]) return res.status(404).json({ok:false,error:'user not found'});
+  if(String(toId)===String(auth.id)) return res.status(400).json({ok:false,error:'cannot invite yourself'});
+  if(dmBlocked(auth.id,toId)) return res.status(403).json({ok:false,error:'blocked'});
+  const roomId=String((req.body&&req.body.roomId)||'').slice(0,40);
+  const room=roomId&&roomRegistry[roomId];
+  const fromName=(authAccounts[auth.id]&&authAccounts[auth.id].name)||auth.name||'صديقك';
+  try{ io.to('user:'+toId).emit('room-invite',{fromId:String(auth.id),fromName,roomId:roomId||null,roomName:room?room.name:null,at:Date.now()}); }catch(e){}
+  const r=sendPushToUser(toId,{title:'🔗 دعوة غرفة',body:fromName+' يدعوك'+(room?' لغرفة «'+room.name+'»':' لغرفته بحلا شات'),tag:'hala-invite-'+auth.id});
+  res.json({ok:true,web:r.web,queued:r.queued}); });
 app.get('/push/pending',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
   res.json({ok:true,items:(pushQueue[String(auth.id)]||[]).slice(-50)}); });
 app.post('/push/ack',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return;
