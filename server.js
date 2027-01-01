@@ -1097,6 +1097,15 @@ function tgPublic(g){
     mediaUrl:mediaUrl||null,transparent:tgIsTransparent(g),
     enabled:tgIsTransparent(g)?tgSendable(g):g.enabled!==false};
 }
+/* HALA_EXACT_11_GIFTS_V1: الهدايا الـ11 اللي بعتها محمد 2026-12-29 */
+const HALA_11_GIFTS=[["tg_hala_1","قلب الحب","💗"],["tg_hala_2","رقصة القصر","💃"],["tg_hala_3","زهرة اللوتس","🪷"],["tg_hala_4","الغيتار الذهبي","🎸"],["tg_hala_5","الصاروخ الذهبي","🚀"],["tg_hala_6","قهوة ملكية","☕"],["tg_hala_7","الميكروفون الذهبي","🎤"],["tg_hala_8","خاتم الألماس","💍"],["tg_hala_9","وردة حمراء","🌹"],["tg_hala_10","الألماسة","💎"],["tg_hala_11","التاج الملكي","👑"]];
+(function seed11(){ const ids=new Set(HALA_11_GIFTS.map(x=>x[0]));
+  for(let i=giftCatalog.length-1;i>=0;i--) if(tgIsTransparent(giftCatalog[i])&&!ids.has(String(giftCatalog[i].id))) giftCatalog.splice(i,1);
+  HALA_11_GIFTS.forEach((x,n)=>{ const url="https://muhammad-hala.github.io/hala-chat-live/gifts/gift-"+(n+1)+".mp4";
+    let g=giftCatalog.find(y=>String(y.id)===x[0]);
+    if(g){ g.name=x[1]; g.icon=x[2]; g.category="transparent"; g.mediaUrl=url; }
+    else giftCatalog.push({id:x[0],name:x[1],price:0,category:"transparent",icon:x[2],mediaUrl:url,enabled:false}); });
+})();
 function tgFind(id){ id=String(id||''); return giftCatalog.find(g=>String(g.id)===id)||null; }
 app.post('/gifts/send',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
