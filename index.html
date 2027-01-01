@@ -10282,7 +10282,7 @@
         db.className = "mini-btn"; db.textContent = "إنزال";
         db.addEventListener("click", function(){ roomControlUser(p.name, "remove"); removeFromSeat(t); openAdmin(); sysMsg("نزل " + p.name + " من المايك بقرار الإدارة"); });
         var kb = document.createElement("button");
-        kb.className = "mini-btn danger"; kb.textContent = "حظر";
+        kb.className = "mini-btn danger"; kb.textContent = "حظر من الغرفة";
         kb.addEventListener("click", function(){
           banFromRoom(p.name);
           roomControlUser(p.name, "ban");
@@ -14050,8 +14050,8 @@
         body:JSON.stringify({ id:String(targetId),
           action: ban ? "ban" : "unban", minutes: ban ? (minutes || 0) : 0 })
       }, 5000).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){
-        if(!r.ok || !d.ok || !!d.banned !== !!ban){ rec.banned = !ban; toast("ما انحظر الحساب: " + ((d && d.error) || r.status)); }
-        else toast(ban ? "انحظر الحساب " + name + " 🚫" : "انفك حظر الحساب " + name);
+        if(!r.ok || !d.ok || String(d.id) !== String(targetId) || !!d.banned !== !!ban){ rec.banned = !ban; toast("ما انحظر الحساب " + name + " (ID " + targetId + "): الخادم رد عن ID " + ((d && d.id) || "?") + " " + ((d && d.error) || r.status)); } /* HALA_BAN_FIX5_V1 */
+        else toast(ban ? "انحظر الحساب " + name + " (ID " + targetId + ") 🚫" : "انفك حظر الحساب " + name + " (ID " + targetId + ")");
       }); }).catch(function(){ rec.banned = !ban; toast("ما وصل الحظر للخادم"); });
     } else { rec.banned = !ban; toast("سجل دخول حساب المالك أول حتى ينحظر الحساب"); } /* HALA_BAN_FIX2_V1 */
     if(ban && currentRoom) roomControlUser(name, "ban");
@@ -15316,7 +15316,7 @@
         rooms.forEach(function(r){ r.banned = (r.banned || []).filter(function(n){ return n !== name; }); });
         if(typeof userAdmin !== "undefined" && userAdmin[name]) userAdmin[name].banned = false;
         try{ var bl = JSON.parse(localStorage.getItem("hala-blocked-v1") || "[]").filter(function(n){ return n !== name; }); localStorage.setItem("hala-blocked-v1", JSON.stringify(bl)); }catch(e){}
-        renderBlocked(); toast("انفك حظر " + name + " ✓"); sndGift();
+        if(typeof isOwner === "function" && isOwner() && typeof adminBanUser === "function") adminBanUser(name, false, 0); if(typeof isOwner === "function" && isOwner() && typeof adminBanUser === "function") adminBanUser(name, false, 0); renderBlocked(); toast("انفك حظر " + name + " ✓"); sndGift(); /* HALA_BAN_FIX5_V1 */ /* HALA_BAN_FIX5_V1 */
       });
       row.appendChild(b); panel.appendChild(row);
     });
@@ -17846,6 +17846,13 @@
     var wrap = document.createElement("div");
     wrap.id = "reportBlockRow";
     wrap.innerHTML =
+      (typeof isOwner === "function" && isOwner()
+        ? '<div style="display:flex;gap:8px;margin-top:12px">' +
+          '<select id="ownerBanDur" aria-label="مدة تبنيد الحساب" style="flex:1;min-height:2.9rem;border-radius:11px;padding:10px;font-family:inherit;font-weight:800">' +
+          '<option value="1440">تبنيد يوم</option><option value="10080">تبنيد أسبوع</option>' +
+          '<option value="43200">تبنيد شهر</option><option value="0">تبنيد دائم</option></select>' +
+          '<button class="btn-ghost" type="button" id="ownerBanBtn" style="flex:1;min-height:2.9rem">🚫 تبنيد الحساب</button></div>'
+        : '') +
       '<div style="display:flex;gap:8px;margin-top:12px">' +
         '<button class="btn-ghost" type="button" id="blockUserBtn" style="flex:1;min-height:2.9rem">🚫 حظر</button>' +
         '<button class="btn-ghost" type="button" id="reportUserBtn" style="flex:1;min-height:2.9rem">🚨 إبلاغ</button>' +
@@ -17860,6 +17867,20 @@
         '<button class="btn-primary" type="button" id="reportSendBtn" style="width:100%;margin-top:9px;min-height:2.9rem">إرسال البلاغ للإدارة 🚨</button>' +
       '</div>';
     body.appendChild(wrap);
+    var _ob = wrap.querySelector("#ownerBanBtn");
+    if(_ob) _ob.addEventListener("click", function(){ /* HALA_BAN_FIX5_V1 */
+      var mins = parseInt((wrap.querySelector("#ownerBanDur") || {}).value, 10) || 0;
+      if(typeof adminBanUser === "function") adminBanUser(name, true, mins);
+      else toast("تبنيد الحساب مو متاح هون، استعمل لوحة التحكم");
+      $("profileOverlay").classList.add("hidden");
+    });
+    var _ob = wrap.querySelector("#ownerBanBtn");
+    if(_ob) _ob.addEventListener("click", function(){ /* HALA_BAN_FIX5_V1 */
+      var mins = parseInt((wrap.querySelector("#ownerBanDur") || {}).value, 10) || 0;
+      if(typeof adminBanUser === "function") adminBanUser(name, true, mins);
+      else toast("تبنيد الحساب مو متاح هون، استعمل لوحة التحكم");
+      $("profileOverlay").classList.add("hidden");
+    });
     wrap.querySelector("#blockUserBtn").addEventListener("click", function(){
       blockUser(name);
       $("profileOverlay").classList.add("hidden");
@@ -18019,7 +18040,7 @@
       if(act === "resolve") rep.status = "resolved";
       else if(act === "dismiss") rep.status = "dismissed";
       else if(act === "reopen") rep.status = "pending";
-      else if(act === "ban"){ rep.status = "resolved"; blockUser(rep.reported); }
+      else if(act === "ban"){ rep.status = "resolved"; if(typeof adminBanUser === "function") adminBanUser(rep.reported, true, 0); else blockUser(rep.reported); } /* HALA_BAN_FIX5_V1 */
       saveReports(list);
       serverTry("/reports/" + encodeURIComponent(rep.id), "POST", { status: rep.status });
       logAdmin("مراجعة بلاغ عن " + rep.reported + ": " + rep.status);
@@ -22768,7 +22789,7 @@
             renderSeats(); sysMsg("🚪 انطرد " + p.name + " من الغرفة بقرار الإدارة");
             toast("انطرد " + p.name); sndError(); rsRefresh();
           });
-          act("🚫 حظر", true, function(){
+          act("🚫 حظر من الغرفة", true, function(){
             banFromRoom(p.name);
             roomControlUser(p.name, "ban");
             if(isHost) room.host = null; else room.seaters[idx] = null;

@@ -1,4 +1,4 @@
-const CACHE='hala-chat-v17-push-20270101';
+const CACHE='hala-chat-v19-banfix5-20270101'; /* HALA_BAN_FIX5_V1 */
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
 self.addEventListener('fetch',e=>{
