@@ -14027,14 +14027,18 @@
     rec.banned = ban;
     rec.banUntil = ban && minutes ? Date.now() + minutes * 60000 : 0;
     /* الحظر الحقيقي عالخادم بمدة (دقائق) — 0 = دائم */
+    var targetId = (typeof recipientServerId === "function" && recipientServerId(name)) || getUserId(name);
     if(myAuthToken){
       fetchWithTimeout(HALA_SERVER + "/admin/user-action", {
         method:"POST",
         headers:authHeaders({ "Content-Type":"application/json" }),
-        body:JSON.stringify({ id:String(getUserId(name)),
+        body:JSON.stringify({ id:String(targetId),
           action: ban ? "ban" : "unban", minutes: ban ? (minutes || 0) : 0 })
-      }, 5000).catch(function(){});
-    }
+      }, 5000).then(function(r){ return r.json().catch(function(){return {};}).then(function(d){
+        if(!r.ok || !d.ok || !!d.banned !== !!ban){ rec.banned = !ban; toast("ما انحظر الحساب: " + ((d && d.error) || r.status)); }
+        else toast(ban ? "انحظر الحساب " + name + " 🚫" : "انفك حظر الحساب " + name);
+      }); }).catch(function(){ rec.banned = !ban; toast("ما وصل الحظر للخادم"); });
+    } else { rec.banned = !ban; toast("سجل دخول حساب المالك أول حتى ينحظر الحساب"); } /* HALA_BAN_FIX2_V1 */
     if(ban && currentRoom) roomControlUser(name, "ban");
     rooms.forEach(function(r){
       if(ban){
