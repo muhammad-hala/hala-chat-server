@@ -16710,6 +16710,8 @@
     var txt = String(raw).toLowerCase();
     if(res.status === 409 || /taken|exists|already|مستخدم|محجوز/.test(txt))
       return "هذا الاسم مستخدم في حساب آخر. اختر اسماً مستعاراً مختلفاً، أو سجّل الدخول إن كان هذا حسابك.";
+    if(res.status === 403 && /banned|محظور/.test(txt))
+      return "🚫 حسابك محظور حالياً" + (res.data && res.data.banUntil ? " حتى " + new Date(res.data.banUntil).toLocaleString("ar") : "") + ". ما بتقدر تدخل حتى ينفك الحظر أو تخلص مدته."; /* HALA_BAN_FIX3_V1 */
     if(res.status === 401 || res.status === 403 || /invalid|wrong|bad|incorrect|غلط/.test(txt))
       return mode === "login" ? "بيانات تسجيل الدخول غير صحيحة. تحقّق من الاسم أو المعرّف أو رقم الهاتف وكلمة المرور، ثم أعد المحاولة." : "تعذّر إنشاء الحساب. تحقّق من الاسم المستعار وكلمة المرور، ثم أعد المحاولة.";
     if(res.status === 404 && mode === "login")
@@ -19151,6 +19153,7 @@
         liveJoinRoom(currentRoom);
     });
     liveSocket.on("account-banned", function(d){ /* HALA_BAN_FIX_V1 */
+      if(window.HALA_SHOW_BANNED) window.HALA_SHOW_BANNED(d); /* HALA_BAN_FIX3_V1 */
       toast("🚫 حسابك محظور حالياً" + (d&&d.banUntil ? " حتى " + new Date(d.banUntil).toLocaleString("ar") : ""));
       try{ sndError(); }catch(e){}
       liveJoined = false;
@@ -35221,5 +35224,44 @@ body:has(#threadView:not(.hidden)) #dmPlusPanel{position:fixed!important;left:10
 <script>/* HALA_DM_BOTTOM_V1 */window.HALA_DM_BOTTOM_V1=1;(function(){function cap(){var e=document.getElementById('threadSub');if(!e)return;var t=(e.textContent||'').replace(/مستوى\s*(\d+)/,function(m,n){return 'مستوى '+Math.min(100,Math.max(1,parseInt(n,10)||1));});if(t!==e.textContent)e.textContent=t;}var e=document.getElementById('threadSub');if(e)new MutationObserver(cap).observe(e,{childList:true,characterData:true,subtree:true});cap();})();</script>
 <script>/* HALA_EXACT_20261229_ADDITIONS_V1 */window.HALA_EXACT_20261229_ADDITIONS_V1=1;</script>
 <script>/*HALA_INSPECT_FIX2_V1*/window.HALA_INSPECT_FIX2_V1=1;</script>
+<script>/* HALA_BAN_FIX3_V1 */window.HALA_BAN_FIX3_V1=1;(function(){
+  var el=null,msgEl=null,checking=false;
+  function ensure(){
+    if(el) return el;
+    el=document.createElement('div'); el.id='halaBannedOverlay';
+    el.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(10,4,28,.97);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:inherit';
+    el.innerHTML='<div><div style="font-size:64px">🚫</div><h2 style="margin:12px 0">حسابك محظور حالياً</h2><p id="halaBannedMsg" style="opacity:.85;line-height:1.8"></p><button id="halaBannedRetry" type="button" style="margin-top:16px;background:#7b2ff7;color:#fff;border:0;border-radius:12px;padding:12px 28px;font-size:16px;font-weight:900">إعادة المحاولة</button></div>';
+    document.body.appendChild(el);
+    msgEl=el.querySelector('#halaBannedMsg');
+    el.querySelector('#halaBannedRetry').addEventListener('click',function(){check(true);});
+    return el;
+  }
+  window.HALA_SHOW_BANNED=function(d){
+    ensure();
+    msgEl.textContent=(d&&d.banUntil)?('الحظر حتى '+new Date(d.banUntil).toLocaleString('ar')+'. ما بتقدر تدخل التطبيق أو الغرف حتى ينفك الحظر أو تخلص مدته.'):'ما بتقدر تدخل التطبيق أو الغرف حتى ينفك الحظر.';
+    el.style.display='flex';
+    try{ if(typeof currentRoom!=='undefined'&&currentRoom&&typeof leaveRoom==='function') leaveRoom(); }catch(e){}
+  };
+  function hide(){ if(el) el.style.display='none'; }
+  function check(manual){
+    if(checking) return;
+    var token=(typeof myAuthToken!=='undefined'&&myAuthToken)?myAuthToken:null;
+    if(!token){ if(manual) hide(); return; }
+    checking=true;
+    fetch(((typeof HALA_SERVER!=='undefined'&&HALA_SERVER)||'https://hala-chat-server-production.up.railway.app')+'/auth/me',{headers:{Authorization:'Bearer '+token}})
+      .then(function(r){ return r.json().catch(function(){return {};}).then(function(d){ return {status:r.status,data:d}; }); })
+      .then(function(res){
+        checking=false;
+        if(res.status===403&&res.data&&/banned|محظور/.test(String(res.data.error||res.data.message||'')))
+          window.HALA_SHOW_BANNED(res.data);
+        else if(res.status===200) hide();
+      })
+      .catch(function(){ checking=false; });
+  }
+  window.HALA_CHECK_BANNED=check;
+  setTimeout(check,600);
+  setInterval(check,15000);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') check(); });
+})();</script>
 </body>
 </html>
