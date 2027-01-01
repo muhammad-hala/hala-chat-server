@@ -8230,6 +8230,7 @@
       key, "gift");
   }
 
+  /* HALA_GIFTS_12_NEW_V1: 12 هدية جديدة 100000 */ window.HALA_GIFTS_12_NEW_V1=1;
   /* ===== HALA_TRANSPARENT_GIFTS_V1: هدايا شفافة متحركة (من لوحة التحكم) =====
      الكتالوج بينجلب كسلاناً أول مرة بينفتح صندوق الهدايا (مو مع تحميل
      الصفحة)، والوسائط نفسها ما بتتحمّل إلا لحظة الإرسال/الوصول.
@@ -8248,8 +8249,9 @@
       if(!g || !g.transparent || g.enabled !== true) return;
       var price = Math.floor(Number(g.price) || 0), media = tgValidMedia(g.mediaUrl);
       if(!(price > 0) || !media || !g.id || !g.name) return;
+      var poster = /\/gifts\/gift-(\d+)\.mp4/i.test(media) ? media.replace(/gift-(\d+)\.mp4.*$/i, "$1.jpg") : "";
       GIFTS.push({ id:String(g.id), name:String(g.name).slice(0, 60), price:price,
-        type:"transparent", cat:"special", mediaUrl:media,
+        type:"transparent", cat:"special", mediaUrl:media, poster:poster,
         emoji:String(g.icon || "🎁").slice(0, 10), tag:"✨ شفافة" });
     });
   }
@@ -8309,7 +8311,7 @@
     cap.textContent = (job.fromName || "") + " أهدى «" + job.g.name + "» إلى " + (job.toName || "")
       + (job.combo > 1 ? " ×" + job.combo : "");
     el.appendChild(node); el.appendChild(cap);
-    setTimeout(finish, 9000); /* سقف أمان: ما بيعلّق فوق الغرفة */
+    setTimeout(finish, 16000); /* سقف أمان: أطول هدية 12 ثانية، ما بيعلّق فوق الغرفة */
   }
   function tgPlay(g, toName, combo, fromName){
     if(!g || g.type !== "transparent" || !tgValidMedia(g.mediaUrl)) return;
@@ -9259,6 +9261,7 @@
 
   /* ---------- Gifts ---------- */
   function giftThumbHTML(g, big){
+    if(g.type === "transparent" && g.poster && safeImgSrc(g.poster)) return '<span class="gift-thumb-wrap"><i aria-hidden="true">' + esc(g.emoji || "🎁") + '</i><img class="' + (big ? "video-gift-big" : "video-gift-thumb") + '" src="' + esc(safeImgSrc(g.poster)) + '" alt="' + esc(g.name) + '" loading="lazy" decoding="async" onerror="this.remove()" /></span>';
     if(g.type === "transparent") return '<span class="' + (big ? "emoji-gift" : "emoji-thumb") + '" aria-hidden="true">' + esc(g.emoji || "🎁") + '</span>';
     if(g.emoji) return '<span class="' + (big ? "emoji-gift" : "emoji-thumb") + '">' + g.emoji + '</span>';
     if(g.type === "conan") return '<img loading="lazy" decoding="async" class="' + (big ? "conan-img" : "conan-thumb") + '" src="assets/a423c9a141f12.webp" alt="كونان المتحرك بعلم الثورة السورية كعباءة" onerror="this.remove()" />';

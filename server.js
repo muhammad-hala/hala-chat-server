@@ -737,7 +737,7 @@ app.use((req,res,next)=>{
 });
 app.get('/maintenance',(req,res)=>res.json({ok:true,maintenance:maintenanceOn(),message:maintenanceOn()?MAINTENANCE_MSG:'',db:{configured:!!dbPool,healthy:dbHealthy,lastSaveOkAt:dbLastSaveOkAt||null}}));
 app.get('/', (req, res) => res.json({ ok: true, app: 'hala-chat-server', rooms: Object.keys(rooms) }));
-app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
+app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', gifts12: 'HALA_GIFTS_12_NEW_V1', bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
 
 app.post('/admin-login', (req, res) => {
   const now = Date.now();
@@ -1181,20 +1181,33 @@ function tgPublic(g){
 }
 /* HALA_EXACT_11_GIFTS_V1: الهدايا الـ11 اللي بعتها محمد 2026-12-29 */
 const HALA_11_GIFTS=[["tg_hala_1","قلب الحب","💗"],["tg_hala_2","رقصة القصر","💃"],["tg_hala_3","زهرة اللوتس","🪷"],["tg_hala_4","الغيتار الذهبي","🎸"],["tg_hala_5","الصاروخ الذهبي","🚀"],["tg_hala_6","قهوة ملكية","☕"],["tg_hala_7","الميكروفون الذهبي","🎤"],["tg_hala_8","خاتم الألماس","💍"],["tg_hala_9","وردة حمراء","🌹"],["tg_hala_10","الألماسة","💎"],["tg_hala_11","التاج الملكي","👑"]];
-/* HALA_GIFTS_PRICE_10000_V1: محمد حدد سعر كل وحدة 10000 ومفعلة 2027-01-01 */
-function seed11(){ const ids=new Set(HALA_11_GIFTS.map(x=>x[0]));
+/* HALA_GIFTS_12_NEW_V1: 12 هدية جديدة بعتها محمد 2027-01-01 18:31،
+   نفس فيديوهاته بالضبط (gifts/gift-12..23.mp4). السعر 100000 ومفعلة
+   بأمره. الأسماء من صور الفيديو وقابلة للتعديل من اللوحة. */
+const HALA_12_NEW_GIFTS=[["tg_hala_12","قصر الكريستال","🏰"],["tg_hala_13","يخت الأحلام","⛵"],["tg_hala_14","الأسد الذهبي","🦁"],["tg_hala_15","محاربا الكريستال","⚔️"],["tg_hala_16","التنين الكريستالي","🐉"],["tg_hala_17","مرآة القصر","🪞"],["tg_hala_18","أميرة الورود","🌸"],["tg_hala_19","عناق الأمير","💞"],["tg_hala_20","بحيرة اللوتس","🪷"],["tg_hala_21","نجم الغيتار","🎸"],["tg_hala_22","عرش القمر","🌙"],["tg_hala_23","تاج الملوك","👑"]];
+const HALA_ALL_TG_GIFTS=HALA_11_GIFTS.concat(HALA_12_NEW_GIFTS);
+/* HALA_GIFTS_PRICE_10000_V1: محمد حدد سعر الـ11 كل وحدة 10000 ومفعلة 2027-01-01
+   والـ12 الجدد 100000 ومفعلة بأمره بنفس اليوم. */
+function seedTransparentGifts(){ const ids=new Set(HALA_ALL_TG_GIFTS.map(x=>x[0]));
   for(let i=giftCatalog.length-1;i>=0;i--) if(tgIsTransparent(giftCatalog[i])&&!ids.has(String(giftCatalog[i].id))) giftCatalog.splice(i,1);
-  HALA_11_GIFTS.forEach((x,n)=>{ const url="https://muhammad-hala.github.io/hala-chat-live/gifts/gift-"+(n+1)+".mp4";
+  HALA_ALL_TG_GIFTS.forEach((x,n)=>{ const url="https://muhammad-hala.github.io/hala-chat-live/gifts/gift-"+(n+1)+".mp4";
     let g=giftCatalog.find(y=>String(y.id)===x[0]);
     if(g){ g.name=x[1]; g.icon=x[2]; g.category="transparent"; g.mediaUrl=url; }
-    else giftCatalog.push({id:x[0],name:x[1],price:10000,category:"transparent",icon:x[2],mediaUrl:url,enabled:true}); });
+    else giftCatalog.push({id:x[0],name:x[1],price:n<11?10000:100000,category:"transparent",icon:x[2],mediaUrl:url,enabled:true}); });
 }
-seed11();
-function runExact11PriceMigration(){ seed11();
-  if(migrations['exact11-price10000-20270101']) return;
-  HALA_11_GIFTS.forEach(x=>{ const g=giftCatalog.find(y=>String(y.id)===x[0]); if(g){ g.price=10000; g.enabled=true; } });
-  migrations['exact11-price10000-20270101']={at:Date.now(),price:10000,enabled:true};
-  scheduleSave(); console.log('Exact 11 gifts: price 10000 enabled');
+seedTransparentGifts();
+function runExact11PriceMigration(){ seedTransparentGifts(); let changed=false;
+  if(!migrations['exact11-price10000-20270101']){
+    HALA_11_GIFTS.forEach(x=>{ const g=giftCatalog.find(y=>String(y.id)===x[0]); if(g){ g.price=10000; g.enabled=true; } });
+    migrations['exact11-price10000-20270101']={at:Date.now(),price:10000,enabled:true}; changed=true;
+    console.log('Exact 11 gifts: price 10000 enabled');
+  }
+  if(!migrations['gifts12-price100000-20270101']){
+    HALA_12_NEW_GIFTS.forEach(x=>{ const g=giftCatalog.find(y=>String(y.id)===x[0]); if(g){ g.price=100000; g.enabled=true; } });
+    migrations['gifts12-price100000-20270101']={at:Date.now(),price:100000,enabled:true}; changed=true;
+    console.log('12 new gifts: price 100000 enabled');
+  }
+  if(changed) scheduleSave();
 }
 function tgFind(id){ id=String(id||''); return giftCatalog.find(g=>String(g.id)===id)||null; }
 app.post('/gifts/send',(req,res)=>{
