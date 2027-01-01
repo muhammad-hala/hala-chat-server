@@ -19174,7 +19174,7 @@
     try{
       /* polling أولاً ثم ترقية websocket: أثبت على شبكات التلفون،
          وإعادة اتصال بلا حد حتى ما يضل حدا برا الغرفة بعد نوم التلفون */
-      liveSocket = io(LIVE_URL, { forceNew:true, transports:["polling","websocket"], timeout:10000,
+      liveSocket = io(LIVE_URL, { forceNew:true, transports:["polling","websocket"], timeout:10000, auth:{token:(typeof myAuthToken!=="undefined"&&myAuthToken)||undefined,userId:(typeof myAccountId!=="undefined"&&myAccountId)||undefined,name:(typeof ME!=="undefined"&&ME)||undefined}, /* HALA_BAN_FIX7_V1 */
         reconnection:true, reconnectionAttempts:Infinity,
         reconnectionDelay:1000, reconnectionDelayMax:5000 });
     }catch(e){
@@ -35299,5 +35299,5 @@ body:has(#threadView:not(.hidden)) #dmPlusPanel{position:fixed!important;left:10
   setInterval(check,15000);
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') check(); });
 })();</script>
-</body>
+<script>/* HALA_BAN_FIX7_V1 */window.HALA_BAN_FIX7_V1=1;</script></body>
 </html>

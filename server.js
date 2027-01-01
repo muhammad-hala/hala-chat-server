@@ -11,6 +11,21 @@ const { Server } = require('socket.io');
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
+app.use((req,res,next)=>{ /* HALA_BAN_FIX7_V1: no endpoint bypasses a ban */
+  try{
+    if(req.path==='/health') return next();
+    const t=bearer(req); const a=t?verifyToken(t):null;
+    if(a&&String(a.id)!=='1'&&a.role!=='agent'&&isBanned(a.id)) return banDeny(res,a.id);
+    const privileged=a&&(String(a.id)==='1'||a.role==='owner'||a.role==='agent'||superAdmins[a.id]);
+    if(!privileged&&req.method!=='GET'&&req.body&&typeof req.body==='object'){
+      for(const f of ['userId','fromId','senderId','myId','actorId']){
+        const v=req.body[f]; if(v==null||String(v).trim()===''||String(v).trim()==='1') continue;
+        const rid=resolveAccountId(String(v).trim()); if(isBanned(rid)) return banDeny(res,rid);
+      }
+    }
+  }catch(e){}
+  next();
+});
 const PORT = process.env.PORT || 3000;
 
 const rooms = {}; // roomId -> { users: Map<socketId, {name, seat, meta}>, seats: Array(8) }
@@ -123,7 +138,69 @@ function roomTombstoned(roomId,name,ownerId){ const t=roomTombstones[String(room
 // Durable persistence: Postgres snapshot when DATABASE_URL is set (Railway Postgres).
 let dbPool=null, saveTimer=null;
 let dbHealthy=null, dbLastSaveOkAt=0, dbLastSaveError=''; // null=unknown yet
-let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; /* HALA_BAN_FIX_V1 */ function isBanned(id){ id=String(id); let b=banned[id]||(authAccounts[id]&&authAccounts[id].ban)||(accounts[id]&&accounts[id].ban)||null; if(!b) return null; if(b.until&&b.until<=Date.now()){ delete banned[id]; if(authAccounts[id])delete authAccounts[id].ban; if(accounts[id])delete accounts[id].ban; return null; } banned[id]=b; return b; } /* HALA_BAN_FIX6_V1: ban lives on the account itself too, any copy enforces */ function setBanRecord(id,rec){ id=String(id); if(rec){ banned[id]=rec; if(authAccounts[id])authAccounts[id].ban=rec; if(accounts[id])accounts[id].ban=rec; } else{ delete banned[id]; if(authAccounts[id])delete authAccounts[id].ban; if(accounts[id])delete accounts[id].ban; } } function banDeny(res,id){ const b=isBanned(id); if(!b) return false; res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:b.until||null,reason:b.reason||''}); return true; } /* HALA_BAN_FIX3_V1: banned account re-entered as guest with same id/name and no token; claim of a banned identity is denied even without a token */ function bannedIdentityClaim(payload){ if(!payload||typeof payload!=='object') return null; const claimedId=payload.userId!=null?resolveAccountId(String(payload.userId).trim()):''; if(claimedId&&claimedId!=='1'&&isBanned(claimedId)) return claimedId; const nm=String(payload.name||'').trim(); if(nm){ for(const [bid,ba] of Object.entries(authAccounts)){ if(bid!=='1'&&ba&&ba.name===nm&&isBanned(bid)) return bid; } } return null; } function banSocketDeny(socket,ack,id){ const b=isBanned(id); const denial={ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(b&&b.until)||null}; try{socket.emit('account-banned',denial);}catch(e){} try{socket.emit('room-denied',denial);}catch(e){} if(typeof ack==='function') ack(denial); return denial; } let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[]; let socialTasks=null; let socialClaims={}; let inviteConfig=null; let invites={}; /* HALA_INVITE_FRIEND_V1 */ let youtubeConfig=null; let salaryConfig=null; let salaryPayouts={}; /* HALA_SALARIES_V1 */ let youtubePerms={}; let youtubeLog=[]; /* HALA_YOUTUBE_FOLLOW_V1 */
+let adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[]}; let giftCatalog=[]; let topupRequests=[]; let auditLog=[]; let banned={}; /* HALA_BAN_FIX7_V1: radical identity-linked ban.
+   A ban captures every identifier of the person (id, names, special id,
+   phone, google sub, email). Any duplicate account sharing one of them,
+   any old token, and any guest claim of that identity is denied.
+   Enforcement is global: HTTP middleware + every socket packet + sweep. */
+function normBanName(v){ return String(v||'').toLowerCase().replace(/[\u0640\u064b-\u0652]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' '); }
+function banKeysOf(id){ id=String(id); const a=authAccounts[id]||{}, c=accounts[id]||{}; const keys={ids:[id],names:[],special:[],phones:[],google:[],emails:[]};
+  [a.name,c.name].forEach(n=>{ const nn=normBanName(n); if(nn&&!keys.names.includes(nn)) keys.names.push(nn); });
+  [a.specialId,c.specialId].forEach(n=>{ const nn=String(n||'').trim().toLowerCase(); if(nn&&!keys.special.includes(nn)) keys.special.push(nn); });
+  const ph=String(a.phone||'').replace(/[^+0-9]/g,''); if(ph.replace(/\D/g,'').length>=8) keys.phones.push(ph);
+  if(a.googleSub) keys.google.push(String(a.googleSub));
+  const em=String(a.email||'').trim().toLowerCase(); if(em) keys.emails.push(em);
+  return keys; }
+function mergeBanKeys(x,y){ const out={ids:[],names:[],special:[],phones:[],google:[],emails:[]};
+  [x,y].forEach(k=>{ if(!k) return; for(const f of Object.keys(out)) (k[f]||[]).forEach(v=>{ if(v&&!out[f].includes(v)) out[f].push(v); }); }); return out; }
+function rawBan(id){ id=String(id); let b=banned[id]||(authAccounts[id]&&authAccounts[id].ban)||(accounts[id]&&accounts[id].ban)||null;
+  if(!b) return null;
+  if(b.until&&b.until<=Date.now()){ delete banned[id]; if(authAccounts[id])delete authAccounts[id].ban; if(accounts[id])delete accounts[id].ban; return null; }
+  banned[id]=b; return b; }
+function banKeysMatch(k,claim){ if(!k||!claim) return false;
+  if(claim.id&&k.ids.includes(String(claim.id))) return true;
+  const nn=normBanName(claim.name); if(nn&&k.names.includes(nn)) return true;
+  const sp=String(claim.specialId||'').trim().toLowerCase(); if(sp&&k.special.includes(sp)) return true;
+  const ph=String(claim.phone||'').replace(/[^+0-9]/g,''); if(ph.replace(/\D/g,'').length>=8&&k.phones.includes(ph)) return true;
+  if(claim.googleSub&&k.google.includes(String(claim.googleSub))) return true;
+  const em=String(claim.email||'').trim().toLowerCase(); if(em&&k.emails.includes(em)) return true;
+  return false; }
+function bannedByIdentity(claim){ if(!claim) return null;
+  for(const bid of Object.keys(banned)){ if(bid==='1') continue; const b=rawBan(bid); if(!b) continue;
+    const keys=mergeBanKeys(b.keys,banKeysOf(bid));
+    if(banKeysMatch(keys,claim)) return {id:bid,ban:b}; }
+  return null; }
+function isBanned(id){ id=String(id); if(id==='1') return null; const direct=rawBan(id); if(direct) return direct;
+  const a=authAccounts[id]||{}, c=accounts[id]||{};
+  const hit=bannedByIdentity({name:a.name||c.name,specialId:a.specialId||c.specialId,phone:a.phone,googleSub:a.googleSub,email:a.email});
+  return hit?hit.ban:null; }
+function setBanRecord(id,rec){ id=String(id);
+  if(rec){ rec.keys=mergeBanKeys(rec.keys,banKeysOf(id)); banned[id]=rec;
+    if(authAccounts[id])authAccounts[id].ban=rec; if(accounts[id])accounts[id].ban=rec; }
+  else{ delete banned[id]; if(authAccounts[id])delete authAccounts[id].ban; if(accounts[id])delete accounts[id].ban; } }
+function linkedAccountIds(id){ id=String(id); const mine=banKeysOf(id); const out=new Set([id]);
+  for(const oid of new Set([...Object.keys(authAccounts),...Object.keys(accounts)])){ if(oid==='1'||oid===id) continue;
+    const k=banKeysOf(oid);
+    const share=(f)=>mine[f].some(v=>k[f].includes(v));
+    if(share('phones')||share('google')||share('emails')||share('special')||share('names')) out.add(oid); }
+  return [...out]; }
+function banDeny(res,id){ const b=isBanned(id); if(!b) return false;
+  res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:b.until||null,reason:b.reason||''}); return true; }
+function bannedIdentityClaim(payload){ if(!payload||typeof payload!=='object') return null;
+  const claimedId=payload.userId!=null?resolveAccountId(String(payload.userId).trim()):'';
+  if(claimedId&&claimedId!=='1'&&isBanned(claimedId)) return claimedId;
+  const claim={name:payload.name||(payload.meta&&payload.meta.name),specialId:payload.specialId,phone:payload.phone,googleSub:payload.googleSub,email:payload.email};
+  const hit=bannedByIdentity(claim); if(hit) return hit.id;
+  const nm=normBanName(claim.name);
+  if(nm){ for(const [bid,ba] of Object.entries(authAccounts)){ if(bid!=='1'&&ba&&normBanName(ba.name)===nm&&isBanned(bid)) return bid; }
+    for(const [bid,ba] of Object.entries(accounts)){ if(bid!=='1'&&ba&&normBanName(ba.name)===nm&&isBanned(bid)) return bid; } }
+  return null; }
+function banSocketDeny(socket,ack,id){ const b=isBanned(id);
+  const denial={ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(b&&b.until)||null};
+  try{socket.emit('account-banned',denial);}catch(e){}
+  try{socket.emit('room-denied',denial);}catch(e){}
+  if(typeof ack==='function') ack(denial); return denial; }
+let topupAgents={}; let agentCharges=[]; let phoneCodes={}; let adminPassHash=null; let superAdmins={}; let casinoConfig=null; let casinoLog=[]; let casinoSessions={}; let minesSessions={}; let giftRainSessions={}; let towerSessions={}; let threeSessions={}; let gamesConfig=null; let wealthLevelConfig=null; let migrations={}; let processedOps={}; let contestClaims={}; let gameStatsStore=null; let lampRooms={}; let level100Log=[]; let socialTasks=null; let socialClaims={}; let inviteConfig=null; let invites={}; /* HALA_INVITE_FRIEND_V1 */ let youtubeConfig=null; let salaryConfig=null; let salaryPayouts={}; /* HALA_SALARIES_V1 */ let youtubePerms={}; let youtubeLog=[]; /* HALA_YOUTUBE_FOLLOW_V1 */
 function snapshotState(){ return {adminCollections,giftCatalog,authAccounts,accounts,roomRegistry,roomTombstones,ledger,reports,messages,groups,agencies,pushSubs,pushVapid,pushQueue,topupRequests,auditLog,banned,topupAgents,agentCharges,adminPassHash,superAdmins,casinoConfig,casinoLog,casinoSessions,minesSessions,giftRainSessions,towerSessions,threeSessions,gamesConfig,wealthLevelConfig,migrations,processedOps,contestClaims,rewardClaims,serverEnvelopes,gameStatsStore,lampRooms,level100Log,socialTasks,socialClaims,inviteConfig,invites,youtubeConfig,youtubePerms,youtubeLog,salaryConfig,salaryPayouts,idAliases,blocks:Object.fromEntries(Object.entries(blocks).map(([k,v])=>[k,[...v]]))}; }
 function applyState(st){ if(!st) return; adminCollections={hosts:[],agencies:[],plans:[],games:[],banner:[],themes:[],songs:[],posts:[],video:[],store:[],levels:[],ads:[],languages:[],contests:[],...(st.adminCollections||{})}; giftCatalog=st.giftCatalog||[]; authAccounts=st.authAccounts||{}; accounts=st.accounts||{}; roomRegistry=st.roomRegistry||{}; roomTombstones=st.roomTombstones||{}; ledger=st.ledger||[]; reports=st.reports||[]; messages=st.messages||[]; groups=st.groups||{}; agencies=st.agencies||{}; pushSubs=st.pushSubs||[]; pushVapid=st.pushVapid||null; pushQueue=st.pushQueue||{}; topupRequests=st.topupRequests||[]; auditLog=st.auditLog||[]; banned=st.banned||{}; topupAgents=st.topupAgents||{}; agentCharges=st.agentCharges||[]; adminPassHash=st.adminPassHash||null; superAdmins=st.superAdmins||{}; casinoConfig=st.casinoConfig||null; casinoLog=st.casinoLog||[]; casinoSessions=st.casinoSessions||{}; minesSessions=st.minesSessions||{}; giftRainSessions=st.giftRainSessions||{}; towerSessions=st.towerSessions||{}; threeSessions=st.threeSessions||{}; gamesConfig=st.gamesConfig||null; wealthLevelConfig=st.wealthLevelConfig||null; migrations=st.migrations||{}; processedOps=st.processedOps||{}; contestClaims=st.contestClaims||{}; rewardClaims=st.rewardClaims||{}; serverEnvelopes=st.serverEnvelopes||{}; gameStatsStore=st.gameStatsStore||null; lampRooms=st.lampRooms||{}; level100Log=st.level100Log||[]; socialTasks=st.socialTasks||null; socialClaims=st.socialClaims||{}; inviteConfig=st.inviteConfig||null; invites=st.invites||{}; youtubeConfig=st.youtubeConfig||null; youtubePerms=st.youtubePerms||{}; youtubeLog=st.youtubeLog||[]; salaryConfig=st.salaryConfig||null; salaryPayouts=st.salaryPayouts||{}; idAliases=st.idAliases||{}; ensureKnownIdAliases(); blocks=Object.fromEntries(Object.entries(st.blocks||{}).map(([k,v])=>[k,new Set(v)])); }
 
@@ -660,7 +737,7 @@ app.use((req,res,next)=>{
 });
 app.get('/maintenance',(req,res)=>res.json({ok:true,maintenance:maintenanceOn(),message:maintenanceOn()?MAINTENANCE_MSG:'',db:{configured:!!dbPool,healthy:dbHealthy,lastSaveOkAt:dbLastSaveOkAt||null}}));
 app.get('/', (req, res) => res.json({ ok: true, app: 'hala-chat-server', rooms: Object.keys(rooms) }));
-app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX6_V1', bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
+app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
 
 app.post('/admin-login', (req, res) => {
   const now = Date.now();
@@ -707,6 +784,7 @@ app.post('/auth/register', (req,res)=>{
   if(name.length<2) return res.status(400).json({ok:false,error:'name required'});
   if(name==='محمد') return res.status(400).json({ok:false,error:'name reserved'});
   if(password.length<6) return res.status(400).json({ok:false,error:'password too short'});
+  if(bannedByIdentity({name})) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً'}); /* HALA_BAN_FIX7_V1 */
   if(Object.values(authAccounts).some(a=>a.name===name)) return res.status(409).json({ok:false,error:'name taken'});
   let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]||Object.values(roomRegistry).some(r=>String(r.roomId)===id));
   const salt=crypto.randomBytes(16).toString('hex');
@@ -724,21 +802,21 @@ app.post('/auth/login', (req,res)=>{ /* HALA_LOGIN_SPECIAL_ID_V1: login by speci
     ||(phone.length>=8?entries.find(([id,a])=>a.phone&&String(a.phone).replace(/[^+0-9]/g,'')===phone):null)
     ||entries.find(([id,a])=>a.name===login)
     ||(()=>{const r=resolveAccountId(login);return r&&r!==login&&authAccounts[r]?[r,authAccounts[r]]:null;})();
-  if(!entry) return res.status(401).json({ok:false,error:'wrong login'});
-  const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:banned[id].until||null}); const given=Buffer.from(hashPass(password,a.salt)), expected=Buffer.from(a.passHash);
+  if(!entry){ const _bh=bannedByIdentity({name:login,phone,specialId:login}); if(_bh) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_bh.ban.until||null}); return res.status(401).json({ok:false,error:'wrong login'}); } /* HALA_BAN_FIX7_V1 */
+  const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); const given=Buffer.from(hashPass(password,a.salt)), expected=Buffer.from(a.passHash);
   if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'login');
   res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})});
 });
 
 
 app.post('/auth/phone/request',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(!process.env.SMS_PROVIDER_KEY) return res.status(503).json({ok:false,error:'sms_not_configured',message:'خدمة رسائل الهاتف لسا ما تفعّلت'}); const code=String(100000+Math.floor(Math.random()*900000)); phoneCodes[phone]={hash:crypto.createHash('sha256').update(code).digest('hex'),exp:Date.now()+10*60*1000}; res.json({ok:true,sent:true}); });
-app.post('/auth/phone/verify',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const code=String(req.body.code||''); const rec=phoneCodes[phone]; if(!rec||rec.exp<Date.now()||rec.hash!==crypto.createHash('sha256').update(code).digest('hex')) return res.status(401).json({ok:false,error:'wrong code'}); delete phoneCodes[phone]; let entry=Object.entries(authAccounts).find(([id,a])=>a.phone===phone); if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(req.body.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,phone,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:banned[id].until||null}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); });
+app.post('/auth/phone/verify',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const code=String(req.body.code||''); const rec=phoneCodes[phone]; if(!rec||rec.exp<Date.now()||rec.hash!==crypto.createHash('sha256').update(code).digest('hex')) return res.status(401).json({ok:false,error:'wrong code'}); delete phoneCodes[phone]; const _pb=bannedByIdentity({phone}); if(_pb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_pb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.phone===phone); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(req.body.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,phone,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); });
 app.get('/auth/providers',(req,res)=>res.json({ok:true,google:true,facebook:!!process.env.FACEBOOK_APP_ID,phone:!!process.env.SMS_PROVIDER_KEY}));
 app.get('/auth/me',(req,res)=>{ const auth=verifyToken(bearer(req)); if(!auth||!auth.id) return res.status(401).json({ok:false,error:'unauthorized'}); if(String(auth.id)!=='1'&&banDeny(res,auth.id)) return; const id=String(auth.id); const a=authAccounts[id]; if(id!=='1'&&!a) return res.status(401).json({ok:false,error:'account not found'}); const role=id==='1'?'owner':(superAdmins[id]?'super':'member'); const name=(a&&a.name)||auth.name||(id==='1'?'محمد':''); const token=signToken({id,role,name}); /* HALA_BAN_FIX4_V1 */ const own=ownershipOf(id); res.json({ok:true,id,name,role,token,coins:accounts[id]?accounts[id].coins:null,diamonds:ensureAccount(id).diamonds,...own,user:{id,name,role}}); });
 
 app.post('/auth/link-phone',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const password=String(req.body.password||''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(password.length<6) return res.status(400).json({ok:false,error:'password too short'}); if(Object.entries(authAccounts).some(([id,a])=>id!==auth.id&&a.phone===phone)) return res.status(409).json({ok:false,error:'phone already linked'}); const a=authAccounts[auth.id]||(authAccounts[auth.id]={name:auth.name||'مستخدم حلا',createdAt:Date.now()}); a.phone=phone; a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); res.json({ok:true,id:auth.id,phone}); });
 
-app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com') return res.status(401).json({ok:false,error:'invalid google token'}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:banned[id].until||null}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'google-login'); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
+app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com') return res.status(401).json({ok:false,error:'invalid google token'}); const _gb=bannedByIdentity({googleSub:info.sub,email:info.email}); if(_gb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_gb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'google-login'); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } { const _b=isBanned(fromId); setBanRecord(fromId,null); if(_b) setBanRecord(toId,{..._b}); } /* HALA_BAN_FIX6_V1 */ rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
@@ -2581,7 +2659,7 @@ app.post('/admin/withdraw-coins',(req,res)=>{
   rememberProcessed('admin-withdraw',auth.id,opId,out); res.json(out);
 });
 app.post('/admin/diamonds',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'}); const id=resolveAccountId(String(req.body.id||req.body.userId||'').trim()); const amount=Math.floor(Number(req.body.amount)); if(!id||(id!=='1'&&!authAccounts[id])) return res.status(404).json({ok:false,error:'user not found'}); if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const opId=opIdFromReq(req); const dup=processedResult('admin-diamonds',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); const acct=ensureAccount(id); const before=acct.diamonds; const after=Math.max(0,before+amount); const applied=after-before; const entryId=opId?('admin-diamonds:'+auth.id+':'+opId):('admin-diamonds:'+crypto.randomBytes(8).toString('hex')); if(!ledger.some(e=>e.id===entryId)){ acct.diamonds=after; acct.updatedAt=Date.now(); pushLedger({id:entryId,userId:id,amount:applied,currency:'diamonds',type:'admin-diamonds',note:String(req.body.note||'admin').slice(0,120),at:Date.now(),operationId:opId,by:String(auth.id),diamondsAfter:after}); audit('diamonds',id+' '+(applied>0?'+':'')+applied); notifyBalance(id,0,'admin-diamonds'); scheduleSave(); } const out={ok:true,id,diamonds:acct.diamonds,applied,entryId}; rememberProcessed('admin-diamonds',auth.id,opId,out); res.json(out); });
-app.post('/admin/user-action',async(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,req.body.action==='adjust'?'adjust':'ban')) return res.status(403).json({ok:false,error:'forbidden'}); const id=resolveAccountId(String(req.body.id||'').trim())||String(req.body.id||''); const action=String(req.body.action||''); const isOwnerActor=auth.role==='owner'||String(auth.id)==='1'; if(id==='1'&&!isOwnerActor) return res.status(403).json({ok:false,error:'forbidden'}); if(!id||(id==='1'&&action!=='adjust')) return res.status(400).json({ok:false,error:'invalid id'}); if((action==='ban'||action==='unban')&&!isOwnerActor&&(superAdmins[id]||String(auth.id)===id)) return res.status(403).json({ok:false,error:'protected account'}); if((action==='ban'||action==='unban')&&!authAccounts[id]&&!accounts[id]) return res.status(404).json({ok:false,error:'account not found'}); /* HALA_BAN_FIX4_V1 */ if(action==='ban'){ const mins=Math.max(0,Math.floor(Number(req.body.minutes)||0)); setBanRecord(id,{at:Date.now(),until:mins?Date.now()+mins*60000:null,reason:String(req.body.reason||'').slice(0,120),by:String(auth.id)}); audit('ban',id); try{kickBannedSockets(id);}catch(e){} const saved=await saveNow(); if(!saved||!isBanned(id)) return res.status(500).json({ok:false,error:'ban not saved on server',id}); } else if(action==='unban'){ setBanRecord(id,null); audit('unban',id); const saved=await saveNow(); if(!saved||isBanned(id)) return res.status(500).json({ok:false,error:'unban not saved on server',id}); } /* HALA_BAN_FIX6_V1 */ else if(action==='adjust'){ const amount=Math.floor(Number(req.body.amount)); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const opId=opIdFromReq(req); const dup=processedResult('admin-adjust',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); const entryId=opId?('admin-adjust:'+auth.id+':'+opId):crypto.randomBytes(8).toString('hex'); const acct=ensureAccount(id); if(!ledger.some(e=>e.id===entryId)){ acct.coins=Math.max(0,(acct.coins||0)+amount); acct.updatedAt=Date.now(); pushLedger({id:entryId,userId:id,amount,type:'admin-adjust',note:'admin',at:Date.now(),operationId:opId,by:String(auth.id)}); audit('adjust',id+' '+(amount>0?'+':'')+amount); notifyBalance(id,amount,'admin-adjust'); } const out={ok:true,id,banned:!!banned[id],coins:acct.coins}; rememberProcessed('admin-adjust',auth.id,opId,out); return res.json(out); } else return res.status(400).json({ok:false,error:'unknown action'}); res.json({ok:true,id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||null,banned:!!isBanned(id),banUntil:banned[id]?.until||null,coins:accounts[id]?accounts[id].coins:null}); }); /* HALA_BAN_FIX6_V1 */
+app.post('/admin/user-action',async(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,req.body.action==='adjust'?'adjust':'ban')) return res.status(403).json({ok:false,error:'forbidden'}); const id=resolveAccountId(String(req.body.id||'').trim())||String(req.body.id||''); const action=String(req.body.action||''); const isOwnerActor=auth.role==='owner'||String(auth.id)==='1'; if(id==='1'&&!isOwnerActor) return res.status(403).json({ok:false,error:'forbidden'}); if(!id||(id==='1'&&action!=='adjust')) return res.status(400).json({ok:false,error:'invalid id'}); if((action==='ban'||action==='unban')&&!isOwnerActor&&(superAdmins[id]||String(auth.id)===id)) return res.status(403).json({ok:false,error:'protected account'}); if((action==='ban'||action==='unban')&&!authAccounts[id]&&!accounts[id]) return res.status(404).json({ok:false,error:'account not found'}); /* HALA_BAN_FIX4_V1 */ if(action==='ban'){ const mins=Math.max(0,Math.floor(Number(req.body.minutes)||0)); const _rec={at:Date.now(),until:mins?Date.now()+mins*60000:null,reason:String(req.body.reason||'').slice(0,120),by:String(auth.id)}; const _linked=linkedAccountIds(id); _linked.forEach(x=>setBanRecord(x,{..._rec})); audit('ban',id+(_linked.length>1?' linked:'+_linked.join(','):'')); try{_linked.forEach(x=>kickBannedSockets(x));}catch(e){} /* HALA_BAN_FIX7_V1 */ const saved=await saveNow(); if(!saved||!isBanned(id)) return res.status(500).json({ok:false,error:'ban not saved on server',id}); } else if(action==='unban'){ linkedAccountIds(id).forEach(x=>setBanRecord(x,null)); audit('unban',id); /* HALA_BAN_FIX7_V1 */ const saved=await saveNow(); if(!saved||isBanned(id)) return res.status(500).json({ok:false,error:'unban not saved on server',id}); } /* HALA_BAN_FIX6_V1 */ else if(action==='adjust'){ const amount=Math.floor(Number(req.body.amount)); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const opId=opIdFromReq(req); const dup=processedResult('admin-adjust',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); const entryId=opId?('admin-adjust:'+auth.id+':'+opId):crypto.randomBytes(8).toString('hex'); const acct=ensureAccount(id); if(!ledger.some(e=>e.id===entryId)){ acct.coins=Math.max(0,(acct.coins||0)+amount); acct.updatedAt=Date.now(); pushLedger({id:entryId,userId:id,amount,type:'admin-adjust',note:'admin',at:Date.now(),operationId:opId,by:String(auth.id)}); audit('adjust',id+' '+(amount>0?'+':'')+amount); notifyBalance(id,amount,'admin-adjust'); } const out={ok:true,id,banned:!!banned[id],coins:acct.coins}; rememberProcessed('admin-adjust',auth.id,opId,out); return res.json(out); } else return res.status(400).json({ok:false,error:'unknown action'}); res.json({ok:true,id,name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||null,banned:!!isBanned(id),banUntil:banned[id]?.until||null,coins:accounts[id]?accounts[id].coins:null}); }); /* HALA_BAN_FIX6_V1 */
 
 app.post('/admin/agents',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const action=String(req.body.action||'create'); const id=String(req.body.id||'').trim(); if(action==='create'){ const name=String(req.body.name||'').trim().slice(0,40); const password=String(req.body.password||''); if(!id||!name||password.length<6) return res.status(400).json({ok:false,error:'id name password required'}); if(topupAgents[id]) return res.status(409).json({ok:false,error:'agent exists'}); const salt=crypto.randomBytes(16).toString('hex'); topupAgents[id]={name,salt,passHash:hashPass(password,salt),balance:Math.max(0,Math.floor(Number(req.body.balance)||0)),commission:Math.min(50,Math.max(0,Number(req.body.commission)||5)),earned:0,createdAt:Date.now()}; audit('agent-create',id+' '+name); } else if(action==='add-balance'){ const a=topupAgents[id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); const amount=Math.floor(Number(req.body.amount)); if(!Number.isFinite(amount)||amount===0) return res.status(400).json({ok:false,error:'invalid amount'}); a.balance=Math.max(0,(a.balance||0)+amount); audit('agent-balance',id+' '+(amount>0?'+':'')+amount); } else if(action==='reset-password'){ const a=topupAgents[id]; if(!a) return res.status(404).json({ok:false,error:'agent not found'}); const password=String(req.body.password||''); if(password.length<6) return res.status(400).json({ok:false,error:'password too short'}); a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); audit('agent-reset',id); } else return res.status(400).json({ok:false,error:'unknown action'}); const a=topupAgents[id]; res.json({ok:true,agent:{id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0}}); });
 app.post('/agent/login',(req,res)=>{ const id=String(req.body.id||'').trim(); const password=String(req.body.password||''); const a=topupAgents[id]; if(!a) return res.status(401).json({ok:false,error:'wrong login'}); const given=Buffer.from(hashPass(password,a.salt)),expected=Buffer.from(a.passHash); if(given.length!==expected.length||!crypto.timingSafeEqual(given,expected)) return res.status(401).json({ok:false,error:'wrong password'}); res.json({ok:true,id,name:a.name,balance:a.balance,commission:a.commission,earned:a.earned||0,token:signToken({id,role:'agent',name:a.name})}); });
@@ -3803,9 +3881,18 @@ app.get('/admin/status', (req,res)=>{ const auth=requireAuth(req,res); if(!auth)
 setTimeout(()=>{for(const k of Object.keys(roomRegistry))if(roomRegistry[k].ownerId==='2'||roomRegistry[k].ownerId==='162820'||roomRegistry[k].ownerName==='Walaa')delete roomRegistry[k];scheduleSave();if(false&&authAccounts['2']&&!roomRegistry['2']){roomRegistry['2']={roomId:'2',name:'قعدة روقان',ownerId:'2',ownerName:authAccounts['2'].name||'Walaa',category:'chat',updatedAt:Date.now()};scheduleSave();}},3000);
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] }, maxHttpBufferSize: 1e6 });
-io.use((socket,next)=>{ try{ const t=(socket.handshake&&socket.handshake.auth&&socket.handshake.auth.token)||''; const a=t?verifyToken(t):null; if(a&&String(a.id)!=='1'&&isBanned(a.id)){ const e=new Error('account banned'); e.data={error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(a.id)||{}).until||null}; return next(e); } }catch(err){} next(); }); /* HALA_BAN_FIX6_V1 */
+io.use((socket,next)=>{ try{ const hs=socket.handshake||{}; const t=(hs.auth&&hs.auth.token)||(hs.query&&hs.query.token)||'';
+  const a=t?verifyToken(t):null;
+  let bid=(a&&String(a.id)!=='1'&&isBanned(a.id))?String(a.id):null;
+  if(!bid) bid=bannedIdentityClaim({userId:(hs.auth&&hs.auth.userId)||(hs.query&&hs.query.userId),name:(hs.auth&&hs.auth.name)||(hs.query&&hs.query.name)});
+  if(bid){ const e=new Error('account banned'); e.data={error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(bid)||{}).until||null}; return next(e); }
+ }catch(err){} next(); }); /* HALA_BAN_FIX7_V1 */
 /* HALA_BAN_FIX_V1: ban kicks live sockets out of rooms/seats immediately */
-function kickBannedSockets(id){ const uid=String(id); for(const sock of io.sockets.sockets.values()){ if(String(sock.data&&sock.data.userId||'')!==uid) continue; try{sock.emit('account-banned',{ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(banned[uid]&&banned[uid].until)||null});}catch(e){} for(const [roomId,room] of Object.entries(rooms)){ const u=room.users.get(sock.id); if(u){ if(u.seat!==null&&u.seat!==undefined) room.seats[u.seat]=null; room.users.delete(sock.id); io.to(roomId).emit('user-left',{id:sock.id,name:u.name,roomId}); io.to(roomId).emit('seats',room.seats,{roomId}); emitPresence(roomId); if(room.users.size===0) delete rooms[roomId]; } } setTimeout(()=>{try{sock.disconnect(true);}catch(e){}},50); } }
+function kickBannedSockets(id){ const uid=String(id); for(const sock of io.sockets.sockets.values()){
+    let mine=String(sock.data&&sock.data.userId||'')===uid;
+    if(!mine){ for(const room of Object.values(rooms)){ const u=room.users.get(sock.id);
+      if(u&&(String(u.userId||'')===uid||bannedIdentityClaim({userId:u.userId,name:u.name})===uid)){ mine=true; break; } } }
+    if(!mine) continue; /* HALA_BAN_FIX7_V1 */ try{sock.emit('account-banned',{ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(banned[uid]&&banned[uid].until)||null});}catch(e){} for(const [roomId,room] of Object.entries(rooms)){ const u=room.users.get(sock.id); if(u){ if(u.seat!==null&&u.seat!==undefined) room.seats[u.seat]=null; room.users.delete(sock.id); io.to(roomId).emit('user-left',{id:sock.id,name:u.name,roomId}); io.to(roomId).emit('seats',room.seats,{roomId}); emitPresence(roomId); if(room.users.size===0) delete rooms[roomId]; } } setTimeout(()=>{try{sock.disconnect(true);}catch(e){}},50); } }
 
 function emitPresence(roomKey){ try{ const rid=String(roomKey||'').replace(/^hala-room-/,''); io.emit('room-presence',{roomId:rid,listeners:liveListeners(rid),at:Date.now()}); }catch(e){} }
 function notifyBalance(userId, amount, type) {
@@ -3898,6 +3985,8 @@ const gameTables = new Map(); // id -> table
 const GAME_SAFE = new Set([0,8,13,21,26,34,39,47]);
 function gameIdentity(socket, payload={}){
   const auth = verifyToken(payload.token);
+  if(auth&&String(auth.id)!=='1'&&isBanned(auth.id)) return {id:'banned',name:'',banned:true}; /* HALA_BAN_FIX7_V1 */
+  const _gc=bannedIdentityClaim(payload); if(_gc) return {id:'banned',name:'',banned:true};
   const name = String(payload.name || (auth && authAccounts[auth.id] && authAccounts[auth.id].name) || 'لاعب').slice(0,30);
   if(auth && auth.id) return { id:String(auth.id), name };
   const gid = String(payload.guestId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
@@ -4274,7 +4363,7 @@ function attachGameHandlers(socket){
   socket.on('game:create',(payload={})=>{
     const game=['ludo','carrom'].includes(payload.game)?payload.game:'chess';
     if(!gameEnabled('online-'+game)) return gameErr(socket,'هاللعبة موقوفة حالياً من الإدارة');
-    const me=gameIdentity(socket,payload);
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */
     for(const t of gameTables.values())
       if(t.status!=='finished'&&gameSeatOf(t,me.id)) return gameErr(socket,'أنت أصلاً على طاولة لعب — اخرج منها أولاً');
     let maxPlayers=game==='ludo'?Math.min(4,Math.max(2,Number(payload.maxPlayers)||4)):2;
@@ -4288,7 +4377,7 @@ function attachGameHandlers(socket){
   socket.on('game:join',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||''));
     if(!t) return gameErr(socket,'الطاولة ما انوجدت');
-    const me=gameIdentity(socket,payload);
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */
     const existing=gameSeatOf(t,me.id);
     myGameId=t.id; socket.join('game:'+t.id);
     if(existing){ existing.socketId=socket.id; existing.connected=true; existing.disconnectedAt=null; existing.name=me.name; }
@@ -4302,7 +4391,7 @@ function attachGameHandlers(socket){
   });
   socket.on('game:start',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||'')); if(!t) return;
-    const me=gameIdentity(socket,payload);
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */
     if(t.hostId!==me.id) return gameErr(socket,'بس صاحب الطاولة بيبدأ');
     if(t.status!=='waiting') return;
     if(t.players.length<2) return gameErr(socket,'بدك لاعب تاني على الأقل');
@@ -4310,7 +4399,7 @@ function attachGameHandlers(socket){
   });
   socket.on('game:leave',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||'')); if(!t) return;
-    const me=gameIdentity(socket,payload);
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */
     const p=gameSeatOf(t,me.id);
     socket.leave('game:'+t.id); t.spectators.delete(socket.id);
     if(myGameId===t.id) myGameId=null;
@@ -4335,7 +4424,7 @@ function attachGameHandlers(socket){
   socket.on('chess:move',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
     if(!t||t.game!=='chess'||t.status!=='playing') return;
-    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     const color=p.seat===0?'w':'b'; const c=t.chess;
     if(c.turn!==color) return gameErr(socket,'مو دورك');
     const clocks=gameChessClocks(t);
@@ -4366,7 +4455,7 @@ function attachGameHandlers(socket){
   socket.on('chess:draw',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
     if(!t||t.game!=='chess'||t.status!=='playing') return;
-    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.chess.drawOfferBy&&t.chess.drawOfferBy!==me.id) return gameFinish(t,null,'تعادل باتفاق الطرفين 🤝');
     t.chess.drawOfferBy=me.id; gameBroadcast(t);
   });
@@ -4374,7 +4463,7 @@ function attachGameHandlers(socket){
   socket.on('carrom:shot',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
     if(!t||t.game!=='carrom'||t.status!=='playing') return;
-    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.turnSeat!==p.seat) return gameErr(socket,'مو دورك');
     const strikerX=Number(payload.strikerX), angle=Number(payload.angle), power=Number(payload.power);
     if(!Number.isFinite(strikerX)||strikerX<20||strikerX>80) return gameErr(socket,'مكان المضرب غير صحيح');
@@ -4385,7 +4474,7 @@ function attachGameHandlers(socket){
   socket.on('ludo:roll',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
     if(!t||t.game!=='ludo'||t.status!=='playing') return;
-    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.turnSeat!==p.seat) return gameErr(socket,'مو دورك');
     if(t.ludo.awaitingMove) return gameErr(socket,'حرّك قطعة أولاً');
     const roll=1+Math.floor(Math.random()*6);
@@ -4400,7 +4489,7 @@ function attachGameHandlers(socket){
   socket.on('ludo:move',(payload={})=>{
     const t=gameTables.get(String(payload.tableId||myGameId||''));
     if(!t||t.game!=='ludo'||t.status!=='playing') return;
-    const me=gameIdentity(socket,payload); const p=gameSeatOf(t,me.id); if(!p) return;
+    const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.turnSeat!==p.seat||!t.ludo.awaitingMove) return gameErr(socket,'مو دورك أو ما رميت النرد');
     const piece=Number(payload.piece);
     if(!t.ludo.legalPieces.includes(piece)) return gameErr(socket,'هالقطعة ما بتتحرك بهالرقم');
@@ -4447,6 +4536,7 @@ function attachGameHandlers(socket){
 }
 
 
+setInterval(()=>{ try{ for(const bid of Object.keys(banned)){ if(isBanned(bid)) kickBannedSockets(bid); } }catch(e){} },10000).unref?.(); /* HALA_BAN_FIX7_V1 */
 io.on('connection', (socket) => {
   attachGameHandlers(socket);
   let currentRoom = null;
@@ -4456,6 +4546,24 @@ io.on('connection', (socket) => {
   let ytRoom = null; let ytUserId = null; let ytRole = null; let ytName = 'ضيف'; let ytLastAt = 0; /* HALA_YOUTUBE_FOLLOW_V1 */
   let songName = 'ضيف';
   let songLastAt = 0;
+  socket.use((packet,next)=>{ /* HALA_BAN_FIX7_V1: every event re-checks the ban */
+    try{
+      const ev=packet[0], payload=packet[1];
+      if(ev==='disconnect'||ev==='leave-room') return next();
+      let bid=null;
+      if(socket.data.userId&&String(socket.data.userId)!=='1'&&isBanned(socket.data.userId)) bid=String(socket.data.userId);
+      if(!bid&&payload&&typeof payload==='object'){
+        const a=payload.token?verifyToken(payload.token):null;
+        if(a&&String(a.id)!=='1'&&isBanned(a.id)) bid=String(a.id);
+        else bid=bannedIdentityClaim(payload);
+      }
+      if(!bid&&userName&&userName!=='ضيف') bid=bannedIdentityClaim({name:userName});
+      if(bid){ banSocketDeny(socket,typeof packet[2]==='function'?packet[2]:null,bid);
+        setTimeout(()=>{try{socket.disconnect(true);}catch(e){}},50);
+        return next(new Error('account banned')); }
+    }catch(e){}
+    next();
+  });
 
   /* HALA_PRESENCE_REPLACED_V1: نفس الحساب من جهازين كانوا يطردوا
      بعض للأبد: المطرود بيرجع بـroom-sync وبيطرد التاني، فبيضل واحد
@@ -4475,7 +4583,7 @@ io.on('connection', (socket) => {
 
   socket.on('join-room', (payload = {}, ack) => {
     const { roomId, name, meta, token, userId, role, deviceInfo } = payload;
-    const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest'; if(verifiedId&&String(verifiedId)!=='1'&&isBanned(verifiedId)){ const denial={ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:banned[String(verifiedId)].until||null}; socket.emit('account-banned',denial); socket.emit('room-denied',denial); if(typeof ack==='function') ack(denial); return; } { const _claim=bannedIdentityClaim(payload); if(_claim&&String(_claim)!==String(verifiedId||'')){ banSocketDeny(socket,ack,_claim); return; } } /* HALA_BAN_FIX3_V1 */
+    const auth=verifyToken(token); const verifiedId=auth?auth.id:null; const verifiedRole=auth?auth.role:'guest'; if(verifiedId&&String(verifiedId)!=='1'&&isBanned(verifiedId)){ const denial={ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(verifiedId)||{}).until||null}; socket.emit('account-banned',denial); socket.emit('room-denied',denial); if(typeof ack==='function') ack(denial); return; } { const _claim=bannedIdentityClaim(payload); if(_claim&&String(_claim)!==String(verifiedId||'')){ banSocketDeny(socket,ack,_claim); return; } } /* HALA_BAN_FIX3_V1 */
     socket.data.userId=verifiedId?String(verifiedId):null;
     if (!roomId) return;
     const access=roomAccessCheck(roomId,auth,payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);

@@ -1,4 +1,4 @@
-const CACHE='hala-chat-v20-banfix6-20270101'; /* HALA_BAN_FIX6_V1 */
+const CACHE='hala-chat-v21-banfix7-20270101'; /* HALA_BAN_FIX6_V1 */
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -33,3 +33,5 @@ self.addEventListener('notificationclick',e=>{
     if(clients.openWindow) return clients.openWindow(url);
   }));
 });
+
+/* HALA_BAN_FIX7_V1 */
