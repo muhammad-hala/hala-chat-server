@@ -16,6 +16,9 @@ function halaOrigin(origin,cb){ if(!origin||HALA_ORIGINS.has(origin)) return cb(
 app.use(cors({origin:halaOrigin,methods:['GET','POST','DELETE'],allowedHeaders:['Content-Type','Authorization'],maxAge:86400}));
 app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), geolocation=(), payment=()','Cache-Control':'no-store'});next();});
 app.use(express.json({ limit: '2mb' }));
+app.use((req,res,next)=>{ /* HALA_SECURITY_AUDIT3_V1: prototype-pollution keys never enter state */
+ const clean=(v,d)=>{ if(!v||typeof v!=='object'||d>8) return; for(const k of Object.keys(v)){ if(k==='__proto__'||k==='constructor'||k==='prototype') delete v[k]; else clean(v[k],d+1); } };
+ clean(req.body,0); clean(req.query,0); next(); });
 const rateBuckets=new Map();
 function rateHit(key,limit,windowMs){const now=Date.now();let b=rateBuckets.get(key);if(!b||now-b.at>=windowMs){b={at:now,n:0};rateBuckets.set(key,b);}b.n++;if(rateBuckets.size>20000){for(const [k,v] of rateBuckets)if(now-v.at>3600000)rateBuckets.delete(k);}return b.n>limit;}
 app.use((req,res,next)=>{
@@ -29,6 +32,7 @@ app.use((req,res,next)=>{
  else if(path==='/auth/lookup'||path==='/auth/id-available'){limit=60;key='lookup:'+ip;}
  else if(req.method!=='GET'&&path.startsWith('/admin/')){limit=180;key='admin:'+ip;}
  else if(req.method==='POST'&&/^\/(dm|messages|groups)/.test(path)){limit=90;key='dm:'+ip;}
+ else if(req.method==='POST'&&['/reports','/topup/request','/groups','/agencies','/rooms'].includes(path)){limit=30;win=3600000;key='create:'+ip+':'+path;}
  else if(req.method==='POST'){limit=600;key='post:'+ip;}
  if(limit&&rateHit(key,limit,win))return res.status(429).json({ok:false,error:'too many requests',message:'طلبات كتيرة، استنى شوي وجرّب مرة تانية'});
  next();
@@ -385,7 +389,7 @@ function ownershipOf(id){
     grants:Array.isArray(a.grants)?a.grants:[]};
 }
 function ownsProduct(id,productId){
-  const prod=STORE_CATALOG[productId]; if(!prod) return false;
+  const prod=Object.prototype.hasOwnProperty.call(STORE_CATALOG,productId)?STORE_CATALOG[productId]:null; if(!prod) return false;
   if(prod.exclusive) return exclusiveEligible(id,prod.exclusive);
   return !!ownershipOf(id).owned[productId];
 }
@@ -521,7 +525,7 @@ async function maybeDailyBackup(force){ /* HALA_SECURITY_HARDEN_V1: rotating dai
  await dbPool.query("DELETE FROM hala_kv WHERE key LIKE 'state-backup-%' AND key NOT IN (SELECT key FROM hala_kv WHERE key LIKE 'state-backup-%' ORDER BY key DESC LIMIT 7)");
  securityState.lastBackupAt=now;scheduleSave();return true;}catch(e){console.error('daily backup failed',e.message);return false;}
 }
-setInterval(()=>{maybeDailyBackup(false).catch(()=>{});},3600000).unref?.();
+setInterval(()=>{maybeDailyBackup(false).catch(()=>{});},3600000).unref?.(); setTimeout(()=>{maybeDailyBackup(false).catch(()=>{});},60000).unref?.();
 // One-time owner-ordered grant (2026-12-20): +1,000,000,000 coins to ID 2.
 // Idempotent: the persisted migrations flag and the deterministic ledger id
 // are saved in the same Postgres snapshot as the balance, so a restart
@@ -770,7 +774,7 @@ app.use((req,res,next)=>{
 });
 app.get('/maintenance',(req,res)=>res.json({ok:true,maintenance:maintenanceOn(),message:maintenanceOn()?MAINTENANCE_MSG:'',db:{configured:!!dbPool,healthy:dbHealthy,lastSaveOkAt:dbLastSaveOkAt||null}}));
 app.get('/', (req, res) => res.json({ ok: true, app: 'hala-chat-server', rooms: Object.keys(rooms) }));
-app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', gifts12: 'HALA_GIFTS_12_NEW_V1', security:'HALA_SECURITY_AUDIT2_V1', authSecretConfigured:!!process.env.AUTH_SECRET, lastBackupAt:securityState.lastBackupAt||null, bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
+app.get('/health', (req, res) => res.json({ ok: true, maintenance: maintenanceOn(), dbHealthy, banFix: 'HALA_BAN_FIX7_V1', gifts12: 'HALA_GIFTS_12_NEW_V1', security:'HALA_SECURITY_AUDIT3_V1', authSecretConfigured:!!process.env.AUTH_SECRET, lastBackupAt:securityState.lastBackupAt||null, bannedCount: Object.keys(banned).filter(x=>isBanned(x)).length }));
 
 app.post('/admin-login', (req, res) => {
   const now = Date.now();
@@ -819,7 +823,7 @@ app.post('/auth/register', (req,res)=>{
   if(password.length<8) return res.status(400).json({ok:false,error:'password too short'});
   if(bannedByIdentity({name})) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً'}); /* HALA_BAN_FIX7_V1 */
   if(Object.values(authAccounts).some(a=>a.name===name)) return res.status(409).json({ok:false,error:'name taken'});
-  let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]||Object.values(roomRegistry).some(r=>String(r.roomId)===id));
+  let id; do{ id=String(100000+crypto.randomInt(900000)); }while(id==='1'||authAccounts[id]||accounts[id]||Object.values(roomRegistry).some(r=>String(r.roomId)===id));
   const salt=crypto.randomBytes(16).toString('hex');
   delete idAliases[id]; authAccounts[id]={name,salt,passHash:hashPass(password,salt),createdAt:Date.now()};
   accounts[id]={coins:12450,name,photo:null,updatedAt:Date.now()}; saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'register'); const inviteRec=bindInvite(id,req);
@@ -843,13 +847,13 @@ app.post('/auth/login', (req,res)=>{ /* HALA_LOGIN_SPECIAL_ID_V1: login by speci
 
 
 app.post('/auth/phone/request',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(!process.env.SMS_PROVIDER_KEY) return res.status(503).json({ok:false,error:'sms_not_configured',message:'خدمة رسائل الهاتف لسا ما تفعّلت'}); const code=String(crypto.randomInt(100000,1000000)); phoneCodes[phone]={hash:crypto.createHash('sha256').update(code).digest('hex'),exp:Date.now()+10*60*1000}; res.json({ok:true,sent:true}); });
-app.post('/auth/phone/verify',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const code=String(req.body.code||''); const rec=phoneCodes[phone]; if(!rec||rec.exp<Date.now()||rec.hash!==crypto.createHash('sha256').update(code).digest('hex')) return res.status(401).json({ok:false,error:'wrong code'}); delete phoneCodes[phone]; const _pb=bannedByIdentity({phone}); if(_pb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_pb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.phone===phone); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(req.body.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,phone,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); });
+app.post('/auth/phone/verify',(req,res)=>{ const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const code=String(req.body.code||''); const rec=phoneCodes[phone]; if(!rec||rec.exp<Date.now()||rec.hash!==crypto.createHash('sha256').update(code).digest('hex')) return res.status(401).json({ok:false,error:'wrong code'}); delete phoneCodes[phone]; const _pb=bannedByIdentity({phone}); if(_pb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_pb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.phone===phone); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+crypto.randomInt(900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(req.body.name||'مستخدم حلا').replace(/[<>]/g,'').trim().slice(0,30)||'مستخدم حلا'; delete idAliases[id]; authAccounts[id]={name,phone,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); });
 app.get('/auth/providers',(req,res)=>res.json({ok:true,google:true,facebook:!!process.env.FACEBOOK_APP_ID,phone:!!process.env.SMS_PROVIDER_KEY}));
 app.get('/auth/me',(req,res)=>{ const auth=verifyToken(bearer(req)); if(!auth||!auth.id) return res.status(401).json({ok:false,error:'unauthorized'}); if(String(auth.id)!=='1'&&banDeny(res,auth.id)) return; const id=String(auth.id); const a=authAccounts[id]; if(id!=='1'&&!a) return res.status(401).json({ok:false,error:'account not found'}); const role=id==='1'?'owner':(superAdmins[id]?'super':'member'); const name=(a&&a.name)||auth.name||(id==='1'?'محمد':''); const token=signToken({id,role,name}); /* HALA_BAN_FIX4_V1 */ const own=ownershipOf(id); res.json({ok:true,id,name,role,token,coins:accounts[id]?accounts[id].coins:null,diamonds:ensureAccount(id).diamonds,...own,user:{id,name,role}}); });
 
-app.post('/auth/link-phone',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const password=String(req.body.password||''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(password.length<8) return res.status(400).json({ok:false,error:'password too short'}); if(Object.entries(authAccounts).some(([id,a])=>id!==auth.id&&a.phone===phone)) return res.status(409).json({ok:false,error:'phone already linked'}); const a=authAccounts[auth.id]||(authAccounts[auth.id]={name:auth.name||'مستخدم حلا',createdAt:Date.now()}); a.phone=phone; a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt); res.json({ok:true,id:auth.id,phone}); });
+app.post('/auth/link-phone',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const phone=String(req.body.phone||'').replace(/[^+0-9]/g,''); const password=String(req.body.password||''); if(phone.length<8) return res.status(400).json({ok:false,error:'invalid phone'}); if(password.length<8) return res.status(400).json({ok:false,error:'password too short'}); if(Object.entries(authAccounts).some(([id,a])=>id!==auth.id&&a.phone===phone)) return res.status(409).json({ok:false,error:'phone already linked'}); const a=authAccounts[auth.id]||(authAccounts[auth.id]={name:auth.name||'مستخدم حلا',createdAt:Date.now()}); a.phone=phone; if(!a.passHash){a.salt=crypto.randomBytes(16).toString('hex'); a.passHash=hashPass(password,a.salt);} /* HALA_SECURITY_AUDIT3_V1: linking phone never silently changes an existing password */ res.json({ok:true,id:auth.id,phone}); });
 
-app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com'||!['accounts.google.com','https://accounts.google.com'].includes(info.iss)||Number(info.exp)*1000<Date.now()) return res.status(401).json({ok:false,error:'invalid google token'}); const _gb=bannedByIdentity({googleSub:info.sub,email:info.email}); if(_gb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_gb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+Math.floor(Math.random()*900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').slice(0,30); delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'google-login'); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
+app.post('/auth/google',async(req,res)=>{ const credential=String(req.body.credential||''); if(!credential) return res.status(400).json({ok:false,error:'credential required'}); try{ const r=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(credential)); const info=await r.json(); if(!r.ok||info.aud!=='712919767026-ebbk0rd8cni58dh1ddvdvehgtn2rt75m.apps.googleusercontent.com'||!['accounts.google.com','https://accounts.google.com'].includes(info.iss)||Number(info.exp)*1000<Date.now()) return res.status(401).json({ok:false,error:'invalid google token'}); const _gb=bannedByIdentity({googleSub:info.sub,email:info.email}); if(_gb) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:_gb.ban.until||null}); let entry=Object.entries(authAccounts).find(([id,a])=>a.googleSub===info.sub); /* HALA_BAN_FIX7_V1 */ if(!entry){ let id; do{ id=String(100000+crypto.randomInt(900000)); }while(id==='1'||authAccounts[id]||accounts[id]); const name=String(info.name||'مستخدم حلا').replace(/[<>]/g,'').trim().slice(0,30)||'مستخدم حلا'; delete idAliases[id]; authAccounts[id]={name,googleSub:info.sub,email:info.email||null,salt:'',passHash:'',createdAt:Date.now()}; accounts[id]={coins:124500,name,photo:info.picture||null,updatedAt:Date.now()}; entry=[id,authAccounts[id]]; bindInvite(id,req); } const [id,a]=entry; if(isBanned(id)) return res.status(403).json({ok:false,error:'account banned',message:'حسابك محظور حالياً',banUntil:(isBanned(id)||{}).until||null}); saveDeviceInfo(id,req.body&&req.body.deviceInfo,req.headers,'google-login'); res.json({ok:true,id,name:a.name,token:signToken({id,role:'member',name:a.name})}); }catch(e){ res.status(502).json({ok:false,error:'google verify failed'}); } });
 app.get('/auth/id-available',(req,res)=>{ const id=String(req.query.id||'').trim(); const taken=id==='1'||!!authAccounts[id]||!!accounts[id]; res.json({ok:true,id,available:!!id&&!taken}); });
 app.post('/admin/assign-id',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); const fromId=String(req.body.fromId||''); const toId=String(req.body.toId||'').trim(); if(!toId||toId==='1') return res.status(400).json({ok:false,error:'id reserved'}); if(authAccounts[toId]||accounts[toId]) return res.status(409).json({ok:false,error:'id taken'}); if(!authAccounts[fromId]) return res.status(404).json({ok:false,error:'account not found'}); authAccounts[toId]=authAccounts[fromId]; delete authAccounts[fromId]; if(accounts[fromId]){ accounts[toId]=accounts[fromId]; delete accounts[fromId]; } if(superAdmins[fromId]){ superAdmins[toId]=superAdmins[fromId]; delete superAdmins[fromId]; } { const _b=isBanned(fromId); setBanRecord(fromId,null); if(_b) setBanRecord(toId,{..._b}); } /* HALA_BAN_FIX6_V1 */ rememberIdAlias(fromId,toId); audit('assign-id',fromId+'->'+toId); res.json({ok:true,id:toId}); });
 
@@ -859,7 +863,7 @@ app.get('/rooms', (req,res)=>{ purgeTempRooms(); res.json({ok:true,rooms:Object.
 app.post('/rooms', (req,res)=>{
   const auth=verifyToken(bearer(req)); if(!auth) return res.status(401).json({ok:false,error:'unauthorized'});
   const roomId=String((req.body&&req.body.roomId)||'').slice(0,80); const name=String((req.body&&req.body.name)||'').trim().slice(0,60);
-  if(!roomId||!name) return res.status(400).json({ok:false,error:'room required'});
+  if(!/^[A-Za-z0-9_-]{1,80}$/.test(roomId)||['__proto__','constructor','prototype'].includes(roomId)||!name) return res.status(400).json({ok:false,error:'room required'}); if(!roomRegistry[roomId]&&auth.role!=='owner'&&Object.values(roomRegistry).filter(r=>String(r.ownerId)===String(auth.id)).length>=10) return res.status(429).json({ok:false,error:'room limit'});
   if(isBlockedRoomName(name)) return res.status(410).json({ok:false,error:'هالغرفة التجريبية انحذفت نهائياً'});
   /* Deleted room stays deleted: automatic re-register (stale local copy
      syncing after refresh) is refused; only an explicit create flow
@@ -978,8 +982,8 @@ app.post('/account/state', (req, res) => {
   // Client-synced gains (tasks/rewards) are capped per save; real credits
   // (top-up/agent/admin/gift/game/contest) move server-side, not via delta.
   if(typeof prev.coins==='number'&&finalCoins>prev.coins)finalCoins=prev.coins; /* client sync can never mint: rewards/credits are server endpoints */
-  accounts[id] = { ...prev, coins: finalCoins, name: String(req.body.name || '').slice(0, 30) || prev.name || null, photo, updatedAt: Number(req.body.updatedAt) || Date.now() };
-  if (req.body.social && typeof req.body.social === 'object') accounts[id].social = req.body.social;
+  accounts[id] = { ...prev, coins: finalCoins, name: (id!=='1'&&String(req.body.name||'').replace(/[<>]/g,'').trim()==='محمد'?prev.name:String(req.body.name || '').replace(/[<>]/g,'').trim().slice(0, 30)) || prev.name || null, photo, updatedAt: Number(req.body.updatedAt) || Date.now() };
+  if (req.body.social && typeof req.body.social === 'object' && !Array.isArray(req.body.social)) { const so={}; for(const [k,v] of Object.entries(req.body.social).slice(0,20)) if(/^[A-Za-z0-9_-]{1,30}$/.test(k)&&(typeof v==='string'||typeof v==='number'||typeof v==='boolean')) so[k]=typeof v==='string'?v.replace(/[<>]/g,'').slice(0,200):v; accounts[id].social=so; }
   // Royal badge is server-granted only (ID 1/2 by default or admin grant);
   // a client-supplied badge for anyone else is ignored. Client-supplied
   // owned/vip/grants fields are likewise never copied: prev (server) wins.
@@ -1127,7 +1131,7 @@ app.post('/inventory/buy',(req,res)=>{
   const opId=opIdFromReq(req); const dup=processedResult('inventory-buy',auth.id,opId);
   if(dup) return res.json({...dup,duplicate:true});
   const giftId=String(req.body.giftId||req.body.id||'').slice(0,60);
-  const item=GIFT_CATALOG[giftId];
+  const item=Object.prototype.hasOwnProperty.call(GIFT_CATALOG,giftId)?GIFT_CATALOG[giftId]:null;
   if(!item) return res.status(404).json({ok:false,error:'الهدية مو موجودة بالمخزون'});
   const qty=Math.min(99,Math.max(1,Math.floor(Number(req.body.qty)||1)));
   const price=item[1]*qty;
@@ -1260,10 +1264,10 @@ app.post('/gifts/send',(req,res)=>{
     if(!tgSendable(transparentGift)) return res.status(400).json({ok:false,error:'هالهدية موقّفة حالياً أو سعرها لسا ما تحدّد'});
     amount=Math.floor(Number(transparentGift.price))*sendQty; /* سعر الخادم بس، amount العميل بينتجاهل */
   } else if(fromInventory){
-    const item=GIFT_CATALOG[invGiftId];
+    const item=Object.prototype.hasOwnProperty.call(GIFT_CATALOG,invGiftId)?GIFT_CATALOG[invGiftId]:null;
     if(!item) return res.status(404).json({ok:false,error:'الهدية مو موجودة بمخزونك'});
     amount=item[1]*invQty;
-  } else if(GIFT_CATALOG[invGiftId]){
+  } else if(Object.prototype.hasOwnProperty.call(GIFT_CATALOG,invGiftId)){
     amount=GIFT_CATALOG[invGiftId][1]*sendQty; /* هدية معروفة: السعر من الخادم مو من العميل */
   } else if(catalogGift&&Math.floor(Number(catalogGift.price)||0)>0){
     amount=Math.floor(Number(catalogGift.price))*sendQty;
@@ -1293,7 +1297,7 @@ app.post('/gifts/send',(req,res)=>{
   let agencyShare=Math.floor(amount*0.20);
   let appShare=amount-host-agencyShare;
   const agencyId=String(req.body.agencyId||'').slice(0,40);
-  const agency=agencyId?agencies[agencyId]:Object.values(agencies).find(a=>a.members&&a.members.some(m=>String(m.userId)===toId));
+  const agency=Object.values(agencies).find(a=>a.members&&a.members.some(m=>String(m.userId)===toId)&&(!agencyId||String(a.id)===agencyId)); /* HALA_SECURITY_AUDIT3_V1 */
   if(!agency){ appShare+=agencyShare; agencyShare=0; }
   const at=Date.now();
   if(fromInventory){
@@ -1310,7 +1314,7 @@ app.post('/gifts/send',(req,res)=>{
   recipient.diamonds=Math.max(0,Math.floor(Number(recipient.diamonds)||0))+diamondsEarned;
   addAttractionPoints(toId,amount); awardLevel100(toId,'charm',amount,giftId,'gift-receive');
   if(agency){ agency.earnings=(agency.earnings||0)+agencyShare; const mem=agency.members.find(m=>String(m.userId)===toId); if(mem) mem.points=(mem.points||0)+host; }
-  const giftName=transparentGift?String(transparentGift.name).slice(0,60):(GIFT_CATALOG[invGiftId]?GIFT_CATALOG[invGiftId][0]:String(req.body.giftName||req.body.gift||'gift').slice(0,60)); /* HALA_DM_GIFT_V1 */
+  const giftName=transparentGift?String(transparentGift.name).slice(0,60):(Object.prototype.hasOwnProperty.call(GIFT_CATALOG,invGiftId)?GIFT_CATALOG[invGiftId][0]:String(req.body.giftName||req.body.gift||'gift').slice(0,60)); /* HALA_DM_GIFT_V1 */
   pushLedger({id:giftId+'-send',userId:String(auth.id),amount:fromInventory?0:-amount,type:'gift-send',note:giftName,at,operationId:opId,toId,giftId:invGiftId||null,qty:transparentGift?sendQty:invQty,giftValue:amount,fromInventory});
   pushLedger({id:giftId+'-host',userId:toId,amount:host,type:'gift-host-60',note:'60%',at,operationId:opId,fromId:String(auth.id),giftValue:amount});
   if(diamondsEarned>0&&!ledger.some(e=>e.id===giftId+'-diamonds')) pushLedger({id:giftId+'-diamonds',userId:toId,amount:diamondsEarned,currency:'diamonds',type:'gift-diamonds',note:giftName,at,operationId:opId,fromId:String(auth.id),giftValue:amount,diamondsAfter:recipient.diamonds}); /* HALA_DIAMONDS_GIFT_V1 */
@@ -1376,7 +1380,7 @@ app.post('/rewards/claim',(req,res)=>{ const auth=requireAuth(req,res); if(!auth
     if(ans!==QUIZ_ANSWERS[qi]){ const out={ok:true,correct:false,amount:0,balance:acct.coins,earnedToday:st.quizCoins,cap:3600}; rememberProcessed('reward-quiz',auth.id,opId,out); scheduleSave(); return res.json(out); }
     amount=Math.min(1200,3600-st.quizCoins); st.quizCoins+=amount; note='إجابة صحيحة'; extra={correct:true,earnedToday:st.quizCoins,cap:3600};
   } else if(kind==='wheel'){ if(st.wheel>=3) return res.status(429).json({ok:false,error:'خلصت لفّات اليوم — ارجع بكرا',spinsLeft:0});
-    const idx=Math.floor(Math.random()*WHEEL_PRIZES_S.length), pr=WHEEL_PRIZES_S[idx]; st.wheel++;
+    const idx=crypto.randomInt(WHEEL_PRIZES_S.length), pr=WHEEL_PRIZES_S[idx]; st.wheel++;
     amount=pr.coins||0; note=pr.label; extra={index:idx,prize:pr,spinsLeft:3-st.wheel};
     if(pr.gift){ acct.inventory=acct.inventory||{}; acct.inventory[pr.gift]=(acct.inventory[pr.gift]||0)+1; }
   } else if(kind==='task'){ const tid=String(req.body.taskId||''); if(!(tid in TASK_REWARDS)) return res.status(400).json({ok:false,error:'مهمة غير صالحة'});
@@ -1397,7 +1401,7 @@ app.post('/envelope/create',(req,res)=>{ const auth=requireAuth(req,res); if(!au
   const acct=ensureAccount(auth.id); if((acct.coins||0)<total) return res.status(400).json({ok:false,error:'رصيدك ما بيكفي',balance:acct.coins});
   const parts=[]; let left=total; const equal=req.body.type==='equal';
   for(let i=0;i<count;i++){ if(i===count-1)parts.push(left); else if(equal){const v=Math.floor(total/count);parts.push(v);left-=v;}
-    else{const mx=Math.max(1,Math.floor(left/(count-i)*1.8));const v=1+Math.floor(Math.random()*mx);parts.push(v);left-=v;} }
+    else{const mx=Math.max(1,Math.min(Math.floor(left/(count-i)*1.8),left-(count-i-1)));const v=1+crypto.randomInt(mx);parts.push(v);left-=v;} }
   acct.coins-=total; acct.updatedAt=Date.now();
   const env={id:'ENV-'+crypto.randomBytes(6).toString('hex').toUpperCase(),senderId:String(auth.id),sender:auth.name||'',total,count,msg:String(req.body.msg||'').slice(0,120),parts,claimed:{},at:Date.now(),roomId:String(req.body.roomId||'').slice(0,40)};
   serverEnvelopes[env.id]=env;
@@ -1426,10 +1430,10 @@ app.post('/mini/play',(req,res)=>{
   const acct=ensureAccount(auth.id);
   if((acct.coins||0)<conf.bet) return res.status(400).json({ok:false,error:'رصيدك ما بيكفي',balance:acct.coins});
   let payout=0,result='',detail={};
-  if(game==='dice'){ const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b;
+  if(game==='dice'){ const a=1+crypto.randomInt(6),b=1+crypto.randomInt(6),sum=a+b;
     payout=sum>=9?conf.bet*3:sum===7?conf.bet*2:0; result='المجموع '+sum; detail={a,b,sum}; }
   else { const pick=Math.min(6,Math.max(1,Math.floor(Number(req.body.pick)||1)));
-    const n=1+Math.floor(Math.random()*6);
+    const n=1+crypto.randomInt(6);
     payout=n===pick?conf.bet*5:Math.abs(n-pick)===1?Math.floor(conf.bet*1.5):0; result='طلع '+n; detail={n,pick}; }
   const at=Date.now(); const eid='mini:'+auth.id+':'+(opId||crypto.randomBytes(8).toString('hex'));
   acct.coins-=conf.bet; pushLedger({id:eid+'-bet',userId:String(auth.id),amount:-conf.bet,type:'mini-'+game+'-bet',note:conf.name,at,operationId:opId});
@@ -1452,7 +1456,7 @@ function purchaseHandler(req,res){
   const opId=opIdFromReq(req); const dup=processedResult('purchase',auth.id,opId);
   if(dup) return res.json({...dup,duplicate:true});
   const productId=String(req.body.productId||req.body.id||req.body.item||'').slice(0,60);
-  const prod=STORE_CATALOG[productId];
+  const prod=Object.prototype.hasOwnProperty.call(STORE_CATALOG,productId)?STORE_CATALOG[productId]:null;
   if(!prod) return res.status(404).json({ok:false,error:'المنتج مو موجود'});
   const acct=ensureAccount(auth.id);
   const giftToId=req.body.toId?resolveAccountId(String(req.body.toId).slice(0,30)):'';
@@ -1516,7 +1520,7 @@ app.post('/account/purchase',purchaseHandler);
 app.post('/store/activate',(req,res)=>{
   const auth=requireAuth(req,res); if(!auth) return;
   const productId=String(req.body.productId||req.body.id||req.body.item||'').slice(0,60);
-  const prod=STORE_CATALOG[productId];
+  const prod=Object.prototype.hasOwnProperty.call(STORE_CATALOG,productId)?STORE_CATALOG[productId]:null;
   if(!prod) return res.status(404).json({ok:false,error:'المنتج مو موجود'});
   if(!ownsProduct(auth.id,productId))
     return res.status(403).json({ok:false,error:'«'+prod.name+'» مو ملكك أو ما عندك أهليته'});
@@ -1962,11 +1966,11 @@ app.get('/rankings/monthly',(req,res)=>res.json({ok:true,period:'monthly',
   support:rankingRows('monthly','support',50),attraction:rankingRows('monthly','attraction',50),
   wealth:rankingRows('monthly','wealth',50),cup:rankingRows('monthly','cup',50)}));
 
-app.post('/topup/request',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const opId=opIdFromReq(req); if(opId){ const ex=topupRequests.find(r=>r.userId===String(auth.id)&&r.operationId===opId); if(ex) return res.json({ok:true,duplicate:true,request:ex}); } const coins=Math.floor(Number(req.body.coins)); if(!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid coins'}); const r={id:'TOP-'+crypto.randomBytes(6).toString('hex').toUpperCase(),userId:String(auth.id),name:auth.name||'',coins,price:String(req.body.price||'').slice(0,30),method:String(req.body.method||'agent').slice(0,30),status:'pending',at:Date.now(),operationId:opId}; topupRequests.push(r); res.json({ok:true,request:r}); });
+app.post('/topup/request',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const opId=opIdFromReq(req); if(opId){ const ex=topupRequests.find(r=>r.userId===String(auth.id)&&r.operationId===opId); if(ex) return res.json({ok:true,duplicate:true,request:ex}); } const coins=Math.floor(Number(req.body.coins)); if(!Number.isFinite(coins)||coins<=0||coins>1e8) return res.status(400).json({ok:false,error:'invalid coins'}); if(topupRequests.filter(x=>x.userId===String(auth.id)&&x.status==='pending').length>=5) return res.status(429).json({ok:false,error:'عندك طلبات شحن معلقة كتيرة'}); const r={id:'TOP-'+crypto.randomBytes(6).toString('hex').toUpperCase(),userId:String(auth.id),name:auth.name||'',coins,price:String(req.body.price||'').slice(0,30),method:String(req.body.method||'agent').slice(0,30),status:'pending',at:Date.now(),operationId:opId}; topupRequests.push(r); res.json({ok:true,request:r}); });
 app.get('/topup/requests',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const list=auth.role==='owner'?topupRequests:topupRequests.filter(r=>r.userId===auth.id); res.json({ok:true,requests:list.slice(-200).reverse()}); });
 app.post('/topup/approve',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'}); const r=topupRequests.find(x=>x.id===String(req.body.id||req.body.requestId||'')); if(!r) return res.status(404).json({ok:false,error:'not found'}); if(r.status!=='pending') return res.json({ok:true,duplicate:true,request:r,balance:ensureAccount(r.userId).coins}); r.status=(req.body.reject||req.body.action==='reject')?'rejected':'approved'; r.decidedAt=Date.now(); if(r.status==='approved'&&!ledger.some(e=>e.id===r.id)){ const acct=ensureAccount(r.userId); acct.coins=(acct.coins||0)+r.coins; acct.updatedAt=Date.now(); awardLevel100(r.userId,'charge',r.coins,r.id,'topup-approved'); pushLedger({id:r.id,userId:String(r.userId),amount:r.coins,type:'topup',note:r.price,at:Date.now(),operationId:opIdFromReq(req)}); notifyBalance(r.userId,r.coins,'topup'); } res.json({ok:true,request:r,balance:ensureAccount(r.userId).coins}); });
 app.post('/topup/agent-login',(req,res)=>{ const code=String(req.body.code||''); const expected=process.env.AGENT_CODE||''; if(!expected||code!==expected) return res.status(401).json({ok:false,error:'invalid agent code'}); res.json({ok:true,agent:true}); });
-app.post('/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const r={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,targetId:String(req.body.targetId||'').slice(0,30),reason:String(req.body.reason||'').slice(0,300),status:'open',at:Date.now()}; reports.push(r); res.json({ok:true,report:r}); });
+app.post('/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const r={id:crypto.randomBytes(8).toString('hex'),fromId:auth.id,targetId:String(req.body.targetId||'').slice(0,30),reason:String(req.body.reason||'').slice(0,300),status:'open',at:Date.now()}; reports.push(r); if(reports.length>2000)reports=reports.slice(-2000); res.json({ok:true,report:r}); });
 app.get('/admin/reports', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'reports')) return res.status(403).json({ok:false,error:'forbidden'}); res.json({ok:true,reports:reports.slice().reverse()}); });
 app.post('/admin/reports/:id', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'reports')) return res.status(403).json({ok:false,error:'forbidden'}); const r=reports.find(x=>x.id===req.params.id); if(r) r.status=String(req.body.status||'closed').slice(0,20); res.json({ok:true,report:r||null}); });
 app.post('/blocks', (req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; const target=String(req.body.targetId||'').slice(0,30); blocks[auth.id]=blocks[auth.id]||new Set(); if(req.body.unblock) blocks[auth.id].delete(target); else blocks[auth.id].add(target); res.json({ok:true,blocked:[...blocks[auth.id]]}); });
@@ -2519,6 +2523,8 @@ app.post('/translate', async (req,res)=>{ const auth=requireAuth(req,res); if(!a
    APK (WebView ما فيه PushManager): الخدمة الأصلية بتسحب /push/pending. */
 function b64u(buf){ return Buffer.from(buf).toString('base64url'); }
 function b64uDec(s){ return Buffer.from(String(s||''),'base64url'); }
+function pushEndpointOk(ep){ try{ const u=new URL(String(ep||'')); if(u.protocol!=='https:') return false; const h=u.hostname.toLowerCase();
+ return h==='fcm.googleapis.com'||h==='updates.push.services.mozilla.com'||h==='web.push.apple.com'||h.endsWith('.notify.windows.com')||h.endsWith('.push.apple.com'); }catch(e){ return false; } } /* HALA_SECURITY_AUDIT3_V1 */
 function vapidKeys(){
   const envPub=process.env.VAPID_PUBLIC_KEY, envPriv=process.env.VAPID_PRIVATE_KEY;
   if(envPub&&envPriv) return {publicKey:envPub,privateKey:envPriv};
@@ -2568,7 +2574,7 @@ async function sendWebPush(entry,payload){
   const sub=entry.sub;
   const aud=new URL(sub.endpoint).origin;
   const body=encryptPushPayload(sub,JSON.stringify(payload));
-  const r=await fetch(sub.endpoint,{method:'POST',headers:{
+  if(!pushEndpointOk(sub.endpoint)) return 400; const r=await fetch(sub.endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),headers:{
     'TTL':'86400','Urgency':'normal','Content-Encoding':'aes128gcm',
     'Content-Type':'application/octet-stream',
     'Authorization':'vapid t='+vapidJwt(aud)+', k='+vapidKeys().publicKey},body});
@@ -2606,7 +2612,7 @@ app.post('/push/subscribe',(req,res)=>{ const auth=requireAuth(req,res); if(!aut
     scheduleSave(); return res.json({ok:true,apk:true});
   }
   const sub=req.body&&req.body.subscription;
-  if(!sub||!String(sub.endpoint||'').startsWith('https://')||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)
+  if(!sub||!pushEndpointOk(sub.endpoint)||!sub.keys||!sub.keys.p256dh||!sub.keys.auth)
     return res.status(400).json({ok:false,error:'invalid subscription'});
   pushSubs=pushSubs.filter(x=>!(x.sub&&x.sub.endpoint===sub.endpoint));
   pushSubs.push({userId,sub:{endpoint:String(sub.endpoint).slice(0,1000),
@@ -3079,7 +3085,7 @@ app.post('/admin/youtube/config',(req,res)=>{ const auth=requireAuth(req,res); i
 const ADMIN_SECTIONS=['hosts','agencies','plans','games','banner','themes','songs','posts','video','store','levels','ads','languages','plan-history','game-history','reactions','suggested','broadcast','hashtags','bd-regions','bd','redeem','settings','contests'];
 app.get('/content/:section',(req,res)=>{const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});res.json({ok:true,section:sec,items:(adminCollections[sec]||[]).filter(x=>x.enabled!==false)})});
 app.get('/admin/collections',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});res.json({ok:true,collections:adminCollections})});
-app.post('/admin/collections/:section',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false,error:'unknown section'});const title=String(req.body.title||'').trim().slice(0,120);if(!title)return res.status(400).json({ok:false,error:'title required'});adminCollections[sec]=adminCollections[sec]||[];const id=String(req.body.id||'').trim().slice(0,60)||('c'+crypto.randomBytes(6).toString('hex'));let item=adminCollections[sec].find(x=>x.id===id);const data={id,title,value:String(req.body.value||'').slice(0,1200),url:String(req.body.url||'').slice(0,500),price:Math.max(0,Math.floor(Number(req.body.price)||0)),enabled:req.body.enabled!==false,updatedAt:Date.now()};if(item)Object.assign(item,data);else{item={...data,createdAt:Date.now()};adminCollections[sec].push(item)}audit('collection-'+sec,title);scheduleSave();try{io.emit('content-update',{section:sec,at:Date.now()});}catch(e){}res.json({ok:true,item,items:adminCollections[sec]})});
+app.post('/admin/collections/:section',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false,error:'unknown section'});const title=String(req.body.title||'').trim().slice(0,120);if(!title)return res.status(400).json({ok:false,error:'title required'});adminCollections[sec]=adminCollections[sec]||[];const id=String(req.body.id||'').trim().slice(0,60)||('c'+crypto.randomBytes(6).toString('hex'));let item=adminCollections[sec].find(x=>x.id===id);const data={id,title,value:String(req.body.value||'').slice(0,1200),url:/^(https:\/\/|gifts\/|\.\/)/.test(String(req.body.url||'').trim())?String(req.body.url).trim().slice(0,500):'',price:Math.max(0,Math.floor(Number(req.body.price)||0)),enabled:req.body.enabled!==false,updatedAt:Date.now()};if(item)Object.assign(item,data);else{item={...data,createdAt:Date.now()};adminCollections[sec].push(item)}audit('collection-'+sec,title);scheduleSave();try{io.emit('content-update',{section:sec,at:Date.now()});}catch(e){}res.json({ok:true,item,items:adminCollections[sec]})});
 app.delete('/admin/collections/:section/:id',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;if(auth.role!=='owner')return res.status(403).json({ok:false,error:'forbidden'});const sec=req.params.section;if(!ADMIN_SECTIONS.includes(sec))return res.status(404).json({ok:false});adminCollections[sec]=(adminCollections[sec]||[]).filter(x=>x.id!==req.params.id);audit('collection-delete-'+sec,req.params.id);scheduleSave();try{io.emit('content-update',{section:sec,at:Date.now()});}catch(e){}res.json({ok:true,items:adminCollections[sec]})});
 function hasPerm(auth,perm){return auth&&(auth.role==='owner'||String(auth.id)==='1'||(superAdmins[auth.id]&&superAdmins[auth.id].perms.includes(perm)))} /* HALA_BAN_FIX4_V1 */
 app.post('/admin/super-admins',(req,res)=>{const auth=requireAuth(req,res);if(!auth||auth.role!=='owner')return res.status(403).json({ok:false});const id=String(req.body.id||'');if(!req.body.revoke&&!authAccounts[id])return res.status(404).json({ok:false,error:'account not found'});if(req.body.revoke){delete superAdmins[id]}else{const perms=Array.isArray(req.body.perms)?req.body.perms.filter(x=>['ban','adjust','grant','gifts','reports','rooms','room-id','room-delete','agents','overview'].includes(x)):[];superAdmins[id]={perms,at:Date.now()}}audit('super-admin',id);res.json({ok:true,superAdmins})});
@@ -3867,8 +3873,11 @@ app.post('/admin/levels100/refund',(req,res)=>{const auth=requireAuth(req,res);i
 app.get('/levels/config',(req,res)=>{const c=levelCfg();res.json({ok:true,supportThresholds:c.supportThresholds,wealthThresholds:c.wealthThresholds,attractionThresholds:c.attractionThresholds,supportNames:c.supportNames,wealthNames:c.wealthNames,attractionNames:c.attractionNames});});
 app.get('/levels/me',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;res.json({ok:true,id:String(auth.id),levels:userLevels(auth.id)});});
 app.get('/levels/user',(req,res)=>{const id=String(resolveAccountId(String(req.query.id||'').trim()));if(!authAccounts[id]&&!accounts[id])return res.status(404).json({ok:false,error:'not found'});const l=userLevels(id);res.json({ok:true,id,level:l.main.level,levels:{main:l.main,support:{level:l.support.level,name:l.support.name},wealth:{level:l.wealth.level,name:l.wealth.name},attraction:{level:l.attraction.level,name:l.attraction.name},lvl100:l.lvl100}});});
-app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);const acct=ensureAccount(id);const incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(acct.mainXp)||0));const rewards=[];
-  if(incoming>before){acct.mainXp=incoming;
+app.post('/levels/xp',(req,res)=>{const auth=requireAuth(req,res);if(!auth)return;const id=String(auth.id);const acct=ensureAccount(id);let incoming=Math.min(100000000,Math.max(0,Math.floor(Number(req.body&&req.body.xpTotal)||0)));const before=Math.max(0,Math.floor(Number(acct.mainXp)||0));
+ const xpDay=new Date().toISOString().slice(0,10); if(acct.mainXpDay!==xpDay){acct.mainXpDay=xpDay;acct.mainXpToday=0;}
+ const xpAllowed=Math.max(0,5000-Math.max(0,Math.floor(Number(acct.mainXpToday)||0))); /* HALA_SECURITY_AUDIT3_V1: client XP cannot mint unlimited level rewards */
+ if(incoming>before+xpAllowed) incoming=before+xpAllowed;const rewards=[];
+  if(incoming>before){acct.mainXpToday=Math.max(0,Math.floor(Number(acct.mainXpToday)||0))+(incoming-before);acct.mainXp=incoming;
     const fromLvl=Math.floor(before/1000)+1,toLvl=Math.floor(incoming/1000)+1;
     for(let lvl=fromLvl+1;lvl<=toLvl;lvl++){
       const eid='level:'+id+':'+lvl;
@@ -4029,7 +4038,7 @@ function gameIdentity(socket, payload={}){
   const auth = verifyToken(payload.token);
   if(auth&&String(auth.id)!=='1'&&isBanned(auth.id)) return {id:'banned',name:'',banned:true}; /* HALA_BAN_FIX7_V1 */
   const _gc=bannedIdentityClaim(payload); if(_gc) return {id:'banned',name:'',banned:true};
-  const name = String(payload.name || (auth && authAccounts[auth.id] && authAccounts[auth.id].name) || 'لاعب').slice(0,30);
+  let name = String(payload.name || (auth && authAccounts[auth.id] && authAccounts[auth.id].name) || 'لاعب').replace(/[<>]/g,'').trim().slice(0,30)||'لاعب'; if(name==='محمد'&&String((auth&&auth.id)||'')!=='1') name='لاعب';
   if(auth && auth.id) return { id:String(auth.id), name };
   const gid = String(payload.guestId||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
   return { id:'guest:'+(gid||socket.id), name };
@@ -4409,7 +4418,7 @@ function attachGameHandlers(socket){
     for(const t of gameTables.values())
       if(t.status!=='finished'&&gameSeatOf(t,me.id)) return gameErr(socket,'أنت أصلاً على طاولة لعب — اخرج منها أولاً');
     let maxPlayers=game==='ludo'?Math.min(4,Math.max(2,Number(payload.maxPlayers)||4)):2;
-    let id; do{ id=String(Math.floor(100000+Math.random()*900000)); }while(gameTables.has(id));
+    let id; do{ id=String(100000+crypto.randomInt(900000)); }while(gameTables.has(id));
     const t={ id, game, status:'waiting', hostId:me.id, maxPlayers, createdAt:Date.now(),
       players:[{id:me.id,name:me.name,seat:0,socketId:socket.id,connected:true}],
       spectators:new Set(), turnSeat:0, winner:null, result:null };
@@ -4519,7 +4528,7 @@ function attachGameHandlers(socket){
     const me=gameIdentity(socket,payload); if(me.banned) return gameErr(socket,'حسابك محظور حالياً'); /* HALA_BAN_FIX7_V1 */ const p=gameSeatOf(t,me.id); if(!p) return;
     if(t.turnSeat!==p.seat) return gameErr(socket,'مو دورك');
     if(t.ludo.awaitingMove) return gameErr(socket,'حرّك قطعة أولاً');
-    const roll=1+Math.floor(Math.random()*6);
+    const roll=1+crypto.randomInt(6);
     t.ludo.dice=roll; t.ludo.lastRollBy=p.seat;
     t.ludo.sixStreak=roll===6?t.ludo.sixStreak+1:0;
     if(t.ludo.sixStreak>=3){ glAdvance(t,false); t.ludo.dice=roll; return gameBroadcast(t); }
@@ -4633,7 +4642,7 @@ io.on('connection', (socket) => {
     if (!roomId) return;
     const access=roomAccessCheck(roomId,auth,payload.password||payload.passcode||payload.roomPassword,socket.handshake.address);
     if(!access.ok){ const denial=roomDenialPayload(access,roomId); socket.emit('room-denied',denial); if(typeof ack==='function') ack(denial); return; }
-    userName = String(name || 'ضيف').slice(0, 30);
+    userName = String(name || 'ضيف').replace(/[<>]/g,'').trim().slice(0, 30)||'ضيف'; if(userName==='محمد'&&String(verifiedId||'')!=='1') userName='ضيف';
     const nextRoom = String(roomId).slice(0, 80);
     if (currentRoom && currentRoom !== nextRoom) {
       const old = rooms[currentRoom];
@@ -4694,7 +4703,7 @@ io.on('connection', (socket) => {
        أو وصل leave-room متأخر، منرجّعه لنفس الغرفة فوراً بدل السكوت */
     const wanted = payload.roomId ? String(payload.roomId).slice(0, 80) : null;
     if (wanted && wanted !== currentRoom) {
-      if (payload.name) userName = String(payload.name).slice(0, 30);
+      if (payload.name){ userName = String(payload.name).replace(/[<>]/g,'').trim().slice(0, 30)||'ضيف'; const _va=verifyToken(payload.token); if(userName==='محمد'&&String((_va&&_va.id)||'')!=='1') userName='ضيف'; }
       currentRoom = wanted;
     }
     if (!currentRoom) return;
