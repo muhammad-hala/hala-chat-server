@@ -1069,8 +1069,7 @@ function lampPublic(roomId,myId){
     myContribution:myId?Math.floor(Number(st.contrib[String(myId)])||0):0,
     lastResult:st.lastResult||null,rewardPct:10};
 }
-app.get('/lamp',(req,res)=>{ const auth=verifyToken(bearer(req));
-  res.json({ok:true,lamp:lampPublic(String(req.query.roomId||''),auth?auth.id:null)}); });
+app.get('/lamp',(req,res)=>res.status(410).json({ok:false,error:'lamp-removed'})); /* HALA_REMOVE_LAMP_V1 */
 
 /* ===== HALA_TRANSPARENT_GIFTS_V1: هدايا شفافة متحركة من لوحة التحكم =====
    الهدية الشفافة = سجل في giftCatalog فيه mediaUrl (webm/gif/mp4 برابط
@@ -1189,33 +1188,8 @@ app.post('/gifts/send',(req,res)=>{
   if(agency&&agencyShare) pushLedger({id:giftId+'-agency',userId:String(agency.ownerId),amount:agencyShare,type:'gift-agency-20',note:agency.name,at,operationId:opId,agencyId:String(agency.id),hostId:toId,giftValue:amount}); /* HALA_SALARIES_V1 attribution */
   if(appShare) pushLedger({id:giftId+'-app',userId:'1',amount:appShare,type:'gift-app-20',note:'app share',at,operationId:opId,agencyId:agency?String(agency.id):null,hostId:toId,giftValue:amount}); /* HALA_SALARIES_V1 attribution */
   notifyBalance(toId,host,'gift-host-60'); notifyBalance(auth.id,fromInventory?0:-amount,'gift-send');
-  /* Lamp: capped energy, real contributors, reward = 10% of THIS gift. */
-  let lampOut=null;
-  const lampRoomId=String(req.body.roomId||'').slice(0,80);
-  if(lampRoomId&&!fromInventory){
-    const lst=lampRoomState(lampRoomId); const ltarget=LAMP_TARGETS[lst.level-1];
-    lst.contrib[String(auth.id)]=Math.floor(Number(lst.contrib[String(auth.id)])||0)+amount;
-    lst.energy=Math.min(ltarget,(lst.energy||0)+amount);
-    let opened=false,reward=0;
-    if(lst.energy>=ltarget){
-      opened=true; reward=Math.floor(amount*0.10);
-      const top=Object.entries(lst.contrib).map(([id,v])=>({id:String(id),
-        name:(authAccounts[id]&&authAccounts[id].name)||(accounts[id]&&accounts[id].name)||('آيدي '+id),
-        value:Math.floor(Number(v)||0)})).sort((a,b)=>b.value-a.value).slice(0,3);
-      if(reward>0&&!ledger.some(e=>e.id===giftId+'-lamp')){
-        sender.coins=(sender.coins||0)+reward; sender.updatedAt=at;
-        pushLedger({id:giftId+'-lamp',userId:String(auth.id),amount:reward,type:'lamp',
-          note:'10% من هدية '+giftName+' ('+amount+') · جولة '+(lst.round||1),at,operationId:opId,roomId:lampRoomId});
-        notifyBalance(auth.id,reward,'lamp');
-      }
-      lst.lastResult={at,level:lst.level,round:lst.round||1,finalId:String(auth.id),
-        finalName:(authAccounts[auth.id]&&authAccounts[auth.id].name)||sender.name||'',reward,triggerGift:amount,top};
-      lst.level=Math.min(5,lst.level+1); lst.energy=0; lst.contrib={};
-      lst.round=(lst.round||1)+1; lst.refreshAt=at+5*3600*1000;
-    }
-    lampOut={...lampPublic(lampRoomId,auth.id),opened,reward};
-  }
-  const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,transparentGift:transparentGift?{...tgPublic(transparentGift),qty:sendQty}:null,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},diamondsEarned,recipientDiamonds:recipient.diamonds,policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory,lamp:lampOut};
+  const lampRoomId=String(req.body.roomId||'').slice(0,80); /* HALA_REMOVE_LAMP_V1: no lamp energy/reward */
+  const lvlAfter=levels100Of(auth.id); const levelUps=['support','charm','charge'].filter(k=>lvlAfter[k].level>lvlBefore[k].level).map(k=>({kind:k,from:lvlBefore[k].level,to:lvlAfter[k].level})); const out={ok:true,giftId,amount,fromInventory,transparentGift:transparentGift?{...tgPublic(transparentGift),qty:sendQty}:null,levels100:lvlAfter,levelUps,split:{host,agency:agencyShare,app:appShare},diamondsEarned,recipientDiamonds:recipient.diamonds,policy:GIFT_POLICY,balance:sender.coins,inventory:ownershipOf(auth.id).inventory};
   rememberProcessed('gift-send',auth.id,opId,out);
   if(dmGift){ /* HALA_DM_GIFT_V1: رسالة هدية بالخاص بعد الخصم مرة وحدة */
     const dmMsg={id:crypto.randomBytes(8).toString('hex'),fromId:String(auth.id),

@@ -6558,10 +6558,6 @@
     <div class="seats" id="seats"></div>
     <div class="gift-stage"><div class="gift-pop" id="giftPop"></div></div>
     <div class="energy-stack" id="energyStack" aria-live="polite"></div>
-    <button class="lamp-corner" id="lampCorner" type="button" aria-label="افتح المصباح السحري">
-      <span class="lc-ic">🪔</span><span id="lampCornerTxt">المصباح</span>
-      <span class="lc-bar"><i id="lampCornerBar"></i></span>
-    </button>
   </div>
 
   <div class="chat-tabs" id="chatTabs" role="tablist" aria-label="تصفية الشات">
@@ -6586,7 +6582,6 @@
     <button class="tool-btn" id="stickerBtn" type="button"><span class="tb-ic">😊</span>ملصقات</button>
     <button class="tool-btn" id="themeBtn" type="button"><span class="tb-ic">🎨</span>ثيم وصورة الغرفة</button>
     <button class="tool-btn" id="callFriendBtn" type="button"><span class="tb-ic">📞</span>مكالمة خاصة</button>
-    <button class="tool-btn" id="lampBtn" type="button"><span class="tb-ic">🪔</span>المصباح السحري<span id="lampToolSub" style="display:block;font-size:10.5px;opacity:.85"></span></button>
     <button class="tool-btn" id="layoutBtn" type="button"><span class="tb-ic">🎙️</span><span id="layoutBtnTxt">إعدادات المايك</span></button>
     <button class="tool-btn" id="roomInfoBtn" type="button"><span class="tb-ic">ℹ️</span>معلومات الغرفة</button>
     <button class="tool-btn" id="roomSettingsBtn" type="button"><span class="tb-ic">⚙️</span>إعدادات الغرفة</button>
@@ -6646,19 +6641,6 @@
     </div>
   </div>
 </section>
-
-<!-- ============ MAGIC LAMP ============ -->
-<div class="overlay hidden" id="lampOverlay">
-  <div class="sheet" role="dialog" aria-label="المصباح السحري">
-    <h3>🪔 مصباح حلا السحري</h3>
-    <div id="lampBody"></div>
-    <div class="lamp-actions">
-      <button class="btn-ghost" id="lampClose" type="button">إغلاق</button>
-      <button class="btn-ghost" id="lampRulesBtn" type="button">📜 القواعد</button>
-      <button class="btn-primary" id="lampGiftBtn" type="button">🎁 ابعث هدية وضخّ طاقة</button>
-    </div>
-  </div>
-</div>
 
 <!-- ============ GIFT SHEET ============ -->
 <div class="overlay hidden" id="giftOverlay">
@@ -8177,7 +8159,6 @@
         delete moneyInFlight[opKey];
         if(res.data && res.data.ok){
           clearPendingOperation(opKey);
-          if(res.data.lamp) window.__halaLamp = res.data.lamp;
           if(res.data.balance != null) adoptServerBalance(res.data.balance);
           else if(res.data.coins != null) adoptServerBalance(res.data.coins);
           applyServerOwnership(res.data);
@@ -8337,7 +8318,10 @@
       node.setAttribute("playsinline", ""); node.preload = "auto";
       node.addEventListener("ended", finish);
       node.addEventListener("error", finish);
-      node.addEventListener("canplay", function(){ node.play().catch(function(){}); });
+      node.addEventListener("canplay", function(){
+        var pr = node.play();
+        if(pr && pr.catch) pr.catch(function(){ node.muted = true; node.play().catch(function(){}); });
+      });
     }
     node.className = "tg-media"; node.src = media; /* التحميل بيبلّش هون بس */
     var cap = document.createElement("div"); cap.className = "tg-cap";
@@ -9043,7 +9027,6 @@
     /* البانر والمستمعون والمصباح عناصر ثانوية: فشل أي واحد ما
        بيمنع المقاعد والشات من الظهور. */
     try{ if(typeof renderRoomBanner === "function") renderRoomBanner(); }catch(e){}
-    try{ if(typeof renderLampCorner === "function") renderLampCorner(); }catch(e){}
   }
   // Super admin: tapping any seat opens its management actions
   $("stage").addEventListener("click", function(e){
@@ -9100,7 +9083,6 @@
     /* كل خطوة لحالها: عطل ثانوي ما بيوقف رسم المقاعد/البانر/الشات
        ولا بيمنع الدخولية — الغرفة ما بتطلع خلفية فاضية أبداً. */
     try{ ensureSeatLayout(room); }catch(e){}
-    try{ lampState(room); }catch(e){}
     try{ renderSeats(); }catch(e){
       var seatsEl = $("seats");
       if(seatsEl){
@@ -9784,16 +9766,11 @@
         if(p.name === ME && myPhoto) return '<span class="lr-f"><img src="' + esc(safeImgSrc(myPhoto)) + '" alt="" /></span>';
         return '<span class="lr-f" style="background:' + p.color + '">' + esc(p.name.charAt(0)) + '</span>';
       }).join("");
-      var st = lampState(currentRoom);
       row.innerHTML = '<span class="lr-score">🏆 ' + fmtK(currentRoom.cupPoints || 0) + '</span>' +
         '<span class="lr-faces">' + faces + '</span>' +
         '<span class="lr-count">' + fmt(liveNames ? liveNames.length : (currentRoom.listeners || 0)) + ' 📶</span>' +
         '<button class="lr-lamp" id="listenerOnlineBtn" type="button" style="background:linear-gradient(135deg,rgba(124,58,237,.95),rgba(219,39,119,.9))">👥 المتصلون</button>' +
-        '<button class="lr-lamp" id="listenerBrowseBtn" type="button" style="background:linear-gradient(135deg,rgba(245,166,35,.95),rgba(219,39,119,.9))">🧭 تصفح</button>' +
-        '<button class="lr-lamp" id="listenerLampBtn" type="button">🪔 المصباح Lv.' + st.level + ' · ' +
-          Math.min(100, Math.floor(st.energy / lampTarget(st) * 100)) + '%</button>';
-      var lb = $("listenerLampBtn");
-      if(lb) lb.addEventListener("click", openLamp);
+        '<button class="lr-lamp" id="listenerBrowseBtn" type="button" style="background:linear-gradient(135deg,rgba(245,166,35,.95),rgba(219,39,119,.9))">🧭 تصفح</button>';
       var ob = $("listenerOnlineBtn");
       if(ob) ob.addEventListener("click", function(){ if(typeof openOnlineUsers === "function") openOnlineUsers(false); });
       var bb = $("listenerBrowseBtn");
@@ -9802,7 +9779,7 @@
       });
     }
   }
-  if($("agencyBanner")) $("agencyBanner").addEventListener("click", function(){ if(typeof openRoomInfo === "function") openRoomInfo(); else openLamp(); });
+  if($("agencyBanner")) $("agencyBanner").addEventListener("click", function(){ if(typeof openRoomInfo === "function") openRoomInfo();  });
 
   /* ---------- تبويبات الشات: الكل / الدردشة / هدايا ---------- */
   if($("chatTabs")) $("chatTabs").addEventListener("click", function(e){
@@ -9891,48 +9868,12 @@
     setTimeout(function(){ d.classList.add("out"); }, 2600);
     setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 3200);
   }
-  /* كل هدية بالغرفة: قلوب للمستلم + طاقة للمصباح + بانر ضخّ طاقة */
+  /* كل هدية بالغرفة: قلوب للمستلم بس — المصباح ملغي بأمر محمد */
   function onGiftEnergy(fromName, totalPrice, recipients, perRecipientValue){
     if(!currentRoom || !(totalPrice > 0)) return;
     var heartGain = Math.max(1, Math.ceil((perRecipientValue || totalPrice) / 10));
     (recipients || []).filter(Boolean).forEach(function(p){ addHearts(p, heartGain); });
-    var st = lampState(currentRoom);
-    var srv = (fromName === ME && window.__halaLamp) ? window.__halaLamp : null;
-    if(srv){
-      /* حالة الخادم هي الحقيقة: طاقة ضمن السقف ومساهمون حقيقيون */
-      window.__halaLamp = null;
-      st.level = Math.min(5, Math.max(1, srv.level || st.level));
-      st.energy = Math.min(srv.target || lampTarget(st), srv.energy || 0);
-      st.round = srv.round || st.round;
-      st.contrib = {};
-      (srv.contributors || []).forEach(function(c){ st.contrib[c.name] = c.value; });
-      if(srv.myContribution > 0) st.contrib[ME] = srv.myContribution;
-      if(srv.lastResult) st.lastResult = { at:srv.lastResult.at, level:srv.lastResult.level,
-        lines:["🪔 انفتح المصباح مستوى " + srv.lastResult.level + " — مكافأة الضربة الأخيرة <b>+" +
-          fmt(srv.lastResult.reward || 0) + " عملة</b> (10% من هدية " + fmt(srv.lastResult.triggerGift || 0) + ")."] };
-      saveLamp();
-      energyBanner(fromName, totalPrice);
-      renderSeats(); renderLampCorner();
-      if(srv.opened){
-        toast("🪔 انفتح المصباح! مكافأتك +" + fmt(srv.reward || 0) + " عملة (10% من هديتك) 🎉");
-        addNotification("🪔 مكافأة مصباح حلا", "انفتح المصباح وأخدت +" + fmt(srv.reward || 0) +
-          " عملة — 10% من قيمة هديتك " + fmt(totalPrice) + ".", "🪔", "rooms",
-          "lamp:" + (srv.lastResult ? srv.lastResult.at : Date.now()));
-        openLamp();
-      } else if(!$("lampOverlay").classList.contains("hidden")) renderLamp();
-      return;
-    }
-    /* بلا خادم (تجريبي): نفس القاعدة — سقف طاقة ومكافأة 10% من الهدية */
-    st.contrib[fromName] = (st.contrib[fromName] || 0) + totalPrice;
-    st.energy = Math.min(lampTarget(st), st.energy + totalPrice);
-    saveLamp();
-    energyBanner(fromName, totalPrice);
-    renderSeats(); renderLampCorner();
-    if(st.energy >= lampTarget(st)){
-      setTimeout(function(){ if(currentRoom) openLampReward(fromName, totalPrice); }, 900);
-    } else if(!$("lampOverlay").classList.contains("hidden")){
-      renderLamp();
-    }
+    renderSeats();
   }
   function lampRewards(st){
     /* المكافأة 10% من الهدية اللي فتحت المصباح — دائماً أقل من ثمنها */
@@ -10066,19 +10007,6 @@
       if(el) el.textContent = lampCountdown(lampState(currentRoom));
     }, 1000);
   }
-  if($("lampBtn")) $("lampBtn").addEventListener("click", openLamp);
-  if($("lampCorner")) $("lampCorner").addEventListener("click", openLamp);
-  if($("lampClose")) $("lampClose").addEventListener("click", function(){ $("lampOverlay").classList.add("hidden"); });
-  if($("lampOverlay")) $("lampOverlay").addEventListener("click", function(e){ if(e.target === this) this.classList.add("hidden"); });
-  if($("lampRulesBtn")) $("lampRulesBtn").addEventListener("click", function(){
-    lampRulesOpen = !lampRulesOpen;
-    renderLamp();
-  });
-  if($("lampGiftBtn")) $("lampGiftBtn").addEventListener("click", function(){
-    $("lampOverlay").classList.add("hidden");
-    var g = $("giftBtn"); if(g) g.click();
-  });
-
   /* ---------- Sound controls ---------- */
   $("soundBtn").addEventListener("click", function(){
     soundOn = !soundOn;
@@ -19448,6 +19376,16 @@
     liveSocket.on("gift", function(gv){
       if(!currentRoom || !liveJoined) return;
       if(gv.from === liveSocket.id) return;
+      /* HALA_GIFT_ROOM_FIX_V1: المرسل بيشوف الفيديو محلياً بعد الدفع،
+         وبث الخادم بيرجعله بنفس giftTxId — بلا هالسطر بيشتغل مرتين */
+      if(gv.from && String(gv.from).indexOf("server:") === 0 &&
+         typeof serverAccountId === "function" &&
+         String(gv.from).slice(7) === String(serverAccountId())) return;
+      if(gv.giftTxId){
+        window.__halaSeenGiftTx = window.__halaSeenGiftTx || {};
+        if(window.__halaSeenGiftTx[gv.giftTxId]) return;
+        window.__halaSeenGiftTx[gv.giftTxId] = 1;
+      }
       var fromName = gv.fromName || "ضيف";
       var toName = gv.to || (currentRoom.host ? currentRoom.host.name : "المضيف");
       var g = GIFTS.filter(function(x){ return x.id === gv.gift; })[0];
@@ -22421,8 +22359,6 @@
       }
       body.appendChild(rsRowBtn("👥", "المستخدمون المتصلون", "مين موجود بالغرفة هلأ", "",
         function(){ openOnlineUsers(true); }));
-      body.appendChild(rsRowBtn("🪔", "مصباح حلا السحري", "طاقة الهدايا والمكافآت", "",
-        function(){ rsCloseAll(); openLamp(); }));
       [["🧧","مغلف أحمر","envelopeBtn"],["❤️","نادي المعجبين","fanClubBtn"],
        ["🎮","ألعاب وفعاليات — كل الألعاب","__gamesPage__"],["😊","ملصقات","stickerBtn"],
        ["🎨","ثيم وصورة الغرفة","themeBtn"],["📞","مكالمة خاصة","callFriendBtn"],
@@ -33981,7 +33917,9 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 })();
 </script>
 
-<script>/*HALA_EXACT_11_GIFTS_V1*/window.HALA_EXACT_11_GIFTS_V1=1;</script><script>/*HALA_GIFTS_PRICE_10000_V1*/window.HALA_GIFTS_PRICE_10000_V1=1;</script></body>
+<script>/*HALA_EXACT_11_GIFTS_V1*/window.HALA_EXACT_11_GIFTS_V1=1;</script><script>/*HALA_GIFTS_PRICE_10000_V1*/window.HALA_GIFTS_PRICE_10000_V1=1;</script><script>/* HALA_GIFT_ROOM_FIX_V1 */window.HALA_GIFT_ROOM_FIX_V1=1;</script>
+<script>/* HALA_REMOVE_LAMP_V1 */window.HALA_REMOVE_LAMP_V1=1;try{localStorage.removeItem("hala-chat-lamp-v1")}catch(e){}</script>
+</body>
 <!-- ===== Three games 2026-12-20: auction / memory / timing. Separate cards+pages. ===== -->
 <style>
 #halaThree{position:fixed;inset:0;z-index:141;display:none;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0,#241056,#0c0722 55%,#07031a);color:#fff;font-family:inherit}
