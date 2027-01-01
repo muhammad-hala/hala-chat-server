@@ -647,7 +647,7 @@ function maintenanceOn(){
   if(process.env.MAINTENANCE_AUTO!=='0' && dbPool && dbHealthy===false) return true;
   return false;
 }
-const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|social-tasks\/request|admin\/social-tasks\/review|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|grant|levels100\/(adjust|refund)|salaries\/(config|generate|payout)))/;
+const MONEY_POST=/^\/(gifts\/send|topup\/(request|approve)|agent\/charge|purchase|account\/(purchase|state|coin-log)|store\/(purchase|vip|activate)|vip\/purchase|inventory\/buy|envelope\/(create|claim)|rewards\/claim|contest\/claim|social-tasks\/request|admin\/social-tasks\/review|mini\/play|casino\/|ledger$|levels\/xp|auth\/register|admin\/(user-action|withdraw-coins|grant|levels100\/(adjust|refund)|salaries\/(config|generate|payout)))/;
 app.use((req,res,next)=>{
   if(req.method==='POST' && maintenanceOn() && MONEY_POST.test(req.path)){
     return res.status(503).json({ok:false,error:'maintenance',message:MAINTENANCE_MSG});
@@ -931,6 +931,7 @@ function opLabel(e){
     case 'agent-topup': return '💳 شحن عن طريق وكيل'+(note?' — '+note:'');
     case 'contest-prize': return '🏆 جائزة مسابقة'+(note?' — '+note:'');
     case 'admin-adjust': case 'adjust': return '🛡️ تعديل رصيد من الإدارة';
+    case 'admin-withdraw': return '🏧 سحب رصيد من الإدارة';
     case 'account-state': return (!note||note==='مزامنة رصيد')?'🧾 عملية رصيد (سجل قديم)':note;
     case 'reward-quiz': return '❓ مكافأة تحدي الأسئلة';
     case 'reward-wheel': return '🎡 مكافأة عجلة الحظ';
@@ -2549,6 +2550,32 @@ app.post('/admin/special-id',(req,res)=>{ const auth=requireAuth(req,res); if(!a
  try{io.emit('profile-update',{id,targetId:id,specialId:newId,displayIdMode:displayMode,displayId:displayIdOf(id).displayId});}catch(e){}
  res.json({ok:true,id,specialId:newId,oldSpecialId:oldId,displayIdMode:displayMode,displayId:displayIdOf(id).displayId}); });
 app.post('/admin/user-profile',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(auth.role!=='owner') return res.status(403).json({ok:false,error:'بس المالك بيعدل ملف المستخدم'}); const id=String(req.body.id||''); const name=String(req.body.name||'').trim().slice(0,40); let photo=req.body.photo===undefined?undefined:req.body.photo; if(!id||!name) return res.status(400).json({ok:false,error:'الآيدي والاسم مطلوبين'}); if(id!=='1'&&!authAccounts[id]) return res.status(404).json({ok:false,error:'الحساب مو موجود'}); if(photo!==undefined&&photo!==null){ photo=String(photo); if(photo.length>600000||!(photo.startsWith('data:image/')||/^https:\/\//.test(photo))) return res.status(400).json({ok:false,error:'الصورة غير صالحة أو كبيرة'}); } if(authAccounts[id]) authAccounts[id].name=name; const acct=ensureAccount(id); acct.name=name; if(photo!==undefined){ acct.photo=photo; if(authAccounts[id]) authAccounts[id].photo=photo; } acct.updatedAt=Date.now(); audit('user-profile',id+' '+name); scheduleSave(); try{io.emit('profile-update',{id,targetId:id,name,photo:acct.photo||null});}catch(e){} res.json({ok:true,id,name,photo:acct.photo||null,coins:acct.coins}); });
+
+/* HALA_ADMIN_WITHDRAW_V1: owner/adjust-perm withdraw any amount (or all)
+   from any account. Ledger-recorded, idempotent, instant balance push.
+   Amount above balance is rejected (never silently clamped) unless all. */
+app.post('/admin/withdraw-coins',(req,res)=>{
+  const auth=requireAuth(req,res); if(!auth) return;
+  if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'});
+  const id=resolveAccountId(String(req.body.id||req.body.userId||'').trim());
+  if(!id||(id!=='1'&&!authAccounts[id])) return res.status(404).json({ok:false,error:'الحساب مو موجود'});
+  if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'});
+  const acct=ensureAccount(id); const before=Math.max(0,Math.floor(Number(acct.coins)||0));
+  const all=req.body.all===true||req.body.amount==='all';
+  let amount=all?before:Math.floor(Number(req.body.amount));
+  if(!Number.isFinite(amount)||amount<=0||amount>1e12) return res.status(400).json({ok:false,error:'اكتب مبلغ سحب صحيح أكبر من صفر',balance:before});
+  if(amount>before) return res.status(400).json({ok:false,error:'المبلغ أكبر من رصيد الحساب ('+before+')',balance:before});
+  const opId=opIdFromReq(req); const dup=processedResult('admin-withdraw',auth.id,opId);
+  if(dup) return res.json({...dup,duplicate:true});
+  const entryId=opId?('admin-withdraw:'+auth.id+':'+opId):('admin-withdraw:'+crypto.randomBytes(8).toString('hex'));
+  if(ledger.some(e=>e.id===entryId)){ const out={ok:true,id,withdrawn:amount,before,coins:acct.coins,entryId,duplicate:true}; rememberProcessed('admin-withdraw',auth.id,opId,out); return res.json(out); }
+  acct.coins=before-amount; acct.updatedAt=Date.now();
+  pushLedger({id:entryId,userId:id,amount:-amount,type:'admin-withdraw',note:String(req.body.note||'سحب من لوحة التحكم').slice(0,120),at:Date.now(),operationId:opId,by:String(auth.id),balanceAfter:acct.coins});
+  audit('withdraw',id+' -'+amount+' (before '+before+' after '+acct.coins+')');
+  notifyBalance(id,-amount,'admin-withdraw'); scheduleSave();
+  const out={ok:true,id,name:acct.name||authAccounts[id]?.name||'',withdrawn:amount,before,coins:acct.coins,entryId};
+  rememberProcessed('admin-withdraw',auth.id,opId,out); res.json(out);
+});
 app.post('/admin/diamonds',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,'adjust')) return res.status(403).json({ok:false,error:'forbidden'}); const id=resolveAccountId(String(req.body.id||req.body.userId||'').trim()); const amount=Math.floor(Number(req.body.amount)); if(!id||(id!=='1'&&!authAccounts[id])) return res.status(404).json({ok:false,error:'user not found'}); if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const opId=opIdFromReq(req); const dup=processedResult('admin-diamonds',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); const acct=ensureAccount(id); const before=acct.diamonds; const after=Math.max(0,before+amount); const applied=after-before; const entryId=opId?('admin-diamonds:'+auth.id+':'+opId):('admin-diamonds:'+crypto.randomBytes(8).toString('hex')); if(!ledger.some(e=>e.id===entryId)){ acct.diamonds=after; acct.updatedAt=Date.now(); pushLedger({id:entryId,userId:id,amount:applied,currency:'diamonds',type:'admin-diamonds',note:String(req.body.note||'admin').slice(0,120),at:Date.now(),operationId:opId,by:String(auth.id),diamondsAfter:after}); audit('diamonds',id+' '+(applied>0?'+':'')+applied); notifyBalance(id,0,'admin-diamonds'); scheduleSave(); } const out={ok:true,id,diamonds:acct.diamonds,applied,entryId}; rememberProcessed('admin-diamonds',auth.id,opId,out); res.json(out); });
 app.post('/admin/user-action',(req,res)=>{ const auth=requireAuth(req,res); if(!auth) return; if(!hasPerm(auth,req.body.action==='adjust'?'adjust':'ban')) return res.status(403).json({ok:false,error:'forbidden'}); const id=resolveAccountId(String(req.body.id||'').trim())||String(req.body.id||''); const action=String(req.body.action||''); if(id==='1'&&auth.role!=='owner') return res.status(403).json({ok:false,error:'forbidden'}); if(!id||(id==='1'&&action!=='adjust')) return res.status(400).json({ok:false,error:'invalid id'}); if((action==='ban'||action==='unban')&&!authAccounts[id]) return res.status(404).json({ok:false,error:'account not found'}); /* HALA_BAN_FIX2_V1 */ if(action==='ban'){ const mins=Math.max(0,Math.floor(Number(req.body.minutes)||0)); banned[id]={at:Date.now(),until:mins?Date.now()+mins*60000:null,reason:String(req.body.reason||'').slice(0,120)}; audit('ban',id); scheduleSave(); try{kickBannedSockets(id);}catch(e){} } else if(action==='unban'){ delete banned[id]; audit('unban',id); scheduleSave(); } else if(action==='adjust'){ const amount=Math.floor(Number(req.body.amount)); if(!Number.isFinite(amount)||amount===0||Math.abs(amount)>1e9) return res.status(400).json({ok:false,error:'invalid amount'}); const opId=opIdFromReq(req); const dup=processedResult('admin-adjust',auth.id,opId); if(dup) return res.json({...dup,duplicate:true}); const entryId=opId?('admin-adjust:'+auth.id+':'+opId):crypto.randomBytes(8).toString('hex'); const acct=ensureAccount(id); if(!ledger.some(e=>e.id===entryId)){ acct.coins=Math.max(0,(acct.coins||0)+amount); acct.updatedAt=Date.now(); pushLedger({id:entryId,userId:id,amount,type:'admin-adjust',note:'admin',at:Date.now(),operationId:opId,by:String(auth.id)}); audit('adjust',id+' '+(amount>0?'+':'')+amount); notifyBalance(id,amount,'admin-adjust'); } const out={ok:true,id,banned:!!banned[id],coins:acct.coins}; rememberProcessed('admin-adjust',auth.id,opId,out); return res.json(out); } else return res.status(400).json({ok:false,error:'unknown action'}); res.json({ok:true,id,banned:!!isBanned(id),banUntil:banned[id]?.until||null,coins:accounts[id]?accounts[id].coins:null}); });
 

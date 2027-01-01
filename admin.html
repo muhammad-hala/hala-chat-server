@@ -6,7 +6,7 @@
 <section id="panel" class="hidden"><nav><button onclick="loadAll()">🔄 تحديث</button><button onclick="downloadBackup()">⬇️ نسخة احتياطية</button><button onclick="logout()">خروج</button></nav>
 <div id="alerts"></div>
 <div class="card" id="sec-dashboard"><h2>نظرة عامة</h2><div class="grid" id="stats"></div><h3>الهدايا آخر 14 يوم</h3><div class="bar" id="chart"></div><div style="height:26px"></div></div>
-<div class="card" id="sec-currency"><h2>شحن يدوي</h2><input id="mid" inputmode="numeric" placeholder="آيدي الحساب (مثال 1)"><input id="mcoins" inputmode="numeric" placeholder="عدد العملات"><button style="width:100%" onclick="manualTopup()">تأكيد الشحن</button><p id="mmsg" class="muted"></p></div>
+<div class="card" id="sec-currency"><h2>شحن وسحب يدوي</h2><input id="mid" inputmode="numeric" placeholder="آيدي الحساب (مثال 1)"><input id="mcoins" inputmode="numeric" placeholder="عدد العملات"><button style="width:100%" onclick="manualTopup()">تأكيد الشحن</button><button style="width:100%;background:linear-gradient(135deg,#dc2626,#7f1d1d)" onclick="manualWithdraw(this,false)">🏧 سحب المبلغ من الحساب</button><button style="width:100%;background:#374151" onclick="manualWithdraw(this,true)">🏧 سحب كل الرصيد</button><p id="mmsg" class="muted"></p></div> <!-- HALA_ADMIN_WITHDRAW_V1 -->
 <div class="card" id="sec-online"><h2>🟢 المتصلون الآن</h2><div id="onlineList" class="muted">—</div></div>
 <div class="card" id="sec-users"><h2>الحسابات</h2><input id="q" placeholder="ابحث بالاسم أو الآيدي" oninput="renderAccounts()"><select id="filter" onchange="renderAccounts()"><option value="all">الكل</option><option value="online">المتصلون الآن</option><option value="banned">المحظورون</option></select><div id="accounts" class="muted">—</div></div>
 <div class="card" id="sec-special-ids"><h2>👑 الآيديات المميزة بالأحرف</h2><input id="specialQ" placeholder="ابحث بالاسم أو الآيدي الرقمي أو المميز" oninput="renderSpecialIds()"><div id="specialIds" class="muted">—</div><h3>سجل تدقيق الآيدي المميز</h3><div id="specialAudit" class="muted">—</div></div>
@@ -107,7 +107,7 @@ $('rooms').innerHTML=DATA.rooms.length?DATA.rooms.map(r=>`<div class="row"><span
 $('reports').innerHTML=DATA.reports.length?DATA.reports.map(r=>`<div class="row"><span>${esc(r.reason||r.text||'بلاغ')}<br><span class="muted">${esc(r.reporterName||'')} ← ${esc(r.targetName||r.targetId||'')}</span></span><span>${r.status==='open'?`<button class="small" onclick="closeReport('${esc(r.id)}')">إغلاق</button>`:esc(r.status)}</span></div>`).join(''):'ما في بلاغات';
 $('audit').innerHTML=DATA.audit.length?DATA.audit.map(a=>`<div class="row"><span>${esc(a.action)} ${esc(a.detail)}</span><span class="muted">${new Date(a.at).toLocaleString('ar')}</span></div>`).join(''):'لسا ما عملت عمليات من اللوحة';}
 function renderAccounts(){if(!DATA)return;const q=$('q').value.trim(),f=$('filter').value,onlineIds=new Set(DATA.online.map(u=>String(u.userId||u.id||'')));let list=DATA.accounts.filter(a=>(!q||a.name.includes(q)||String(a.id).includes(q)||String(a.specialId||'').toLowerCase().includes(q.toLowerCase()))&&(f==='all'||(f==='banned'&&a.banned)||(f==='online'&&onlineIds.has(String(a.id)))));
-$('accounts').innerHTML=list.length?list.map(a=>{const on=DATA.online.find(u=>String(u.userId||u.id||'')===String(a.id));return `<div class="row"><span class="clickable" onclick="openUser('${esc(a.id)}')">${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="">`:''}<b>${esc(a.name)}</b> ID ${esc(a.displayId||a.id)}${a.displayIdMode==='special'?' 👑':''} ${a.banned?'🚫':''}<br><span class="muted">رصيد ${fmt(a.coins)} · 💎 ${fmt(a.diamonds||0)} · دخل بـ${esc(a.entryMethod||'')} · آخر دخول ${a.lastLogin?new Date(a.lastLogin).toLocaleString('ar'):'—'}${a.banUntil?' · حظر حتى '+new Date(a.banUntil).toLocaleString('ar'):''} ${on?`· أونلاين ${esc(on.meta?.country||'')} ${esc(devModel(devInfo(a,on)))} · ${esc(devNetwork(devInfo(a,on)))} · IP ${esc(on.ip||'—')}`:''}</span></span><span><button class="small" onclick="openUser('${esc(a.id)}')">👤 ملفه</button> <button class="small" onclick="adjust('${esc(a.id)}')">± رصيد</button> <button class="small" onclick="adjustDiamonds('${esc(a.id)}')">💎 ± ماس</button> ${a.banned?'':`<select id="ban-hours-${esc(a.id)}" class="small"><option value="24">يوم</option><option value="168">أسبوع</option><option value="720">شهر</option><option value="0">دائم</option></select>`} <button class="small" onclick="banToggle('${esc(a.id)}',${a.banned},this)">${a.banned?'فك حظر':'حظر الحساب'}</button></span></div>`}).join(''):'ما انوجد حساب';}
+$('accounts').innerHTML=list.length?list.map(a=>{const on=DATA.online.find(u=>String(u.userId||u.id||'')===String(a.id));return `<div class="row"><span class="clickable" onclick="openUser('${esc(a.id)}')">${a.photo?`<img class="avatar" src="${esc(a.photo)}" alt="">`:''}<b>${esc(a.name)}</b> ID ${esc(a.displayId||a.id)}${a.displayIdMode==='special'?' 👑':''} ${a.banned?'🚫':''}<br><span class="muted">رصيد ${fmt(a.coins)} · 💎 ${fmt(a.diamonds||0)} · دخل بـ${esc(a.entryMethod||'')} · آخر دخول ${a.lastLogin?new Date(a.lastLogin).toLocaleString('ar'):'—'}${a.banUntil?' · حظر حتى '+new Date(a.banUntil).toLocaleString('ar'):''} ${on?`· أونلاين ${esc(on.meta?.country||'')} ${esc(devModel(devInfo(a,on)))} · ${esc(devNetwork(devInfo(a,on)))} · IP ${esc(on.ip||'—')}`:''}</span></span><span><button class="small" onclick="openUser('${esc(a.id)}')">👤 ملفه</button> <button class="small" onclick="adjust('${esc(a.id)}')">± رصيد</button> <input id="wd-${esc(a.id)}" inputmode="numeric" placeholder="مبلغ السحب" style="width:110px;padding:8px"> <button class="small" style="background:linear-gradient(135deg,#dc2626,#7f1d1d)" onclick="withdrawCoins('${esc(a.id)}',this,false)">🏧 سحب</button> <button class="small" style="background:#374151" onclick="withdrawCoins('${esc(a.id)}',this,true)">سحب الكل</button> <button class="small" onclick="adjustDiamonds('${esc(a.id)}')">💎 ± ماس</button> ${a.banned?'':`<select id="ban-hours-${esc(a.id)}" class="small"><option value="24">يوم</option><option value="168">أسبوع</option><option value="720">شهر</option><option value="0">دائم</option></select>`} <button class="small" onclick="banToggle('${esc(a.id)}',${a.banned},this)">${a.banned?'فك حظر':'حظر الحساب'}</button></span></div>`}).join(''):'ما انوجد حساب';}
 
 let CURUSER=null,CURPHOTO=null;
 const dt=v=>v?new Date(v).toLocaleString('ar'):'—';
@@ -137,6 +137,37 @@ try{const j=await api('/admin/special-id',{method:'POST',body:JSON.stringify({id
 async function revokeSpecialId(id){if(!confirm('سحب الآيدي المميز عن ID '+id+'؟'))return;try{await api('/admin/special-id',{method:'POST',body:JSON.stringify({id,revoke:true})});await loadAll(true)}catch(e){alert('❌ '+e.message)}}
 async function manualTopup(){const id=norm($('mid').value),amount=Number(norm($('mcoins').value));if(!id||!amount)return alert('اكتب الآيدي وعدد العملات');if(!confirm('شحن '+fmt(amount)+' عملة لآيدي '+id+'؟'))return;try{const j=await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'adjust',amount})});$('mmsg').textContent='✅ تم الشحن، الرصيد الآن '+fmt(j.coins);loadAll()}catch(e){$('mmsg').textContent='❌ ما تم الشحن: '+(e.message==='unauthorized'?'سجّل خروج ودخول من جديد':e.message)}}
 async function adjust(id){const v=prompt('كم عملة أضيف؟ رقم سالب للخصم');if(!v)return;try{await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'adjust',amount:Number(v)})});loadAll()}catch(e){alert('ما تمت العملية')}}
+
+/* HALA_ADMIN_WITHDRAW_V1: two-tap confirm (prompt/confirm unreliable on phone) */
+async function doWithdraw(id,amount,all){
+  const j=await api('/admin/withdraw-coins',{method:'POST',body:JSON.stringify({id,amount:all?undefined:amount,all:!!all,operationId:'withdraw-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)})});
+  alert('🏧 انسحب '+fmt(j.withdrawn)+' من حساب '+id+'\nالرصيد قبل: '+fmt(j.before)+'\nالرصيد الآن: '+fmt(j.coins));
+  await loadAll(); return j;
+}
+function armWithdraw(btn,label,fn){
+  if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.textContent=label;fn();return;}
+  btn.dataset.armed='1';const old=btn.textContent;btn.textContent='متأكد؟ اضغط مرة تانية للتأكيد';
+  setTimeout(()=>{if(btn.dataset.armed==='1'){btn.dataset.armed='';btn.textContent=old;}},6000);
+}
+async function withdrawCoins(id,btn,all){
+  const inp=document.getElementById('wd-'+id);
+  const amount=all?0:Number(norm(inp?inp.value:''));
+  if(!all&&(!amount||amount<=0))return alert('اكتب مبلغ السحب جنب الحساب أول');
+  armWithdraw(btn,all?'سحب الكل':'🏧 سحب',async()=>{
+    try{btn.disabled=true;await doWithdraw(id,amount,all);}catch(e){alert('ما انسحب: '+e.message);}
+    finally{btn.disabled=false;}
+  });
+}
+async function manualWithdraw(btn,all){
+  const id=norm($('mid').value),amount=Number(norm($('mcoins').value));
+  if(!id)return alert('اكتب آيدي الحساب أول');
+  if(!all&&(!amount||amount<=0))return alert('اكتب مبلغ السحب أول');
+  armWithdraw(btn,all?'🏧 سحب كل الرصيد':'🏧 سحب المبلغ من الحساب',async()=>{
+    try{btn.disabled=true;const j=await doWithdraw(id,amount,all);$('mmsg').textContent='🏧 انسحب '+fmt(j.withdrawn)+' من '+id+'، الرصيد الآن '+fmt(j.coins);}
+    catch(e){$('mmsg').textContent='❌ ما انسحب: '+e.message;}
+    finally{btn.disabled=false;}
+  });
+}
 async function adjustDiamonds(id){const v=prompt('كم ماسة أضيف؟ رقم سالب للخصم');if(!v)return;try{const j=await api('/admin/diamonds',{method:'POST',body:JSON.stringify({id,amount:Number(v),operationId:'diamonds-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})});alert('💎 الماس الآن '+fmt(j.diamonds));loadAll()}catch(e){alert('ما تمت العملية: '+e.message)}} /* HALA_DIAMONDS_V1 */
 async function banToggle(id,banned,btn){try{if(btn){btn.disabled=true;btn.textContent='عم ينفذ…'}if(banned){const j=await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'unban'})});if(j.banned)throw new Error('لسا محظور');alert('انفك حظر الحساب '+id)}else{const sel=document.getElementById('ban-hours-'+id);const h=sel?Number(sel.value):24;const j=await api('/admin/user-action',{method:'POST',body:JSON.stringify({id,action:'ban',minutes:Math.round(h*60)})});if(!j.banned)throw new Error('الخادم ما أكد الحظر');alert('انحظر الحساب '+id+' 🚫')}await loadAll()}catch(e){alert('ما انحظر الحساب: '+e.message);if(btn){btn.disabled=false;btn.textContent=banned?'فك حظر':'حظر الحساب'}}} /* HALA_BAN_FIX2_V1 */
 async function decideTopup(id,reject){try{await api('/topup/approve',{method:'POST',body:JSON.stringify({id,reject})});loadAll()}catch(e){alert('ما تمت العملية')}}
