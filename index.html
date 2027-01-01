@@ -3560,6 +3560,7 @@
   .bnav-create{ flex:0 0 66px; width:66px; }
   .bnav-create .bn-plus{ width:52px; height:52px; margin-top:-24px; }
   /* بالغرفة بيحلّ الشريط الذهبي محله، وبصفحات الإدارة ما بيظهر */
+  body:has(#viewMessages:not(.hidden)) #bottomNav,
   body:has(#roomView:not(.hidden)) #bottomNav,
   body:has(.portal-page:not(.hidden)) #bottomNav{ display:none; }
   /* الغرفة وشريطها الذهبي على قد الشاشة، والشريط لاصق بالأسفل المرئي */
@@ -5560,14 +5561,14 @@
     <button class="nav-tab" data-view="notifications">🔔 الإشعارات <span class="nav-dot hidden" id="notifNavDot"></span></button>
   </nav>
 
-  <div id="viewRooms"><div id="halaAdminBanner" hidden style="margin:10px;padding:12px;border-radius:14px;background:#241a45;border:1px solid rgba(255,215,130,.45);color:#fff;text-align:center"></div><div id="halaAdminAds" hidden style="margin:10px;gap:8px"></div><div id="halaAdminThemes" hidden></div><div id="halaAdminPosts" hidden></div><div id="halaAdminVideo" hidden></div>
+  <div id="viewRooms">
   <section class="lobby-hero" aria-label="أبطال حلا شات">
     <div class="lh-top">
       <div>
         <div class="lh-brand">حلا شات</div>
         <button class="lh-live" id="lobbyLive" type="button" title="حالة الاتصال بالخادم"><i></i><span id="lobbyLiveTxt">غرف مباشرة الآن</span></button>
       </div>
-      <span class="lh-coins" title="رصيد عملاتك">🪙 <span id="lobbyCoins">—</span></span><span class="lh-coins" title="رصيد الماس">💎 <span id="lobbyDiamonds">0</span></span>
+      <span class="lh-coins" title="رصيد عملاتك">🪙 <span id="lobbyCoins">—</span></span><span class="lh-coins" title="رصيد الماس">💎 <span id="lobbyDiamonds">—</span></span>
       <button class="lh-icon" id="lobbySearchBtn" type="button" aria-label="بحث بالآيدي" title="بحث">🔍</button>
       <button class="lh-icon" type="button" data-go-view="browse" aria-label="تصفح كل أقسام التطبيق" title="تصفح التطبيق">🧭</button>
       <button class="lh-icon" type="button" data-go-view="notifications" aria-label="الإشعارات" title="الإشعارات">🔔<span class="lh-badge hidden" id="lobbyNotifBadge">0</span></button>
@@ -5798,7 +5799,7 @@
 
   <!-- ============ MESSAGES VIEW ============ -->
   <div id="viewMessages" class="hidden">
-    <div class="sec-title">💬 رسائلي الخاصة</div>
+    <div class="sec-title"><button class="icon-btn" id="messagesBack" aria-label="رجوع" style="margin-inline-end:8px">›</button>💬 الرسائل</div>
     <div id="convList"></div>
     <div id="threadView" class="hidden">
       <div class="thread-head">
@@ -5835,7 +5836,7 @@
       <div class="hs-bal">رصيدك <span class="hs-coins" id="hsCoins">—</span> عملة
         <button type="button" id="hsChargeBtn">اشحن</button>
       </div>
-      <div id="halaAdminStore" hidden></div><div class="hs-tabs" id="hsTabs" role="tablist" aria-label="أقسام المتجر"></div>
+      <div class="hs-tabs" id="hsTabs" role="tablist" aria-label="أقسام المتجر"></div>
       <div class="hs-grid" id="hsGrid"></div>
       <div class="hs-bag hidden" id="hsBagBox">
         <h3>🎒 حقيبتي — مشترياتي المفعّلة</h3>
@@ -5873,7 +5874,7 @@
           <button class="games-tab on" id="gamesTabGames" type="button" role="tab" aria-selected="true">لعبة</button>
           <button class="games-tab" id="gamesTabEvents" type="button" role="tab" aria-selected="false">الفعاليات</button>
         </div>
-        <div class="games-bal" title="رصيد عملاتك">🪙 <span id="gamesCoins">—</span><small>عملة</small></div>
+        <div class="games-bal" title="رصيد عملاتك">🪙 <span id="gamesCoins">124,500</span><small>عملة</small></div>
       </div>
       <p class="games-note">ألعاب حلا شات ب<b>عملات افتراضية فقط</b> من رصيدك بالتطبيق — بدون أي مال حقيقي، والمردود ما بيتحوّل لفلوس. الرهان بينخصم من رصيدك المحفوظ والمردود بينضاف إله فوراً، واحتمالات الفوز معروضة بكل لعبة قبل ما تلعب. العب على قدّك واستمتع 🎮</p>
       <div class="games-stats" aria-label="إحصائيات لعبك بهالجلسة">
@@ -5901,7 +5902,7 @@
   <div class="overlay hidden" id="gameOverlay">
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
       <h3 id="gameTitle">🎮 لعبة</h3>
-      <div class="bal">رصيدك: <b id="gameCoins">—</b> عملة افتراضية · الرهان بينخصم والمردود بينضاف لرصيدك المحفوظ</div>
+      <div class="bal">رصيدك: <b id="gameCoins">124,500</b> عملة افتراضية · الرهان بينخصم والمردود بينضاف لرصيدك المحفوظ</div>
       <div class="game-stage" id="gameStage"></div>
       <div class="game-result" id="gameResult">اختر رهانك واضغط «العب» — بالتوفيق 🍀</div>
       <div class="bet-row" id="gameBetRow">
@@ -5991,7 +5992,7 @@
         <button class="wallet-card" id="meWalletBtn" type="button">
           <span class="wc-ic" aria-hidden="true">🪙</span>
           <b>محفظة</b>
-          <span class="wc-bal" id="meWalletCoins">—</span> <span>عملة · 💎 <span id="meWalletDiamonds">0</span> ماس (محفظة الألماس: 60% من قيمة الهدايا اللي بتوصلك) · اضغط للشحن</span> <!-- HALA_DIAMONDS_GIFT_V1 -->
+          <span class="wc-bal" id="meWalletCoins">—</span> <span>عملة · 💎 <span id="meWalletDiamonds">—</span> ماس (محفظة الألماس: 60% من قيمة الهدايا اللي بتوصلك) · اضغط للشحن</span> <!-- HALA_DIAMONDS_GIFT_V1 -->
         </button>
         <button class="vip-me-card" id="meVipBtn" type="button">
           <span class="wc-ic" aria-hidden="true">👑</span>
@@ -6102,7 +6103,7 @@
         <div id="myFanTopList" style="position:relative;z-index:1;margin-top:10px"></div>
       </div>
       <div class="stat-grid">
-        <div class="stat"><b id="statCoins">—</b><span>عملة</span></div>
+        <div class="stat"><b id="statCoins">124,500</b><span>عملة</span></div>
         <button class="stat" type="button" data-social-list="followers" aria-label="قائمة متابعيني"><b id="statFollowers">0</b><span>متابِع</span></button>
         <button class="stat" type="button" data-social-list="following" aria-label="قائمة من أتابعهم"><b id="statFollowing">0</b><span>أتابعهم</span></button>
         <div class="stat"><b id="statGifts">0</b><span>هدية أرسلتها</span></div>
@@ -7068,7 +7069,7 @@
       </div>
       <div class="mp3-vol"><span>🔊</span><input type="range" class="mp3-range" id="songVol" min="0" max="100" value="90" aria-label="مستوى الصوت" /></div>
     </div>
-    <div id="halaAdminSongs"></div><div class="music-sec">🎼 موسيقى جاهزة من حلا شات</div>
+    <div class="music-sec">🎼 موسيقى جاهزة من حلا شات</div>
     <div class="synth-row" id="synthChips">
       <button class="synth-chip" data-style="tarab" type="button">🎵 طرب</button>
       <button class="synth-chip" data-style="calm" type="button">🌿 روقان</button>
@@ -7697,18 +7698,10 @@
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
   }
-  var displayCoins = null;   // قيمة العرض: تعيين من الخادم بس، ما بتنجمع محلياً أبداً
-  function setDisplayCoins(serverCoins){
-    var v = parseCoins(serverCoins);
-    if(v === null) return false;
-    displayCoins = v; balanceKnown = true;   // تعيين، مو إضافة
-    return true;
-  }
-  function balanceDisp(){ return (balanceKnown && displayCoins !== null) ? fmt(displayCoins) : "—"; }
   window.HALA_DIAMONDS_V1=1; window.HALA_DIAMONDS_GIFT_V1=1; var displayDiamonds=0;
   window.HALA_SET_DIAMONDS=function(v){ var n=Math.max(0,Math.floor(Number(v)||0)); displayDiamonds=n; ["lobbyDiamonds","meWalletDiamonds"].forEach(function(id){var el=$(id); if(el) el.textContent=fmt(n);}); };
   function updateCoins(){
-    var disp = balanceDisp();
+    var disp = balanceKnown ? fmt(coins) : "—";
     ["coinCount","sheetCoins","shopCoins","statCoins","lobbyCoins","gamesCoins",
      "gameCoins","hsCoins","meWalletCoins","agentsCoins","topupMyCoins","envCoins",
      "pageCoins","hcgBal","hfBal","htBal"].forEach(function(id){
@@ -7777,7 +7770,6 @@
   }
   function persistLocalAccount(){
     if(!myRole) return;   // زائر لسا ما أنشأ حسابه: ما بينحفظ شي باسمه
-    if(!balanceKnown) return;   // قبل رد الخادم ما منكتب رصيداً محلياً فوق المحفوظ
     /* ما منكتب فوق نسخة جهاز أحدث بحالة أقدم — إلا إذا وقتها بالمستقبل
        (ساعة جهاز متقدمة)، فوقتها حالتنا المدموجة هي اللي بتنحفظ */
     if(localAccount && localAccount.updatedAt > accountUpdatedAt &&
@@ -7810,20 +7802,15 @@
        : localAccount.id === myAccountId)){
     /* نسخة الجهاز بتنقرأ بس إذا هي لحساب هالجهاز نفسه — حساب جديد ما
        بيورث رصيد محمد ولا اسمه ولا صورته أبداً */
-    /* الرصيد مصدره الخادم بس: رصيد الجهاز القديم ما بينعرض أبداً
-       (كان ممكن يكون مضاعفاً من فرق قديم) — بيضل «—» حتى يرد الخادم.
-       الاسم والصورة بس بينقرأوا من الجهاز. الفرق المحلي القديم بينلغى:
-       العمليات المالية بتنحسم بالخادم، وفرق قديم فوق رصيد الخادم
-       هو اللي ضاعف الرقم بأول تحميل. */
-    coins = 0; balanceKnown = false; displayCoins = null;
-    try{ var _scrub = JSON.parse(localStorage.getItem(ACCOUNT_LS_KEY) || "null");
-      if(_scrub){ _scrub.coins = 0; _scrub.pendingDelta = 0;
-        localStorage.setItem(ACCOUNT_LS_KEY, JSON.stringify(_scrub)); } }catch(e){}
+    coins = localAccount.coins; balanceKnown=true;
     ME = localAccount.name;
     myPhoto = localAccount.photo;
     accountUpdatedAt = Math.min(localAccount.updatedAt, Date.now());
-    unsyncedCoinDelta = 0;
-    carryLocalBalance = false;
+    unsyncedCoinDelta = localAccount.pendingDelta || 0;
+    /* نسخة قديمة بلا سجل فروقات: رصيد الجهاز ممكن يحمل تغييرات لسا ما
+       وصلت للخادم، فأول دمج بياخد الأكبر بين الجهاز والخادم — الشحن
+       اللي نزل على الخادم (متل ٥٠ مليون) بيكسب دائماً إذا هو الأكبر */
+    carryLocalBalance = !localAccount.hasPendingDelta;
   } else {
     localAccount = null;
   }
@@ -7860,7 +7847,6 @@
   var lastFocusSyncAt = 0;
 
   function flushLocalCoinDelta(){
-    if(!balanceKnown){ prevCoins = coins; unsyncedCoinDelta = 0; return false; }
     if(coins !== prevCoins){
       unsyncedCoinDelta += coins - prevCoins;
       prevCoins = coins;
@@ -7949,7 +7935,6 @@
     return accountFetchPromise;
   }
   /* دمج حالة الخادم: رصيده أساس، وفرقك المحلي بيتركّب فوقه */
-  var lastBalanceSyncKey = "";
   function mergeServerState(state, isRefresh){
     flushLocalCoinDelta();
     var coinsBefore = coins, nameBefore = ME, photoBefore = myPhoto;
@@ -7960,19 +7945,12 @@
     var serverAt = state ? parseAt(state.updatedAt) : 0;
     var gain = 0;
     if(!serverHas){
-      /* الخادم فاضي: ما منزرع رصيداً من الجهاز ولا منحوّل الرصيد كله
-         لفرق محلي (هاد اللي ضاعف الرقم لاحقاً) — بيضل «—» حتى يرد */
-      unsyncedCoinDelta = 0;
+      /* الخادم فاضي أو تصفّر بعد إعادة نشر: حالتك من الجهاز بتنزرع
+         عنده متل ما هي، وما منرجع للرصيد الابتدائي أبداً */
+      unsyncedCoinDelta = coins;
       carryLocalBalance = false;
       lastSyncedCoins = null; lastSyncedName = null; lastSyncedPhoto = null;
     } else {
-      var syncKey = serverAccountId() + "|" + serverCoins + "|" + serverAt;
-      if(balanceKnown && displayCoins === serverCoins && lastSyncedCoins === serverCoins &&
-         unsyncedCoinDelta === 0 && syncKey === lastBalanceSyncKey){
-        return;   // مزامنة مكررة بنفس قيمة الخادم: ما في شي ينعاد أو ينجمع
-      }
-      lastBalanceSyncKey = syncKey;
-      setDisplayCoins(serverCoins);
       var externalDelta = lastSyncedCoins === null ? null : serverCoins - lastSyncedCoins;
       /* خادم رجّع الافتراضي كاملاً بعد ما كان عندك رصيد حقيقي مؤكد:
          هاد تصفير خادم مو شحن ولا صرف، وحالتك بتضل وبتنزرع من جديد */
@@ -7980,12 +7958,18 @@
         (!serverName || serverName === DEFAULT_NAME) && !serverPhoto &&
         coins !== DEFAULT_COINS && unsyncedCoinDelta === 0 && !carryLocalBalance &&
         lastSyncedCoins !== null && lastSyncedCoins !== DEFAULT_COINS;
-      if(lastSyncedCoins === null){
-        /* أول مزامنة: رصيد الخادم متل ما هو بالضبط، بلا أي فرق محلي
-           فوقه — مصدر واحد للرصيد بكل الشاشات من أول فتح */
+      if(serverReset){
+        unsyncedCoinDelta = coins - serverCoins;
+      } else if(lastSyncedCoins === null && serverCoins - coins > 1000000){
+        /* أول مزامنة موثوقة بعد تغيير آيدي/توكن قديم: رصيد الخادم
+           أكبر بكتير من المعروض (شحن أدمن متراكم)، فبينزل كاملاً
+           متل ما هو باللوحة، وفرق محلي قديم ما بيخصم منه شي */
         coins = serverCoins;
         unsyncedCoinDelta = 0;
-      } else if(serverReset){
+      } else if(carryLocalBalance && lastSyncedCoins === null){
+        /* أول دمج لنسخة جهاز قديمة بلا سجل فروقات: الأكبر بيكسب،
+           فشحن الخادم بينزل فوراً ورصيد جهاز أعلى ما بيضيع */
+        coins = Math.max(serverCoins, coins);
         unsyncedCoinDelta = coins - serverCoins;
       } else {
         coins = Math.max(0, serverCoins + unsyncedCoinDelta);
@@ -8051,15 +8035,9 @@
     if(accountDirty) scheduleAccountSave();
   }
   /* رصيد جاهز من الخادم (رد هدية أو اعتماد شحن): هو المرجع فوراً */
-  function adoptServerBalance(bal){
+  function adoptServerBalance(bal){ balanceKnown=true;
     var serverCoins = parseCoins(bal);
     if(serverCoins === null || !myRole) return false;
-    if(balanceKnown && displayCoins === serverCoins && lastSyncedCoins === serverCoins &&
-       unsyncedCoinDelta === 0 && coins === serverCoins){
-      return true;   // تحديث مكرر (سوكت مزدوج/مزامنة مكررة): تعيين موجود، بلا جمع
-    }
-    if(!balanceKnown){ unsyncedCoinDelta = 0; prevCoins = 0; coins = 0; }
-    setDisplayCoins(serverCoins);
     flushLocalCoinDelta();
     var gain = lastSyncedCoins === null
       ? Math.max(0, serverCoins - coins) : serverCoins - lastSyncedCoins;
@@ -8355,7 +8333,7 @@
       node.addEventListener("error", finish);
     } else {
       node = document.createElement("video");
-      node.muted = true; node.autoplay = true; node.playsInline = true;
+      node.muted = false; node.autoplay = true; node.playsInline = true;
       node.setAttribute("playsinline", ""); node.preload = "auto";
       node.addEventListener("ended", finish);
       node.addEventListener("error", finish);
@@ -8606,7 +8584,6 @@
         if(gen !== accountSyncGen || Number(saveId) !== Number(serverAccountId())){ finish(500); return; }
         var st = data && data.state ? data.state : data;
         var returned = st ? parseCoins(st.coins != null ? st.coins : st.balance) : null;
-        if(returned !== null) setDisplayCoins(returned);
         if(returned !== null && returned !== coinsSent){
           /* الخادم ركّب فرقك فوق أساس أحدث (شحن وصل بنص الحفظ)
              أو صحّح الرصيد: رصيده هو المرجع، وفرقك اللي صار أثناء
@@ -8618,7 +8595,6 @@
           prevCoins = coins;
           noteBalanceGain(returned - coinsSent, returned);
         } else {
-          setDisplayCoins(coinsSent);
           lastSyncedCoins = coinsSent;
           unsyncedCoinDelta -= deltaSent;
         }
@@ -8640,12 +8616,8 @@
   };
   /* إشعار فوري من الخادم بعد شحن أدمن/وكيل/هدية: الرصيد الكامل
      بينزل بنفس اللحظة بلا انتظار فحص الـ١٥ ثانية */
-  var lastBalanceUpdateKey = "", lastBalanceUpdateAt = 0;
   window.HALA_ON_BALANCE_UPDATE = function(d){
     if(!d || !myRole) return;
-    var _bk = (d.userId || d.id || "") + "|" + (d.coins != null ? d.coins : d.balance) + "|" + (d.type || "");
-    if(_bk === lastBalanceUpdateKey && Date.now() - lastBalanceUpdateAt < 3000) return;
-    lastBalanceUpdateKey = _bk; lastBalanceUpdateAt = Date.now();
     if(d.type) window.__halaBalanceType = String(d.type); if(d.diamonds!=null&&window.HALA_SET_DIAMONDS) window.HALA_SET_DIAMONDS(d.diamonds);
     var uid = Number(d.userId || d.id || 0);
     if(uid && uid !== Number(serverAccountId()) && uid !== Number(myAccountId)) return;
@@ -8679,8 +8651,13 @@
     var rec;
     try{ rec = JSON.parse(e.newValue); }catch(err){ return; }
     if(!rec || !myRole || Number(rec.id) !== myAccountId || parseAt(rec.updatedAt) <= accountUpdatedAt) return;
+    var c = parseCoins(rec.coins);
+    if(c === null) return;
     var nameBefore = ME;
-    /* الرصيد ما بيناخد من تبويب/جهاز تاني: الخادم مصدره الوحيد */
+    accountSyncGen++;
+    coins = c;
+    unsyncedCoinDelta = (typeof rec.pendingDelta === "number" && isFinite(rec.pendingDelta))
+      ? Math.floor(rec.pendingDelta) : 0;
     ME = cleanName(rec.name) || ME;
     myPhoto = validPhoto(rec.photo) ? rec.photo : null;
     accountUpdatedAt = parseAt(rec.updatedAt);
@@ -8697,7 +8674,7 @@
       updateCoins();
     }finally{ adoptingAccount = false; }
     accountDirty = accountChanged();
-    loadAccountState(true);
+    scheduleAccountSave();
   });
 
   /* ---------- Sound engine ---------- */
@@ -8900,7 +8877,7 @@
     _list.sort(function(a,b){
       var ra = _roomRank(a), rb = _roomRank(b);
       if(ra !== rb) return ra - rb;
-      if(ra === 0) return ((b.listeners||0)>0)-((a.listeners||0)>0) || (b.listeners||0)-(a.listeners||0) || Number(a.roomId || a.id) - Number(b.roomId || b.id); /* HALA_KAITO_ACTIVE_ROOMS_V1 */
+      if(ra === 0) return Number(a.roomId || a.id) - Number(b.roomId || b.id);
       if(ra === 1) return (b.createdAt||b.id) - (a.createdAt||a.id);
       return (b.listeners || 0) - (a.listeners || 0);
     });
@@ -9053,7 +9030,7 @@
     var _normName = function(n){ return String(n || "").replace(/[💫✨👑\s]+/g, "").trim(); };
     var _seenNames = {};
     var _seatersHtml = currentRoom.seaters.map(function(p,i){
-      if(p && p.name){ var nk = p.uid ? ("id"+p.uid) : _normName(p.name); if(_seenNames[nk]) return safeSeatHTML(null, i, false); _seenNames[nk]=true; }
+      if(p && p.name){ var nk = _normName(p.name); if(_seenNames[nk]) return safeSeatHTML(null, i, false); _seenNames[nk]=true; }
       return safeSeatHTML(p, i, false);
     }).join("");
     var _hostDup = !!(hostPerson && hostPerson.name && _seenNames[_normName(hostPerson.name)]);
@@ -9098,7 +9075,7 @@
     while(c.children.length > 60) c.removeChild(c.firstChild);
     c.scrollTop = c.scrollHeight;
   }
-  function chatMsg(p, text){ addMsg('<span class="lvl">Lv.'+(p.lvl||10)+'</span> <span class="who">'+esc(p.name)+'</span> ' + idChipHTML(p.name, getUserId(p.name)) + royalBadgeForName(p.name) + ': ' + esc(text), ""); }
+  function chatMsg(p, text){ addMsg('<span class="lvl">Lv.'+(p.lvl||10)+'</span> <span class="who">'+esc(p.name)+'</span>' + royalBadgeForName(p.name) + ': ' + esc(text), ""); }
   /* صورتك بإطارك المتحرك (VIP5 أو الأسد الترحيبي أو الملكة) جنب رسائلك بالشات */
   function myChatAvaHTML(){
     if(typeof selectedFrame === "undefined" ||
@@ -9311,7 +9288,7 @@
       toast("عم يتصل بالغرفة الحية… رسالتك محفوظة، ابعتها بس يتصل 🟢");
       return;
     }
-    addMsg(myChatAvaHTML() + '<span class="who">' + esc(ME) + '</span> ' + idChipHTML(ME, myId) + adminBadgeHTML() + vipBadgeHTML() + cpBadgeHTML() + myBadgesIconsHTML() + ' ' + esc(v), "me");
+    addMsg(myChatAvaHTML() + '<span class="who">' + esc(ME) + '</span>' + adminBadgeHTML() + vipBadgeHTML() + cpBadgeHTML() + myBadgesIconsHTML() + ' ' + esc(v), "me");
     inp.value = "";
   }
   $("sendChat").addEventListener("click", sendChat);
@@ -10057,7 +10034,7 @@
       '<div class="lamp-meta"><span>🔄 الجولة ' + (st.round || 1) + '</span>' +
       '<span>⏳ التجديد بعد <b id="lampCountdown">' + lampCountdown(st) + '</b></span>' +
       '<span>⚡ مساهمتك: ' + fmt(st.contrib[ME] || 0) + '</span>' +
-      '<span>🪙 رصيدك: ' + balanceDisp() + '</span></div>' +
+      '<span>🪙 رصيدك: ' + fmt(coins) + '</span></div>' +
       levels + result +
       '<div class="lamp-sec">🏆 أفضل ٣ مساهمين في هذه الجولة</div>' + podium +
       '<div class="lamp-sec">🎁 مكافأة الفتح</div>' +
@@ -10450,7 +10427,7 @@
 
     h = document.createElement("div"); h.className = "admin-sec"; h.textContent = "🎁 إدارة الهدايا والرصيد"; body.appendChild(h);
     var coinRow = document.createElement("div"); coinRow.className = "admin-row";
-    coinRow.innerHTML = '<div class="ar-who">رصيدك: ' + balanceDisp() + ' عملة<small>هدايا أرسلتها هالجلسة: ' + giftLog.length + '</small></div>';
+    coinRow.innerHTML = '<div class="ar-who">رصيدك: ' + fmt(coins) + ' عملة<small>هدايا أرسلتها هالجلسة: ' + giftLog.length + '</small></div>';
     var addBtn = document.createElement("button");
     addBtn.className = "mini-btn good"; addBtn.textContent = "+1,000 عملة";
     addBtn.addEventListener("click", function(){ coins += 1000; updateCoins(); openAdmin(); toast("انضاف 1,000 عملة لرصيدك"); });
@@ -10534,82 +10511,9 @@
     var t = vipObj(); if(!t) return "";
     return ' <span class="vip-badge ' + t.cls + '">' + t.icon + ' VIP' + t.lvl + '</span>';
   }
-  /* HALA_DISPLAY_ID_V1 — الآيدي الظاهر: الرقم بيضل الهوية الداخلية،
-     والأحرف بتظهر بدل الرقم بس إذا المالك اختار هيك من اللوحة.
-     بينجاب من /auth/lookup بالرقم وبيتأكد برقم الحساب بالرد (مو
-     بالاسم، الأسماء بتتكرر)، وبيتحدث فوراً بحدث profile-update. */
-  var displayIdCache = {};    // numericId -> {v: shownId, at: ms}
-  var displayIdPending = {};  // numericId -> true while fetching
-  function validDisplayId(v, numericId){
-    v = String(v == null ? "" : v).trim();
-    if(v === String(numericId)) return v;
-    return /^[A-Za-z][A-Za-z0-9_.]{0,11}$/.test(v) ? v : "";
-  }
-  function rememberDisplayId(numericId, shown){
-    numericId = Number(numericId);
-    if(!numericId || numericId < 1) return;
-    var v = validDisplayId(shown, numericId);
-    if(!v) return;
-    var prev = displayIdCache[numericId];
-    displayIdCache[numericId] = { v: v, at: Date.now() };
-    if(prev && prev.v === v) return;
-    if(typeof currentRoom !== "undefined" && currentRoom &&
-       typeof renderSeats === "function") renderSeats();
-    if(typeof myId !== "undefined" && numericId === Number(myId))
-      refreshMyDisplayId();
-  }
-  function fetchDisplayId(numericId){
-    numericId = Number(numericId);
-    if(!numericId || displayIdPending[numericId]) return;
-    if(typeof HALA_SERVER === "undefined" || !HALA_SERVER) return;
-    displayIdPending[numericId] = true;
-    var done = function(){ delete displayIdPending[numericId]; };
-    fetch(HALA_SERVER + "/auth/lookup?id=" + encodeURIComponent(numericId),
-          { cache: "no-store" })
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){
-        done();
-        var u = j && j.user;
-        if(u && Number(u.id) === numericId)
-          rememberDisplayId(numericId,
-            u.displayIdMode === "special" ? u.displayId : String(numericId));
-      })
-      .catch(done);
-  }
-  /* الآيدي الظاهر لشخص: من الكاش، وإذا حساب حقيقي معروف من الخادم
-     (أو حسابي) بينجاب مرة وحدة وبيتحدث. التجريبي ما بينجاب أبداً. */
-  function displayIdFor(name, id){
-    id = Number(id);
-    if(!id || id < 1) return String(id || "");
-    var c = displayIdCache[id];
-    var real = (name === ME && typeof myId !== "undefined" && id === Number(myId)) ||
-      (typeof serverUserIds !== "undefined" && Number(serverUserIds[name]) === id);
-    if(real && (!c || Date.now() - c.at > 30000)) fetchDisplayId(id);
-    return c ? c.v : String(id);
-  }
-  function myDisplayId(){
-    return (typeof myId !== "undefined" && myId >= 1)
-      ? displayIdFor(ME, myId) : String(myId || "");
-  }
-  function refreshMyDisplayId(){
-    var d = myDisplayId();
-    document.querySelectorAll(".js-me-id").forEach(function(el){
-      el.textContent = d;
-    });
-    var tc = $("topIdChip");
-    if(tc) tc.innerHTML = "ID: " + esc(d) + (isOwner()
-      ? (myId === 1 && d === "1" ? " 👑 الآيدي الذهبي الأول" : " 👑 سوبر أدمن")
-      : " · حسابي الخاص");
-    var pc = $("profileIdChip"); if(pc) pc.textContent = "ID: " + d;
-    var mh = $("meHeroId"); if(mh) mh.textContent = "ID: " + d;
-    var bid = $("idBoxId"); if(bid) bid.textContent = d;
-    var inv = $("inviteMeId"); if(inv) inv.textContent = d;
-  }
   function idChipHTML(name, id){
-    var disp = displayIdFor(name, id);
-    var letter = disp !== String(id);
-    var special = letter || (id === 1 || /^(\d)\1+$/.test(String(id)) || [100,1000,111,777,999].indexOf(id) !== -1);
-    return '<span class="id-chip ' + (id === 1 && !letter ? 'goldid' : special ? 'royalid' : '') + '">ID: ' + esc(disp) + '</span>';
+    var special = (id === 1 || /^(\d)\1+$/.test(String(id)) || [100,1000,111,777,999].indexOf(id) !== -1);
+    return '<span class="id-chip ' + (id === 1 ? 'goldid' : special ? 'royalid' : '') + '">ID: ' + id + '</span>';
   }
   /* IDs: كل آيدي لحساب واحد بس وما بيتكرر أبداً بين شخصين أو حسابين.
      محمد السوبر أدمن = 1 دائماً (محجوز إله بس)، وكل حساب/شخص معروف إله
@@ -10710,12 +10614,11 @@
   }
   /* حساب حقيقي من الخادم (بحث/غرفة حية/سجل غرف): آيديه هو الحقيقة،
      وأي شخص محلي كان آخد نفس الآيدي بينشال وبيتخصصله بديل فريد */
-  function registerServerUserId(name, id, photo, displayId){
+  function registerServerUserId(name, id, photo){
     id = Number(id);
     name = (typeof name === "string") ? name.trim().slice(0, 24) : "";
     if(!name || !id || id < 1) return false;
     if(photo && validCoverUrl(photo)) knownUserPhotos[name] = photo;
-    if(displayId) rememberDisplayId(id, displayId);
     if(name === ME){ serverUserIds[name] = id; return myId === id; }
     if(id === OWNER_ID && name !== OWNER_NAME) return false;
     serverUserIds[name] = id;
@@ -11481,7 +11384,8 @@
     $("topVip").innerHTML = royalBadgeHTML() + vipBadgeHTML() + cpBadgeHTML();
     var ava = $("profileAva");
     ava.style.borderColor = vipTier === "royal" ? "#db2777" : vipTier === "gold" ? "#f59e0b" : "";
-    refreshMyDisplayId();
+    var tc = $("topIdChip"); if(tc) tc.innerHTML = "ID: " + myId + (isOwner() ? (myId === 1 ? " 👑 الآيدي الذهبي الأول" : " 👑 سوبر أدمن") : " · حسابي الخاص");
+    var pc = $("profileIdChip"); if(pc) pc.textContent = "ID: " + myId;
     var inp = $("myIdInput"); if(inp && document.activeElement !== inp) inp.value = myId;
     applyFrames();
     renderIdAdmin();
@@ -12082,7 +11986,7 @@
         ? '<button class="stat" type="button" data-social-list="visitors" aria-label="قائمة زوار بروفايلي"><b>' + fmt(visitorsCount) + '</b><span>زوار بروفايلي</span></button>'
         : '<div class="stat"><b>' + fmt(giftsGot) + '</b><span>هدية استلمها</span></div>') +
       '<div class="stat"><b data-main-lvl="'+getUserId(name)+'">Lv.' + lvl + '</b><span>المستوى</span></div>' +
-      '<div class="stat"><b>' + esc(displayIdFor(name, getUserId(name))) + '</b><span>الآيدي</span></div>' +
+      '<div class="stat"><b>' + getUserId(name) + '</b><span>الآيدي</span></div>' +
       '<div class="stat"><b>' + fmt(giftsGot) + '</b><span>هدية استلمها</span></div></div></div>';
     var acts = document.createElement("div"); acts.className = "sheet-actions";
     if(!isMe){
@@ -12166,8 +12070,8 @@
   var selPkg = {}; AGENTS.forEach(function(a){ selPkg[a.id] = 0; });
   var chargeLog = [];
   function renderAgents(){
-    var _aw=$("agentsList"); if(_aw && !AGENTS.length){ _aw.innerHTML='<p class="sound-hint">لسا ما في وكلاء شحن معتمدين ظاهرين — الشحن بيصير من الإدارة أو وكيل يعيّنه محمد.</p>'; var _ac=$("agentsCoins"); if(_ac)_ac.textContent=balanceDisp(); return; }
-    var ac = $("agentsCoins"); if(ac) ac.textContent = balanceDisp();
+    var _aw=$("agentsList"); if(_aw && !AGENTS.length){ _aw.innerHTML='<p class="sound-hint">لسا ما في وكلاء شحن معتمدين ظاهرين — الشحن بيصير من الإدارة أو وكيل يعيّنه محمد.</p>'; var _ac=$("agentsCoins"); if(_ac)_ac.textContent=fmt(coins); return; }
+    var ac = $("agentsCoins"); if(ac) ac.textContent = fmt(coins);
     var wrap = $("agentList"); if(!wrap) return;
     wrap.innerHTML = "";
     AGENTS.forEach(function(a){
@@ -12589,7 +12493,7 @@
     d.innerHTML = '<div class="conv-ava" style="background:' + p.color + '">' +
       (img ? '<img src="' + esc(safeImgSrc(img)) + '" alt="صورة ' + esc(name) + '" />' : esc(name.charAt(0))) + '</div>' +
       '<div class="ci-body"><div class="ci-name">' + esc(name) + (isMe ? " (أنت)" : "") + royalBadgeForName(name) + ' ' + idChipHTML(name, id) + '</div>' +
-      '<div class="ci-last" style="color:#c9bdf5;white-space:normal">حساب · ID: ' + esc(displayIdFor(name, id)) + ' · <span class="lvl" data-main-lvl="' + id + '">Lv.1</span></div></div>';
+      '<div class="ci-last" style="color:#c9bdf5;white-space:normal">حساب · ID: ' + id + ' · <span class="lvl" data-main-lvl="' + id + '">Lv.1</span></div></div>';
     var acts = document.createElement("div");
     acts.style.cssText = "flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap";
     function actBtn(label, cls, fn){
@@ -12762,8 +12666,7 @@
           if(!aid || aid < 1 || !aname) return;
           if(!isNaN(idQuery) && aid !== idQuery) return;
           var photo = a.photo || a.avatar || a.avatarUrl || a.image || null;
-          registerServerUserId(aname, aid, photo,
-            a.displayIdMode === "special" ? a.displayId : String(aid));
+          registerServerUserId(aname, aid, photo);
           addPerson(aname, aid, photo, true);
         });
         notFound();
@@ -13170,7 +13073,7 @@
     if(!mine.length){ box.innerHTML = '<p class="sound-hint">لسا ما بعتت مغلفات هالجلسة.</p>'; return; }
     box.innerHTML = mine.slice().reverse().map(function(e){ return '<div class="fan-top-row"><span style="font-size:20px">🧧</span><div style="flex:1;min-width:0"><b style="font-size:13.5px">' + fmt(e.total) + ' عملة · ' + e.count + ' مغلفات</b><div style="font-size:11.5px;color:var(--ink2)">' + esc(e.msg) + ' · انفتح منها ' + (e.count - e.parts.length) + '</div></div><b style="color:var(--red)">' + (e.parts.length ? "شغال" : "خلص ✓") + '</b></div>'; }).join("");
   }
-  var envBtnEl = $("envelopeBtn"); if(envBtnEl) envBtnEl.addEventListener("click", function(){ if(typeof appSettings !== "undefined" && !appSettings.envelopes){ toast("المغلفات الحمراء موقّفة من إدارة التطبيق 🛡️"); sndError(); return; } var ec = $("envCoins"); if(ec) ec.textContent = balanceDisp(); renderMyEnvelopes(); $("envelopeOverlay").classList.remove("hidden"); });
+  var envBtnEl = $("envelopeBtn"); if(envBtnEl) envBtnEl.addEventListener("click", function(){ if(typeof appSettings !== "undefined" && !appSettings.envelopes){ toast("المغلفات الحمراء موقّفة من إدارة التطبيق 🛡️"); sndError(); return; } var ec = $("envCoins"); if(ec) ec.textContent = fmt(coins); renderMyEnvelopes(); $("envelopeOverlay").classList.remove("hidden"); });
   var envCancelEl = $("envCancel"); if(envCancelEl) envCancelEl.addEventListener("click", function(){ $("envelopeOverlay").classList.add("hidden"); });
   var envOvEl = $("envelopeOverlay"); if(envOvEl) envOvEl.addEventListener("click", function(e){ if(e.target === this) this.classList.add("hidden"); });
   var envCreateEl = $("envCreate"); if(envCreateEl) envCreateEl.addEventListener("click", function(){
@@ -13581,7 +13484,7 @@
     if($("fanClubName")) $("fanClubName").textContent = ME;
     if($("idBoxName")) $("idBoxName").textContent = ME;
     document.querySelectorAll(".js-me-name").forEach(function(el){ el.textContent = ME; });
-    refreshMyDisplayId();
+    document.querySelectorAll(".js-me-id").forEach(function(el){ el.textContent = myId; });
     var nameInp = $("myNameInput");
     if(nameInp && document.activeElement !== nameInp) nameInp.value = ME;
     var rm = $("removePhotoBtn"); if(rm) rm.classList.toggle("hidden", !myPhoto);
@@ -13843,7 +13746,7 @@
     if(announce && currentRoom){
       var txt = "🎵 شغّلت أغنية «" + songs[i].name + "» بالغرفة";
       if(liveActive()) liveSendChat(txt);
-      else addMsg('<span class="who">' + esc(ME) + '</span> ' + idChipHTML(ME, myId) + adminBadgeHTML() + vipBadgeHTML() + " " + esc(txt), "me");
+      else addMsg('<span class="who">' + esc(ME) + '</span>' + adminBadgeHTML() + vipBadgeHTML() + " " + esc(txt), "me");
     }
   }
   function toggleSong(){
@@ -14341,7 +14244,7 @@
       '<p class="hint">نظرة شاملة على التطبيق هلأ — بتتحدث مع كل نشاطك وإدارتك.</p>' +
       statCards([
         [users.length, "مستخدم"], [rooms.length, "غرفة"], [fmt(listeners), "مستمع الآن"],
-        [balanceDisp(), "عملاتك 🪙"], [giftsSentCount, "هدية أرسلتها 🎁"], [fmt(totalSpentCoins), "عملات صرفتها"],
+        [fmt(coins), "عملاتك 🪙"], [giftsSentCount, "هدية أرسلتها 🎁"], [fmt(totalSpentCoins), "عملات صرفتها"],
         [AGENCIES.length, "وكالة 🏢"], [AGENTS.length, "وكيل شحن 💳"], [bannedCount, "محظور 🚫"],
         [vipCount, "VIP ممنوح 👑"], [fmt(granted), "عملات منحتها"], ["Lv." + xpLevel, "مستواك ⭐"]
       ]) + "</div>" +
@@ -14473,7 +14376,7 @@
   function adminCoinsHTML(){
     var granted = Object.keys(userAdmin).reduce(function(s, n){ return s + (userAdmin[n].coins || 0); }, 0);
     return '<div class="portal-card"><h3>🪙 إدارة العملات</h3>' +
-      '<p class="hint">رصيدك الحالي: <b>' + balanceDisp() + " عملة</b> · إجمالي العملات اللي منحتها للمستخدمين: <b>" + fmt(granted) + "</b> · عمليات الشحن هالجلسة: <b>" + chargeLog.length + "</b></p>" +
+      '<p class="hint">رصيدك الحالي: <b>' + fmt(coins) + " عملة</b> · إجمالي العملات اللي منحتها للمستخدمين: <b>" + fmt(granted) + "</b> · عمليات الشحن هالجلسة: <b>" + chargeLog.length + "</b></p>" +
       '<div class="portal-form"><input class="portal-input" id="coinsAmt" type="number" value="1000" min="1" aria-label="كمية العملات" />' +
       '<button class="mini-btn good" data-act="coins-add-me" style="min-height:2.8rem;padding:8px 18px">+ إضافة لرصيدي</button>' +
       '<button class="mini-btn warn" data-act="coins-set-me" style="min-height:2.8rem;padding:8px 18px">تعيين رصيدي بهالرقم</button>' +
@@ -14592,7 +14495,7 @@
       statCards([
         [myOps.length, "عملية شحن هالجلسة"], [fmt(chargedTotal), "عملات شحنتها 🪙"],
         [fmt(commissionTotal), "عمولتك (عملات)"], [fmt(agent.deals), "إجمالي عملياتك"],
-        [balanceDisp(), "رصيد السوبر أدمن محمد"]
+        [fmt(coins), "رصيد السوبر أدمن محمد"]
       ]) +
       '<div style="margin-top:12px"><button class="mini-btn danger" data-act="portal-logout">تسجيل خروج الوكيل</button></div></div>' +
       '<div class="portal-card"><h3>🪙 شحن عملات لمستخدم</h3>' +
@@ -15386,14 +15289,14 @@
     if($("meHeroName")) $("meHeroName").textContent = ME;
     if($("meHeroVip")) $("meHeroVip").innerHTML = vipBadgeHTML() + storeChipHTML("medal") + storeChipHTML("title");
     if($("meHeroFlag")) $("meHeroFlag").textContent = myProfileData.flag + " " + myProfileData.country;
-    if($("meHeroId")) $("meHeroId").textContent = "ID: " + myDisplayId();
+    if($("meHeroId")) $("meHeroId").textContent = "ID: " + myId;
     if($("meHeroAdmin")) $("meHeroAdmin").innerHTML = adminBadgeHTML();
     if($("meStatFriends")) $("meStatFriends").textContent = fmt(FRIENDS.length);
     if($("meStatVisitors")) $("meStatVisitors").textContent = fmt(profileVisitors);
     if($("meStatSubs")) $("meStatSubs").textContent = fmt(profileSubs);
     if($("meStatFollowing")) $("meStatFollowing").textContent = fmt(Object.keys(following).length);
-    if($("meWalletCoins")) $("meWalletCoins").textContent = balanceDisp();
-    if($("hsCoins")) $("hsCoins").textContent = balanceDisp();
+    if($("meWalletCoins")) $("meWalletCoins").textContent = fmt(coins);
+    if($("hsCoins")) $("hsCoins").textContent = fmt(coins);
     var vt = vipObj();
     if($("meVipTitle")) $("meVipTitle").textContent = vt ? (vt.icon + " " + vt.name) : "VIP";
     if($("meVipSub")) $("meVipSub").textContent = vt && vt.lvl >= 5 ? "تألق وإشراقة — أعلى مستوى ملكي" : "تألق وإشراقة — عرض مزايا VIP";
@@ -15787,7 +15690,6 @@
       sp("st_luck_king","بطاقة الملك",500000,"👑","#7b2ff7","#f59e0b","بطاقة الملك — إطار فخم لبطاقة حظك وملفك.")
     ],
     profilebg: [
-      sp("st_bg_default","الخلفية الافتراضية",0,"🌌","#312e81","#7b2ff7","خلفية حلا شات الافتراضية — مجانية ودائمة، فيك ترجعلها أي وقت.",0),
       sp("st_bg_night","خلفية ليل الشام",70000,"🌙","#312e81","#7b2ff7","خلفية ليلية بنفسجية لصفحة بروفايلك."),
       sp("st_bg_sunset","خلفية غروب وردي",140000,"🌇","#db2777","#f59e0b","غروب وردي دافي خلف صورتك واسمك."),
       sp("st_bg_sea","خلفية بحر الياقوت",280000,"🌊","#0c4a6e","#22d3ee","بحر ياقوتي عميق لبروفايلك."),
@@ -15927,7 +15829,7 @@
     if(typeof ensureChessOwner === "function") ensureChessOwner();
     refreshServerOwnership().then(function(ok){ if(ok) renderStore(); });
     renderStoreTabs();
-    if($("hsCoins")) $("hsCoins").textContent = balanceDisp();
+    if($("hsCoins")) $("hsCoins").textContent = fmt(coins);
     var grid = $("hsGrid"); if(!grid) return;
     grid.innerHTML = "";
     var seenProdIds = {};
@@ -16081,7 +15983,7 @@
       addDynRule(".profile-card{ box-shadow:0 0 0 3px " + prod.c1 + ",0 18px 42px " + prod.c2 + " !important; }");
     } else if(cat === "profilebg"){
       var hero = document.querySelector(".me-hero");
-      if(hero) hero.style.setProperty("background", "radial-gradient(420px 240px at 85% -30px, rgba(255,255,255,.28), transparent 65%),linear-gradient(160deg," + prod.c1 + "," + prod.c2 + ")","important");
+      if(hero) hero.style.background = "radial-gradient(420px 240px at 85% -30px, rgba(255,255,255,.28), transparent 65%),linear-gradient(160deg," + prod.c1 + "," + prod.c2 + ")";
     } else if(cat === "wave"){
       addDynRule(".seat.speaking .ring::before{ border-color:" + prod.c1 + " !important; box-shadow:0 0 0 4px " + prod.c2 + ",0 0 26px " + prod.c1 + " !important; }");
     }
@@ -16200,7 +16102,7 @@
       ? "🎁 هدية ترحيبية مجانية · ملكية دائمة · غير قابلة للشراء"
       : prod.needVip
       ? (storeProdLocked(prod) ? "🔒 حصري VIP" + prod.needVip + "+ · " : "مجاني · حصري VIP" + prod.needVip + "+ · ") + storeDurLabel(prod)
-      : "🪙 " + fmt(prod.price) + " عملة / " + storeDurLabel(prod) + " · رصيدك: " + balanceDisp();
+      : "🪙 " + fmt(prod.price) + " عملة / " + storeDurLabel(prod) + " · رصيدك: " + fmt(coins);
     var buy = $("spBuyBtn");
     if(buy) buy.textContent = storeActive[cat] === prod.id ? "مفعّلة عندك ✓" : prod.agencyFrame ? (storeProdLocked(prod) ? "🔒 فقط لأصحاب وكالات المضيفين" : "🏢 تفعيل مجاني على حسابي") : prod.walaa ? (storeProdLocked(prod) ? "🔒 خاص بمستخدم واحد فقط" : "🦊 تفعيل مجاني على حسابي") : prod.top1 ? (storeProdLocked(prod) ? "🔒 فقط للمركز الأول في الشحن الشهري" : "🏆 تفعيل مجاني على حسابي") : prod.topGirl ? (storeProdLocked(prod) ? "🔒 فقط لأكثر بنت شحنت هذا الشهر" : "👑 تفعيل مجاني على حسابي") : storeProdLocked(prod) ? "🔒 مقفل — VIP" + prod.needVip : storeOwned[prod.id] ? "تفعيل على حسابي" : prod.welcome ? "🎁 هدية عند أول دخول — فعّلها" : prod.price === 0 ? "تفعيل مجاني" : "شراء وتفعيل";
     var play = $("spPlayBtn");
@@ -16467,7 +16369,7 @@
     var prod = luxCurrent.prod, cat = luxCurrent.cat;
     var price = $("luxPrice"), bal = $("luxBal"), buy = $("luxBuyBtn");
     if(price) price.innerHTML = "🪙 " + fmt(prod.price) + " <small>عملة / " + storeDurLabel(prod) + "</small>";
-    if(bal) bal.textContent = "رصيدك المحفوظ: " + balanceDisp() + " عملة";
+    if(bal) bal.textContent = "رصيدك المحفوظ: " + fmt(coins) + " عملة";
     if(buy){
       var active = storeActive[cat] === prod.id;
       buy.textContent = active ? "مفعّلة عندك ✓" : storeOwned[prod.id] ? "تفعيل على حسابي" : "شراء وتفعيل";
@@ -16784,7 +16686,7 @@
         var el = $(id); if(el && el.parentNode) el.parentNode.removeChild(el);
       });
     }
-    var bid = $("idBoxId"); if(bid) bid.textContent = myDisplayId();
+    var bid = $("idBoxId"); if(bid) bid.textContent = myId;
     var rt = $("profileRoleTxt");
     if(rt) rt.textContent = owner
       ? (myId === 1 ? "سوبر أدمن حلا شات · الآيدي الأول بالموقع" : "سوبر أدمن حلا شات · آيديك ثابت على جهازك")
@@ -16792,7 +16694,7 @@
     ["profileIdChip", "topIdChip"].forEach(function(id){
       var el = $(id); if(el) el.classList.toggle("goldid", owner);
     });
-    var inv = $("inviteMeId"); if(inv) inv.textContent = myDisplayId();
+    var inv = $("inviteMeId"); if(inv) inv.textContent = myId;
     var so = $("signupOverlay");
     if(so && myRole) so.classList.add("hidden");
     if(typeof renderAuthCard === "function") renderAuthCard();
@@ -16828,7 +16730,7 @@
     myId = id;
     myAuthToken = null; myTokenAccountId = 0;
     ME = name;
-    coins = DEFAULT_COINS; balanceKnown = false; displayCoins = null; lastBalanceSyncKey = "";      // رصيد خاص بالحساب الجديد، منفصل عن رصيد محمد
+    coins = DEFAULT_COINS;      // رصيد خاص بالحساب الجديد، منفصل عن رصيد محمد
     unsyncedCoinDelta = 0; carryLocalBalance = false;
     myPhoto = null;             // وصورة خاصة فيه بيختارها بنفسه
     localAccount = null;
@@ -16973,7 +16875,7 @@
         }
       });
     } else {
-      coins = DEFAULT_COINS; balanceKnown = false; displayCoins = null; lastBalanceSyncKey = "";
+      coins = DEFAULT_COINS;
       unsyncedCoinDelta = 0; carryLocalBalance = false;
       myPhoto = null;
       localAccount = null;
@@ -17664,7 +17566,7 @@
       if($("acctPhoneEnd")) $("acctPhoneEnd").innerHTML = endHTML(!!ph, "غير مرتبط");
       if($("acctPhoneSub")) $("acctPhoneSub").textContent = ph ? maskPhone(ph.phone) : "";
       view.querySelectorAll(".js-me-name").forEach(function(el){ el.textContent = ME; });
-      view.querySelectorAll(".js-me-id").forEach(function(el){ el.textContent = myDisplayId(); });
+      view.querySelectorAll(".js-me-id").forEach(function(el){ el.textContent = myId; });
     }
     $("acctGoogleRow").addEventListener("click", function(){
       var g = providerRec("google");
@@ -18729,7 +18631,6 @@
   var liveMode = false;           // socket connected at least once & live available
   var liveConnectedOnce = false;
   var liveJoined = false;         // joined a live room (room-state received)
-  var liveReplaced = false;       /* HALA_PRESENCE_REPLACED_V1: نفس الحساب دخل من جهاز تاني — ما منرجع لحالنا حتى ما نطرد بعض للأبد وواحد يشوف الغرفة فاضية */
   var livePendingRoom = null;     // room waiting for connection
   var liveRoomKey = null;
   var liveUsers = {};             // socketId -> {name, seat}
@@ -19013,8 +18914,8 @@
   window.HALA_LIVE_NAMES = function(){
     if(!currentRoom) return null;
     var seen={}, out=[];
-    Object.keys(liveUsers).forEach(function(id){ var u=liveUsers[id], n=u.name, k=u.userId?("id"+u.userId):("n"+n); if(n && !seen[k]){seen[k]=true;out.push(n);} });
-    if(ME && out.indexOf(ME)===-1) out.push(ME); /* HALA_KAITO_PRESENCE_V1 */
+    Object.keys(liveUsers).forEach(function(id){ var n=liveUsers[id].name; if(n && !seen[n]){seen[n]=true;out.push(n);} });
+    if(ME && !seen[ME]) out.push(ME);
     return out;
   };
   function liveActive(){
@@ -19037,8 +18938,8 @@
 
   function updateLiveBar(){
     var seen={}, names=[];
-    Object.keys(liveUsers).forEach(function(id){ var u=liveUsers[id], n=u.name, k=u.userId?("id"+u.userId):("n"+n); if(n && !seen[k]){seen[k]=true;names.push(n);} });
-    if(currentRoom && ME && names.indexOf(ME)===-1) names.push(ME); /* HALA_KAITO_PRESENCE_V1 */
+    Object.keys(liveUsers).forEach(function(id){ var n=liveUsers[id].name; if(n && !seen[n]){seen[n]=true;names.push(n);} });
+    if(currentRoom && ME && !seen[ME]) names.push(ME);
     var ids = names;
     var c = $("liveCount"); if(c) c.textContent = names.length;
     var ln = $("liveNames");
@@ -19071,7 +18972,7 @@
         if(sid === myId){
           currentRoom.seaters[i] = { name:ME, lvl:(typeof xpLevel!=="undefined"?xpLevel:1), color:"#7c3aed", muted:myMuted, speaking:false };
         } else if(sid){
-          currentRoom.seaters[i] = person(liveUsers[sid] ? liveUsers[sid].name : "ضيف", (liveUsers[sid]&&liveUsers[sid].level)||1); currentRoom.seaters[i].uid = liveUsers[sid] ? liveUsers[sid].userId : null;
+          currentRoom.seaters[i] = person(liveUsers[sid] ? liveUsers[sid].name : "ضيف", (liveUsers[sid]&&liveUsers[sid].level)||1);
           currentRoom.seaters[i].muted = !!liveMutedNames[currentRoom.seaters[i].name];
         } else {
           currentRoom.seaters[i] = null;
@@ -19140,9 +19041,8 @@
     (function sendJoin(){
       if(!currentRoom || liveRoomKey !== joinKey || !liveSocket || !liveSocket.connected) return;
       liveJoinSentAt = Date.now();
-      liveSocket.emit("join-room", { roomId: joinKey, name: ME, userId: myAccountId, token: myAuthToken || undefined, meta: joinMeta, reclaim: !!reclaim, password: (window.HALA_ROOM_PASS ? window.HALA_ROOM_PASS(room) : undefined) }, function(st){
+      liveSocket.emit("join-room", { roomId: joinKey, name: ME, userId: myAccountId, token: myAuthToken || undefined, meta: joinMeta, password: (window.HALA_ROOM_PASS ? window.HALA_ROOM_PASS(room) : undefined) }, function(st){
         if(st && st.denied){ liveJoined = false; liveDeniedKey = joinKey; toast(st.error || "ما بتقدر تدخل هالغرفة"); sndError(); if(currentRoom === room && typeof leaveRoom === "function") leaveRoom(); return; }
-        if(st && st.replaced){ liveReplaced = true; liveJoined = false; return; }
         if(st && st.roomId === joinKey && (st.users || []).some(function(u){ return u.id === liveSocket.id; })){
           liveJoined = true; liveLastStateAt = Date.now();
         }
@@ -19150,7 +19050,7 @@
       /* إذا ما وصل تأكيد إننا جوّا الغرفة، منعيد الانضمام كل ثانية ونص
          حتى يثبت الحضور — ما منضل شايفين عدد ١ وناس مكررة */
       setTimeout(function(){
-        if(currentRoom && liveRoomKey === joinKey && liveSocket && liveSocket.connected && !liveReplaced &&
+        if(currentRoom && liveRoomKey === joinKey && liveSocket && liveSocket.connected &&
            (!liveJoined || (liveSocket.id && !liveUsers[liveSocket.id])) && liveDeniedKey !== joinKey && joinTry++ < 20) sendJoin();
       }, 1500);
     })();
@@ -19422,7 +19322,7 @@
       var wasJoined = liveJoined;
       liveLastStateAt = Date.now();
       liveUsers = {};
-      (st.users || []).forEach(function(u){ liveUsers[u.id] = { name:u.name, userId:u.userId || u.accountId || null, seat:(u.seat === undefined ? null : u.seat) }; if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar, u.displayIdMode === "special" ? u.displayId : (u.displayId ? String(u.userId || u.accountId) : null)); if(u.meta && window.HALA_SET_USER_META) window.HALA_SET_USER_META(u.name, u.meta); });
+      (st.users || []).forEach(function(u){ liveUsers[u.id] = { name:u.name, seat:(u.seat === undefined ? null : u.seat) }; if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar); if(u.meta && window.HALA_SET_USER_META) window.HALA_SET_USER_META(u.name, u.meta); });
       liveSeatsArr = (st.seats || []).slice();
       while(liveSeatsArr.length < 8) liveSeatsArr.push(null);
       liveSeatsArr.forEach(function(sid, i){ if(sid && liveUsers[sid]) liveUsers[sid].seat = i; });
@@ -19467,28 +19367,20 @@
       Object.keys(liveUsers).forEach(function(id){ if(id !== liveSocket.id) rtcEnsurePeer(id); });
     });
     liveSocket.on("room-replaced", function(rp){
-      /* نفس الحساب دخل الغرفة من جهاز/نسخة تانية: هالنسخة بتوقف
-         وما بترجع لحالها (الرجوع التلقائي كان يطرد التانية وترجع
-         تطردنا للأبد). بترجع بس إذا رجع التطبيق للواجهة أو دخلت
-         الغرفة من جديد بإيدك. */
+      /* نسخة تانية من التطبيق بنفس الحساب دخلت نفس الغرفة وطردتنا:
+         إذا هالنسخة هي الظاهرة قدام المستخدم، الحارس بيرجعنا فوراً */
       if(rp && rp.roomId && rp.roomId !== liveRoomKey) return;
-      if(!liveReplaced && currentRoom){
-        
-        
-      }
-      liveReplaced = false; /* HALA_PRESENCE_MULTIDEVICE_V2: نفس الحساب من تلفونين سوا */
       liveJoined = false;
       liveJoinSentAt = 0;
-      if(currentRoom) setTimeout(function(){ if(currentRoom) liveJoinRoom(currentRoom, true); }, 400);
+      if(currentRoom && !document.hidden) setTimeout(liveWatchdog, 400);
     });
     liveSocket.on("user-joined", function(u){
       if(u && u.roomId && u.roomId !== liveRoomKey) return;
       Object.keys(liveUsers).forEach(function(id){
-        if(id !== u.id && id !== liveSocket.id && u.userId && liveUsers[id].userId &&
-           String(liveUsers[id].userId) === String(u.userId)) delete liveUsers[id];
+        if(id !== u.id && id !== liveSocket.id && liveUsers[id].name === u.name) delete liveUsers[id];
       });
-      liveUsers[u.id] = { name:u.name, userId:u.userId || u.accountId || null, seat:null };
-      if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar, u.displayIdMode === "special" ? u.displayId : (u.displayId ? String(u.userId || u.accountId) : null));
+      liveUsers[u.id] = { name:u.name, seat:null };
+      if(u.userId || u.accountId) registerServerUserId(u.name, u.userId || u.accountId, u.photo || u.avatar);
       if(u.meta && window.HALA_SET_USER_META) window.HALA_SET_USER_META(u.name, u.meta);
       if(currentRoom && liveJoined){
         sysMsg("انضم " + esc(u.name) + " إلى الغرفة 🟢");
@@ -19548,7 +19440,7 @@
         return;
       }
       if(m.id === liveSocket.id){
-        addMsg(myChatAvaHTML() + '<span class="who">' + esc(ME) + '</span> ' + idChipHTML(ME, myId) + adminBadgeHTML() + vipBadgeHTML() + cpBadgeHTML() + myBadgesIconsHTML() + ' ' + esc(m.text), "me");
+        addMsg(myChatAvaHTML() + '<span class="who">' + esc(ME) + '</span>' + adminBadgeHTML() + vipBadgeHTML() + cpBadgeHTML() + myBadgesIconsHTML() + ' ' + esc(m.text), "me");
       } else {
         chatMsg(person(m.name || "ضيف", 10), m.text);
       }
@@ -19588,13 +19480,13 @@
   var _enterRoomLive = enterRoom;
   enterRoom = function(room, asHost){
     _enterRoomLive(room, asHost);
-    if(currentRoom === room){ liveReplaced = false; liveJoinRoom(room, true); }
+    if(currentRoom === room) liveJoinRoom(room);
   };
   /* حارس الحضور: وانت بالغرفة، إذا انقطع الاتصال أو ما وصل تأكيد
      الانضمام، منعيد الاتصال/الانضمام لحالنا كل كم ثانية حتى تلتقوا
      بنفس الغرفة بدون ما حدا يطلع ويرجع يدخل */
   function liveWatchdog(){
-    if(!currentRoom || liveReplaced) return;
+    if(!currentRoom) return;
     if(document.hidden && liveSocket && liveSocket.connected && liveJoined) return;
     if(typeof io === "undefined") return;
     if(!liveSocket || !liveSocket.connected){
@@ -19619,10 +19511,7 @@
   }
   setInterval(liveWatchdog, 2000);
   document.addEventListener("visibilitychange", function(){
-    if(document.visibilityState === "visible") setTimeout(function(){
-      if(liveReplaced && currentRoom){ liveReplaced = false; liveJoinRoom(currentRoom, true); }
-      else liveWatchdog();
-    }, 300);
+    if(document.visibilityState === "visible") setTimeout(liveWatchdog, 300);
   });
   window.addEventListener("online", function(){ setTimeout(liveWatchdog, 300); });
   window.addEventListener("focus", function(){ setTimeout(liveWatchdog, 300); });
@@ -19671,8 +19560,8 @@
     return outcomes[outcomes.length - 1];
   }
   function syncGamesBalance(){
-    if($("gamesCoins")) $("gamesCoins").textContent = balanceDisp();
-    if($("gameCoins")) $("gameCoins").textContent = balanceDisp();
+    if($("gamesCoins")) $("gamesCoins").textContent = fmt(coins);
+    if($("gameCoins")) $("gameCoins").textContent = fmt(coins);
   }
   var _updateCoinsGames = updateCoins;
   updateCoins = function(){ _updateCoinsGames(); syncGamesBalance(); };
@@ -20579,7 +20468,7 @@
       '<div class="vx-anim-ava">' + vxAva(ME) + '</div>' +
       '<h3>' + t.icon + ' ' + esc(t.name) + '</h3>' +
       '<p>' + esc(t.desc) + '</p>' +
-      '<p style="margin-top:10px;font-weight:900">🪙 ' + fmt(t.price) + ' عملة / 30 يوم · رصيدك المحفوظ: ' + balanceDisp() + ' عملة' +
+      '<p style="margin-top:10px;font-weight:900">🪙 ' + fmt(t.price) + ' عملة / 30 يوم · رصيدك المحفوظ: ' + fmt(coins) + ' عملة' +
       (mine ? '<br>✅ هاد مستواك الحالي' + (days ? " · باقي " + days + " يوم" : "") : "") + '</p></section>' +
       '<div class="sec-title">✨ مزايا ' + esc(t.name) + '</div>' +
       '<ul class="vx-perks">' +
@@ -21953,7 +21842,7 @@
       body.appendChild(days);
       var price = rsBgDays * 100;
       body.appendChild(rsEl("p", "rs-note",
-        "<b style='color:#ffd97a'>100 🪙/يوم</b> · السعر: <b style='color:#ffd97a'>" + fmt(price) + " عملة</b> · رصيدك: " + balanceDisp() +
+        "<b style='color:#ffd97a'>100 🪙/يوم</b> · السعر: <b style='color:#ffd97a'>" + fmt(price) + " عملة</b> · رصيدك: " + fmt(coins) +
         " عملة. الخلفية المخصصة بتمر بمراجعة إدارة الغرفة قبل ما تظهر للكل، وبتضل محفوظة على هالجهاز لحد ما تخلص مدتها."));
       var actions = rsEl("div", "rs-actions");
       if(active){
@@ -24334,7 +24223,7 @@
     function renderTopupDynamic(){
       if(!pageBuilt) return;
       var mc = document.getElementById("topupMyCoins");
-      if(mc) mc.textContent = balanceDisp();
+      if(mc) mc.textContent = fmt(coins);
       var mi = document.getElementById("topupMyId");
       if(mi) mi.textContent = myTopupId() || "—";
       var pkgs = document.getElementById("topupPkgs");
@@ -25455,7 +25344,7 @@
     e3dFanfare();
     function refreshBar(){
       var bal = ov.querySelector("#e3dBal"), buy = ov.querySelector("#e3dBuyBtn");
-      if(bal) bal.textContent = "رصيدك المحفوظ: " + balanceDisp() + " عملة · دخولية 3D بملء الشاشة ٨ ثوانٍ عند دخول أي غرفة";
+      if(bal) bal.textContent = "رصيدك المحفوظ: " + fmt(coins) + " عملة · دخولية 3D بملء الشاشة ٨ ثوانٍ عند دخول أي غرفة";
       if(buy){
         var active = storeActive.entry === prod.id;
         buy.textContent = active ? "مفعّلة عندك ✓" : storeOwned[prod.id] ? "تفعيل على حسابي" : "شراء وتفعيل";
@@ -25554,7 +25443,7 @@
       (isPreview
         ? '<div class="chess-bar">' +
           '<span class="e3d-price">💚 هدية إدلب <small>🪙 ' + fmt(price) + ' عملة</small></span>' +
-          '<span class="e3d-bal">رصيدك: ' + balanceDisp() + ' عملة — ابعتها من أي غرفة من زر الهدية 🎁</span>' +
+          '<span class="e3d-bal">رصيدك: ' + fmt(coins) + ' عملة — ابعتها من أي غرفة من زر الهدية 🎁</span>' +
           '<button class="e3d-buy" id="idlibSendBtn" type="button">إرسال من غرفة</button></div>'
         : "");
     document.body.appendChild(ov);
@@ -25659,7 +25548,7 @@
       (isPreview
         ? '<div class="chess-bar">' +
           '<span class="e3d-price">' + esc(g.name) + ' <small>🪙 ' + fmt(g.price) + ' عملة</small></span>' +
-          '<span class="e3d-bal">رصيدك: ' + balanceDisp() + ' عملة — ابعتها من أي غرفة من زر الهدية 🎁</span>' +
+          '<span class="e3d-bal">رصيدك: ' + fmt(coins) + ' عملة — ابعتها من أي غرفة من زر الهدية 🎁</span>' +
           '<button class="e3d-buy" id="videoGiftSendBtn" type="button">إرسال من غرفة</button></div>'
         : "");
     document.body.appendChild(ov);
@@ -26313,7 +26202,7 @@
     if(isPreview){
       function refreshBar(){
         var bal = ov.querySelector("#hkBal"), buy = ov.querySelector("#hkBuyBtn");
-        if(bal) bal.textContent = "رصيدك المحفوظ: " + balanceDisp() + " عملة · فيديو بملء الشاشة ٨ ثوانٍ مع صهيل وحوافر حقيقية عند دخول أي غرفة";
+        if(bal) bal.textContent = "رصيدك المحفوظ: " + fmt(coins) + " عملة · فيديو بملء الشاشة ٨ ثوانٍ مع صهيل وحوافر حقيقية عند دخول أي غرفة";
         if(buy){
           var active = storeActive.entry === HORSE_KING_ID;
           buy.textContent = active ? "مفعّلة عندك ✓" : storeOwned[HORSE_KING_ID] ? "تفعيل على حسابي" : "شراء وتفعيل";
@@ -26546,8 +26435,8 @@
       instantSafe(function(){ applyMyIdentity(); });
       instantSafe(function(){ renderProfileBadges(); });
       instantSafe(function(){ renderMeProfile(); });
-      var bid0 = $("idBoxId"); if(bid0) bid0.textContent = myDisplayId();
-      var inv0 = $("inviteMeId"); if(inv0) inv0.textContent = myDisplayId();
+      var bid0 = $("idBoxId"); if(bid0) bid0.textContent = myId;
+      var inv0 = $("inviteMeId"); if(inv0) inv0.textContent = myId;
       if(newId === WALAA_ACCOUNT_ID) instantSafe(function(){ checkWalaaFrame(); });
       return false;
     }
@@ -26626,8 +26515,8 @@
     instantSafe(function(){ applyMyIdentity(); });
     instantSafe(function(){ renderProfileBadges(); });
     instantSafe(function(){ renderMeProfile(); });
-    var bid = $("idBoxId"); if(bid) bid.textContent = myDisplayId();
-    var inv = $("inviteMeId"); if(inv) inv.textContent = myDisplayId();
+    var bid = $("idBoxId"); if(bid) bid.textContent = myId;
+    var inv = $("inviteMeId"); if(inv) inv.textContent = myId;
     instantSafe(function(){ renderAuthCard(); });
     instantSafe(function(){ if(typeof renderEditProfile === "function") renderEditProfile(); });
     instantSafe(function(){ if(typeof renderPodium === "function") renderPodium(); });
@@ -27194,16 +27083,6 @@
     presenceSocket.on("balance-update", function(d){
       if(window.HALA_ON_BALANCE_UPDATE) window.HALA_ON_BALANCE_UPDATE(d);
     });
-    /* منح/تعديل/سحب الآيدي بالأحرف من اللوحة بيظهر فوراً بلا تحديث */
-    presenceSocket.on("profile-update", function(d){
-      if(!d) return;
-      var tid = Number(d.targetId || d.id);
-      if(!tid || tid < 1) return;
-      if(d.displayIdMode === "special" && d.displayId)
-        rememberDisplayId(tid, d.displayId);
-      else if(d.displayIdMode === "numeric" || d.displayId)
-        rememberDisplayId(tid, String(tid));
-    });
     presenceSocket.on("room-state", function(st){
       if(st && st.roomId && st.roomId !== "hala-presence") return;
       (st.users || []).forEach(processPresenceUser);
@@ -27410,7 +27289,7 @@
     var meList=document.querySelector(".me-list");
     if(meList&&!meList.querySelector("[data-restore-policy]")){
       [["data-restore-policy","📜","سياسة المضيفين والوكالات","توزيع الأرباح 60/20/20 وحاسبة وسجل أرباحي",openPolicy],
-       ["data-restore-salary","💵","رواتب ومستويات المضيفين","جدول الـ19 مستوى وحاسبة الهدف والراتب",openSalary]
+       ["data-restore-salary","💵","جدول التارجت والرواتب","جدول الـ19 مستوى وحاسبة الهدف والراتب",openSalary]
       ].forEach(function(r){
         var b=document.createElement("button"); b.className="me-row"; b.type="button"; b.setAttribute(r[0],"1");
         b.innerHTML='<span class="mr-ic" style="background:linear-gradient(135deg,#b45309,#f59e0b)">'+r[1]+
@@ -30265,7 +30144,7 @@
        the source root (data:application/javascript;base64,Lyog2K3ZhNinINi02KfYqiDigJQgc2VydmljZSB3b3JrZXIgZm9yIHRoZSBpbnN0YWxsZWQgcGhvbmUgYXBwIChQV0EpLgogICBUaGlzIGZpbGUgc2hpcHMgYXQgdGhlIHNpdGUgUk9PVCBhcyAvc3cuanMgKG5leHQgdG8gaW5kZXguaHRtbCkgYW5kIG11c3QKICAgYmUgcHVibGlzaGVkIHRoZXJlIG9uIHRoZSBsaXZlIGhvc3QgKEdpdEh1YiBQYWdlcyByZXBvIHJvb3QpLCBiZWNhdXNlIGEKICAgc2VydmljZSB3b3JrZXIgY2FuIG9ubHkgY29udHJvbCBwYWdlcyBhdCBvciBiZWxvdyBpdHMgb3duIHBhdGguCiAgIFRoZSBwYWdlIHJlZ2lzdGVycyAic3cuanMiIGZyb20gdGhlIHJvb3Qgd2hlbiBzZXJ2ZWQgZnJvbSBnaXRodWIuaW8uCiAgIGFzc2V0cy9zdy5qcyBpcyBhbiBpZGVudGljYWwgY29weSDigJQga2VlcCBib3RoIGluIHN5bmMsIGFuZCBidW1wIENBQ0hFCiAgIG9uIGV2ZXJ5IHJlbGVhc2Ugc28gbm8gcGhvbmUga2VlcHMgc2VydmluZyBhbiBvbGQgdmVyc2lvbi4gKi8KdmFyIENBQ0hFID0gImhhbGEtY2hhdC12Ni12aWRlb2dpZnRzIjsKdmFyIENPUkUgPSBbCiAgIi4vYXNzZXRzL2ljb24tMTkyLnBuZyIsCiAgIi4vYXNzZXRzL2ljb24tNTEyLnBuZyIsCiAgIi4vYXNzZXRzL2ljb24tbWFza2FibGUtNTEyLnBuZyIsCiAgIi4vYXNzZXRzL2FwcGxlLXRvdWNoLWljb24ucG5nIiwKICAiLi9hc3NldHMvbWFuaWZlc3Qud2VibWFuaWZlc3QiCl07CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImluc3RhbGwiLCBmdW5jdGlvbiAoZSkgewogIGUud2FpdFVudGlsKAogICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGMpIHsKICAgICAgLyogY2FjaGU6InJlbG9hZCIg4oCUIG5ldmVyIHByZWNhY2hlIGZyb20gdGhlIGJyb3dzZXIgSFRUUCBjYWNoZSAqLwogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoQ09SRS5tYXAoZnVuY3Rpb24gKHUpIHsKICAgICAgICByZXR1cm4gYy5hZGQobmV3IFJlcXVlc3QodSwgeyBjYWNoZTogInJlbG9hZCIgfSkpLmNhdGNoKGZ1bmN0aW9uICgpIHt9KTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgICAgIC5jYXRjaChmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLnNraXBXYWl0aW5nKCk7IH0pCiAgKTsKfSk7CgpzZWxmLmFkZEV2ZW50TGlzdGVuZXIoImFjdGl2YXRlIiwgZnVuY3Rpb24gKGUpIHsKICBlLndhaXRVbnRpbCgKICAgIGNhY2hlcy5rZXlzKCkudGhlbihmdW5jdGlvbiAoa2V5cykgewogICAgICByZXR1cm4gUHJvbWlzZS5hbGwoa2V5cy5tYXAoZnVuY3Rpb24gKGspIHsKICAgICAgICByZXR1cm4gayA9PT0gQ0FDSEUgPyBudWxsIDogY2FjaGVzLmRlbGV0ZShrKTsKICAgICAgfSkpOwogICAgfSkudGhlbihmdW5jdGlvbiAoKSB7IHJldHVybiBzZWxmLmNsaWVudHMuY2xhaW0oKTsgfSkKICApOwp9KTsKCnNlbGYuYWRkRXZlbnRMaXN0ZW5lcigiZmV0Y2giLCBmdW5jdGlvbiAoZSkgewogIHZhciByZXEgPSBlLnJlcXVlc3Q7CiAgaWYgKHJlcS5tZXRob2QgIT09ICJHRVQiKSByZXR1cm47CiAgdmFyIHVybCA9IG5ldyBVUkwocmVxLnVybCk7CiAgLyogTGl2ZSBzZXJ2ZXIgLyBzb2NrZXRzIC8gZm9udHM6IGFsd2F5cyBzdHJhaWdodCB0byB0aGUgbmV0d29yay4gKi8KICBpZiAodXJsLm9yaWdpbiAhPT0gc2VsZi5sb2NhdGlvbi5vcmlnaW4pIHJldHVybjsKCiAgdmFyIGlzUGFnZSA9IHJlcS5tb2RlID09PSAibmF2aWdhdGUiIHx8CiAgICB1cmwucGF0aG5hbWUgPT09ICIvIiB8fCAvXC9pbmRleFwuaHRtbCQvLnRlc3QodXJsLnBhdGhuYW1lKSB8fAogICAgL1wvJC8udGVzdCh1cmwucGF0aG5hbWUpOwoKICAvKiBQYWdlIGxvYWRzOiBuZXR3b3JrIGZpcnN0LCBieXBhc3NpbmcgdGhlIEhUVFAgY2FjaGUgdG9vLCBzbyBhIG5ldwogICAgIHJlbGVhc2UgaXMgbmV2ZXIgbWFza2VkIGJ5IGEgc2F2ZWQgb2xkIGluZGV4Lmh0bWwuIFRoZSBmcmVzaCBjb3B5IGlzCiAgICAga2VwdCBvbmx5IGFzIGFuIG9mZmxpbmUgZmFsbGJhY2suICovCiAgaWYgKGlzUGFnZSkgewogICAgZS5yZXNwb25kV2l0aCgKICAgICAgZmV0Y2gocmVxLnVybCwgeyBjYWNoZTogIm5vLXN0b3JlIiwgY3JlZGVudGlhbHM6ICJzYW1lLW9yaWdpbiIgfSkudGhlbihmdW5jdGlvbiAocmVzKSB7CiAgICAgICAgaWYgKHJlcyAmJiByZXMub2spIHsKICAgICAgICAgIHZhciBjb3B5ID0gcmVzLmNsb25lKCk7CiAgICAgICAgICBjYWNoZXMub3BlbihDQUNIRSkudGhlbihmdW5jdGlvbiAoYykgeyBjLnB1dCgiLi9pbmRleC5odG1sIiwgY29weSk7IH0pOwogICAgICAgIH0KICAgICAgICByZXR1cm4gcmVzOwogICAgICB9KS5jYXRjaChmdW5jdGlvbiAoKSB7CiAgICAgICAgcmV0dXJuIGNhY2hlcy5tYXRjaCgiLi9pbmRleC5odG1sIikudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgICAgICByZXR1cm4gaGl0IHx8IGNhY2hlcy5tYXRjaCgiLi8iKTsKICAgICAgICB9KTsKICAgICAgfSkKICAgICk7CiAgICByZXR1cm47CiAgfQoKICAvKiBTYW1lLW9yaWdpbiBhc3NldHMgKGljb25zLCBtYW5pZmVzdCwgaW1hZ2VzKTogY2FjaGUgZmlyc3QsIHRoZW4KICAgICBuZXR3b3JrIChhbmQgcmVtZW1iZXIgaXQpLiBUaGUgY2FjaGUgbmFtZSBpcyBidW1wZWQgZXZlcnkgcmVsZWFzZSwKICAgICBzbyBzdGFsZSBhc3NldHMgYXJlIHB1cmdlZCBvbiBhY3RpdmF0ZS4gKi8KICBlLnJlc3BvbmRXaXRoKAogICAgY2FjaGVzLm1hdGNoKHJlcSkudGhlbihmdW5jdGlvbiAoaGl0KSB7CiAgICAgIGlmIChoaXQpIHJldHVybiBoaXQ7CiAgICAgIHJldHVybiBmZXRjaChyZXEpLnRoZW4oZnVuY3Rpb24gKHJlcykgewogICAgICAgIGlmIChyZXMgJiYgcmVzLm9rKSB7CiAgICAgICAgICB2YXIgY29weSA9IHJlcy5jbG9uZSgpOwogICAgICAgICAgY2FjaGVzLm9wZW4oQ0FDSEUpLnRoZW4oZnVuY3Rpb24gKGMpIHsgYy5wdXQocmVxLCBjb3B5KTsgfSk7CiAgICAgICAgfQogICAgICAgIHJldHVybiByZXM7CiAgICAgIH0pOwogICAgfSkKICApOwp9KTsK is an identical copy) to publish there. Only attempted on the live GitHub Pages host
        so preview iframes stay clean. */
     /* Build stamp + one forced reload when a new build replaces an old cached one */
-    window.HALA_BUILD = "20261230-balance-assign-only";
+    window.HALA_BUILD = "20261220-balance-sync";
     try{
       var prevBuild = localStorage.getItem("hala-build");
       if(prevBuild && prevBuild !== window.HALA_BUILD && !sessionStorage.getItem("hala-build-reloaded")){
@@ -32690,7 +32569,7 @@ body.hala-profile-clean #viewProfile .aa-btns button{min-height:48px;width:100%}
  var BET_TYPES=[["winner","الفائز",4,"نسرك ينهي السباق في المركز الأول"],["top2","ضمن أول اثنين",2,"نسرك ينهي أولاً أو ثانياً"],["top3","ضمن أول ثلاثة",1.5,"نسرك ينهي أولاً أو ثانياً أو ثالثاً"],["exact","الترتيب الدقيق",10,"نسرك أول ونسر تختاره ثانياً بالترتيب"]];
  var FLOORS=[["مدخل القصر","🚪",1.2],["بهو الورد","🌹",1.5],["درج المرايا","🪞",1.9],["شرفة الياسمين","🌼",2.4],["قاعة الشموع","🕯️",3],["ممر النجوم","⭐",3.8],["حديقة معلقة","🌿",4.8],["برج الحمام","🕊️",6],["قاعة العرش","👑",7.5],["شرفة القمر","🌙",9.5],["خزنة الجواهر","💎",12],["مرصد السماء","🔭",15],["جناح الملكة","👸",19],["قاعة التيجان","👑",24],["سلم الغيوم","☁️",30],["برج الريح","🌬️",38],["قبة النور","✨",48],["عرش النجوم","🌟",60],["تاج السماء","👑",75],["قمة حلا","🏆",95]];
  var DOORS=[["باب الورد","🌹"],["باب البنفسج","🪻"],["باب الذهب","⭐"]];
- var cur=null,bet=0,busy=false /* HALA_KAITO_NO_PRESELECT_BET_V1 */,fast=false,pick=0,secondPick=1,betType="winner",lastWin=0,timers=[],rainSess=null,towerSess=null;
+ var cur=null,bet=100,busy=false,fast=false,pick=0,secondPick=1,betType="winner",lastWin=0,timers=[],rainSess=null,towerSess=null;
  function $(id){return document.getElementById(id);}
  function fmt(n){return Number(n||0).toLocaleString("en-US");}
  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -32973,738 +32852,6 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 })();
 </script>
 
-<script>
-/* HALA_DEVICE_NETWORK_V1: اسم/موديل الهاتف ونوع الشبكة للوحة التحكم بس.
-   المتصفح بيقرر شو بيكشف: كروم أندرويد غالباً بيعطي الموديل ونوع الشبكة،
-   آيفون/سفاري غالباً بيخفيهن. بينبعت بتوكن المستخدم نفسه وما بينحط ببيانات الغرفة. */
-(function(){
-  var SERVER="https://hala-chat-server-production.up.railway.app";
-  function findToken(){
-    var keys=["hala-chat-account-v1","hala-chat-identity-v2"];
-    for(var i=0;i<keys.length;i++){
-      try{
-        var raw=localStorage.getItem(keys[i]); if(!raw) continue;
-        var obj=JSON.parse(raw), stack=[obj], seen=0;
-        while(stack.length&&seen++<200){
-          var cur=stack.pop();
-          if(!cur||typeof cur!=="object") continue;
-          if(typeof cur.token==="string"&&cur.token.split(".").length>=2) return cur.token;
-          for(var k in cur) if(cur[k]&&typeof cur[k]==="object") stack.push(cur[k]);
-        }
-      }catch(e){}
-    }
-    return "";
-  }
-  function collect(){
-    var info={};
-    var ua=navigator.userAgent||"";
-    var m=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
-    if(m&&!/^(wv|mobile)$/i.test(m[1].trim())) info.model=m[1].trim();
-    else if(/iPhone/i.test(ua)) info.model="iPhone";
-    else if(/iPad/i.test(ua)) info.model="iPad";
-    if(/Android/i.test(ua)) info.platform="Android";
-    else if(/iPhone|iPad|iPod/i.test(ua)) info.platform="iOS";
-    var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-    if(c){
-      if(c.type) info.networkType=c.type;
-      if(c.effectiveType) info.effectiveType=c.effectiveType;
-      if(typeof c.downlink==="number") info.downlink=c.downlink;
-      if(typeof c.rtt==="number") info.rtt=c.rtt;
-      if(typeof c.saveData==="boolean") info.saveData=c.saveData;
-    }
-    var uad=navigator.userAgentData;
-    if(uad){
-      if(uad.platform) info.platform=uad.platform;
-      if(typeof uad.mobile==="boolean") info.mobile=uad.mobile;
-      if(uad.brands&&uad.brands.length){
-        var b=uad.brands.filter(function(x){return !/Not.A.Brand/i.test(x.brand)}).pop();
-        if(b){info.browser=b.brand;info.browserVersion=b.version}
-      }
-      if(uad.getHighEntropyValues){
-        return uad.getHighEntropyValues(["model","platform","platformVersion","architecture","bitness","uaFullVersion"])
-          .then(function(h){
-            if(h.model) info.model=h.model;
-            if(h.platform) info.platform=h.platform;
-            if(h.platformVersion) info.platformVersion=h.platformVersion;
-            if(h.architecture) info.architecture=h.architecture;
-            if(h.bitness) info.bitness=h.bitness;
-            if(h.uaFullVersion) info.browserVersion=h.uaFullVersion;
-            return info;
-          }).catch(function(){return info});
-      }
-    }
-    return Promise.resolve(info);
-  }
-  var lastSent=0;
-  function send(){
-    var token=findToken(); if(!token) return;
-    if(Date.now()-lastSent<60000) return;
-    lastSent=Date.now();
-    collect().then(function(info){
-      fetch(SERVER+"/auth/device-info",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({deviceInfo:info})}).catch(function(){});
-    });
-  }
-  send();
-  setInterval(function(){if(!document.hidden)send()},5*60*1000);
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)send()});
-  var c=navigator.connection;
-  if(c&&c.addEventListener) c.addEventListener("change",function(){lastSent=0;send()});
-})();
-</script>
-
-<script>
-/* HALA_DEVICE_NETWORK_V2: منطقة زمنية ولغة (+ اسم الشبكة من التطبيق إذا موجود)
-   للوحة التحكم بس. البلد وشركة الإنترنت بينعرفوا بالخادم من الآيبي. */
-(function(){
-  var SERVER="https://hala-chat-server-production.up.railway.app";
-  function findToken(){
-    var keys=["hala-chat-account-v1","hala-chat-identity-v2"];
-    for(var i=0;i<keys.length;i++){
-      try{
-        var raw=localStorage.getItem(keys[i]); if(!raw) continue;
-        var obj=JSON.parse(raw), stack=[obj], seen=0;
-        while(stack.length&&seen++<200){
-          var cur=stack.pop();
-          if(!cur||typeof cur!=="object") continue;
-          if(typeof cur.token==="string"&&cur.token.split(".").length>=2) return cur.token;
-          for(var k in cur) if(cur[k]&&typeof cur[k]==="object") stack.push(cur[k]);
-        }
-      }catch(e){}
-    }
-    return "";
-  }
-  function send(){
-    var token=findToken(); if(!token) return;
-    var info={};
-    try{ info.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||""; }catch(e){}
-    try{ info.language=navigator.language||""; }catch(e){}
-    try{
-      if(window.HalaAndroid&&window.HalaAndroid.getDeviceInfo){
-        var a=JSON.parse(window.HalaAndroid.getDeviceInfo()||"{}");
-        if(a.carrier) info.carrier=a.carrier;
-        if(a.model) info.model=a.model;
-        if(a.networkType) info.networkType=a.networkType;
-        if(a.country) info.country=a.country;
-        if(a.flag) info.flag=a.flag;
-      }
-    }catch(e){}
-    if(!info.timezone&&!info.carrier&&!info.model) return;
-    fetch(SERVER+"/auth/device-info",{method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-      body:JSON.stringify({deviceInfo:info})}).catch(function(){});
-  }
-  setTimeout(send,4000);
-  setInterval(send,5*60*1000);
-})();
-</script>
-
-<script>
-/* HALA_PUSH_V1 — تفعيل إشعارات الدفع: رسالة خاصة بتوصلك والتطبيق مسكر */
-(function(){
-  var SERVER="https://hala-chat-server-production.up.railway.app";
-  function tok(){var ks=['hala-chat-account-v1','hala-chat-identity-v2'];
-    for(var i=0;i<ks.length;i++){try{var o=JSON.parse(localStorage.getItem(ks[i])||'null'),st=[o],n=0;
-      while(st.length&&n++<200){var c=st.pop();if(!c||typeof c!=='object')continue;
-        if(typeof c.token==='string'&&c.token.split('.').length>=2)return c.token;
-        for(var k in c)if(c[k]&&typeof c[k]==='object')st.push(c[k]);}}catch(e){}}return '';}
-  function api(path,body){return fetch(SERVER+path,{method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},
-    body:JSON.stringify(body||{})}).then(function(r){return r.json();});}
-  function b64uToBytes(s){var pad='='.repeat((4-s.length%4)%4);
-    var raw=atob((s+pad).replace(/-/g,'+').replace(/_/g,'/'));
-    var out=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
-  var isApk=!!(window.HalaAndroid&&window.HalaAndroid.requestNotifications);
-  var card,status,btn,testBtn;
-  function setStatus(t){if(status)status.textContent=t;}
-  function refresh(){
-    if(isApk){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
-      setStatus(on?'الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.':'الإشعارات مطفية. كبس الزر واسمح بالإشعارات.');
-      btn.textContent=on?'🔔 الإشعارات مفعّلة':'🔔 فعّل الإشعارات';return;}
-    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-      setStatus('هالمتصفح ما بيدعم الإشعارات. جرّب كروم أو تطبيق حلا شات.');btn.disabled=true;return;}
-    if(Notification.permission==='granted'){setStatus('الإشعارات مفعّلة ✓ بتوصلك الرسائل والتطبيق مسكر.');
-      btn.textContent='🔔 الإشعارات مفعّلة';}
-    else if(Notification.permission==='denied'){setStatus('الإشعارات محظورة من إعدادات المتصفح. فعّلها من إعدادات الموقع.');
-      btn.textContent='🔔 فعّل الإشعارات';}
-    else{setStatus('فعّل الإشعارات حتى توصلك الرسائل الخاصة والتطبيق مسكر.');
-      btn.textContent='🔔 فعّل الإشعارات';}
-  }
-  function subscribeWeb(){
-    return navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
-      .then(function(){return navigator.serviceWorker.ready;})
-      .then(function(reg){
-        return fetch(SERVER+'/push/key').then(function(r){return r.json();}).then(function(k){
-          if(!k.ok||!k.publicKey)throw new Error('no key');
-          return reg.pushManager.getSubscription().then(function(ex){
-            if(ex)return ex;
-            return reg.pushManager.subscribe({userVisibleOnly:true,
-              applicationServerKey:b64uToBytes(k.publicKey)});});
-        });})
-      .then(function(sub){return api('/push/subscribe',{subscription:sub.toJSON()});});
-  }
-  function enable(){
-    if(!tok()){setStatus('سجّل دخولك أولاً، بعدين فعّل الإشعارات.');return;}
-    btn.disabled=true;setStatus('عم فعّل…');
-    var done=function(ok,msg){btn.disabled=false;setStatus(msg);refresh();
-      try{localStorage.setItem('hala-push-on',ok?'1':'0');}catch(e){}};
-    if(isApk){
-      try{window.HalaAndroid.requestNotifications(tok());}catch(e){}
-      setTimeout(function(){var on=false;try{on=window.HalaAndroid.notificationsEnabled()==='1';}catch(e){}
-        done(on,on?'الإشعارات مفعّلة ✓':'اسمح بالإشعارات من نافذة النظام وبعدين ارجع.');},1200);
-      return;
-    }
-    Notification.requestPermission().then(function(p){
-      if(p!=='granted'){done(false,'ما انعطى إذن الإشعارات.');return;}
-      return subscribeWeb().then(function(){done(true,'الإشعارات مفعّلة ✓');});
-    }).catch(function(){done(false,'صار خطأ بالتفعيل، جرّب مرة تانية.');});
-  }
-  function build(){
-    var host=document.getElementById('viewNotifications');
-    if(!host||document.getElementById('halaPushCard'))return;
-    card=document.createElement('div');card.id='halaPushCard';
-    card.style.cssText='border:1px solid var(--line,#3a2a6a);border-radius:16px;padding:12px;margin-bottom:12px';
-    status=document.createElement('p');status.className='sound-hint';status.style.margin='0 0 10px';
-    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-    btn=document.createElement('button');btn.className='btn-primary';btn.style.flex='1';
-    btn.textContent='🔔 فعّل الإشعارات';btn.addEventListener('click',enable);
-    testBtn=document.createElement('button');testBtn.className='btn-ghost';testBtn.style.flex='1';
-    testBtn.textContent='جرّب إشعار';
-    testBtn.addEventListener('click',function(){
-      if(!tok()){setStatus('سجّل دخولك أولاً.');return;}
-      api('/push/test',{}).then(function(r){
-        setStatus(r&&(r.web||r.queued)?'انبعت إشعار تجريبي، لازم يوصلك هلق.':'فعّل الإشعارات أولاً بعدين جرّب.');
-      }).catch(function(){setStatus('ما انبعت، جرّب مرة تانية.');});});
-    row.appendChild(btn);row.appendChild(testBtn);
-    card.appendChild(status);card.appendChild(row);
-    var list=document.getElementById('notifList');
-    if(list&&list.parentNode===host)host.insertBefore(card,list);else host.appendChild(card);
-    refresh();
-  }
-  function auto(){
-    build();
-    var on=false;try{on=localStorage.getItem('hala-push-on')==='1';}catch(e){}
-    if(!on||!tok())return;
-    if(isApk){try{window.HalaAndroid.requestNotifications(tok());}catch(e){}return;}
-    if('Notification' in window&&Notification.permission==='granted')
-      subscribeWeb().catch(function(){});
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',auto);
-  else auto();
-  setInterval(build,3000);
-})();
-</script>
-<style>
-/* HALA_YOUTUBE_FOLLOW_V1 */
-#halaFollowCard{border:1px solid rgba(255,215,130,.45);border-radius:16px;padding:12px;margin:0 0 14px;background:rgba(255,255,255,.05)}
-#halaFollowCard h3{margin:0 0 4px}
-.hala-follow-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid rgba(255,255,255,.12)}
-.hala-follow-row b{flex:1;min-width:130px}
-.hala-follow-row .st{width:100%;font-size:13px;opacity:.85}
-#halaYtBtn{position:fixed;inset-inline-start:12px;bottom:150px;z-index:64;border:0;border-radius:999px;
-  padding:10px 14px;font-weight:900;color:#fff;background:linear-gradient(135deg,#e11d48,#7c3aed);
-  box-shadow:0 6px 18px rgba(0,0,0,.45);display:none}
-#halaYtPanel{position:fixed;inset-inline:10px;bottom:86px;z-index:65;background:#17102bee;color:#fff;
-  border:1px solid rgba(255,215,130,.55);border-radius:18px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
-#halaYtPanel[hidden]{display:none}
-#halaYtPlayerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-#halaYtPlayerWrap iframe{width:100%;height:100%;border:0}
-#halaYtPanel.min #halaYtPlayerWrap,#halaYtPanel.min #halaYtQueue,#halaYtPanel.min #halaYtAddRow,
-#halaYtPanel.min #halaYtGrantRow{display:none}
-#halaYtTap{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-  background:rgba(0,0,0,.45);color:#fff;font-size:20px;font-weight:900;border:0;width:100%}
-.hala-yt-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.hala-yt-row button{border:0;border-radius:10px;padding:8px 11px;font-weight:800;background:rgba(255,255,255,.14);color:#fff}
-.hala-yt-row button.primary{background:linear-gradient(135deg,#e11d48,#7c3aed)}
-.hala-yt-row input{flex:1;min-width:140px;border-radius:10px;border:1px solid rgba(255,255,255,.3);
-  background:rgba(0,0,0,.35);color:#fff;padding:9px}
-#halaYtTitle{font-weight:900;margin-top:8px}
-#halaYtStatus{font-size:12.5px;opacity:.85;margin-top:4px;line-height:1.7}
-.hala-yt-q{display:flex;gap:6px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
-.hala-yt-q span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hala-yt-q button{border:0;border-radius:8px;padding:5px 9px;background:rgba(255,255,255,.14);color:#fff;font-weight:800}
-</style>
-<script>
-/* HALA_YOUTUBE_FOLLOW_V1 — يوتيوب الغرفة + متابعة تيك توك/يوتيوب */
-(function(){
-  var SERVER="https://hala-chat-server-production.up.railway.app";
-  function tok(){var ks=['hala-chat-account-v1','hala-chat-identity-v2'];
-    for(var i=0;i<ks.length;i++){try{var o=JSON.parse(localStorage.getItem(ks[i])||'null'),st=[o],n=0;
-      while(st.length&&n++<200){var c=st.pop();if(!c||typeof c!=='object')continue;
-        if(typeof c.token==='string'&&c.token.split('.').length>=2)return c.token;
-        for(var k in c)if(c[k]&&typeof c[k]==='object')st.push(c[k]);}}catch(e){}}return '';}
-  function identity(){try{return JSON.parse(localStorage.getItem('hala-chat-identity-v2')||'null')||{};}catch(e){return {};}}
-  function api(path,method,body){return fetch(SERVER+path,{method:method||'GET',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},
-    body:body?JSON.stringify(body):undefined}).then(function(r){return r.json();});}
-  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;
-    if(txt!=null)e.textContent=txt;return e;}
-  function toast(msg){var t=document.getElementById('halaYtToast');
-    if(!t){t=el('div');t.id='halaYtToast';
-      t.style.cssText='position:fixed;inset-inline:16px;bottom:210px;z-index:80;background:#241a45;color:#fff;border:1px solid rgba(255,215,130,.6);border-radius:14px;padding:12px;text-align:center;font-weight:800';
-      document.body.appendChild(t);}
-    t.textContent=msg;t.hidden=false;clearTimeout(t._h);
-    t._h=setTimeout(function(){t.hidden=true;},3800);}
-
-  /* ---------- متابعة تيك توك / يوتيوب مقابل عملات ---------- */
-  var followData=null;
-  function followStatus(task){
-    var c=task.claim;
-    if(!task.enabled||!task.url)return 'لسا ما تفعّلت — الإدارة بتحط الرابط أولاً.';
-    if(!c)return 'تابعنا وبعدين كبس «أنجزت المتابعة»، والمكافأة بعد مراجعة الإدارة.';
-    if(c.status==='pending')return '⏳ طلبك بانتظار مراجعة الإدارة.';
-    if(c.status==='approved')return '✅ تمت المكافأة +'+(c.reward||task.reward)+' عملة. ما بتتكرر.';
-    return 'انرفض الطلب — تأكد إنك تابعت فعلاً وجرّب مرة تانية.';
-  }
-  function renderFollow(){
-    var host=document.getElementById('viewTasks');if(!host)return;
-    var card=document.getElementById('halaFollowCard');
-    if(!card){card=el('div');card.id='halaFollowCard';
-      card.appendChild(el('h3',null,'🎁 تابعنا واربح'));
-      card.appendChild(el('p',null,'كل مهمة مرة وحدة بس لكل حساب، والمكافأة بتنزل بعد مراجعة الإدارة.'));
-      card.lastChild.style.cssText='margin:0 0 6px;font-size:13px;opacity:.85';
-      var body=el('div');body.id='halaFollowBody';card.appendChild(body);
-      host.insertBefore(card,host.children[1]||null);}
-    var body=document.getElementById('halaFollowBody');
-    if(!followData){body.textContent='عم حمّل…';return;}
-    body.textContent='';
-    [['tiktok','🎵 متابعة تيك توك'],['youtube','▶️ الاشتراك في يوتيوب']].forEach(function(pair){
-      var key=pair[0],task=followData[key]||{};
-      var row=el('div','hala-follow-row');
-      row.appendChild(el('b',null,pair[1]+' · +'+(task.reward==null?100:task.reward)+' عملة'));
-      var open=el('button','btn-primary','افتح الرابط');open.type='button';
-      open.disabled=!task.enabled||!task.url;
-      open.onclick=function(){window.open(task.url,'_blank','noopener');};
-      var done=el('button','btn-ghost','أنجزت المتابعة ✓');done.type='button';
-      var st=task.claim&&task.claim.status;
-      done.disabled=!task.enabled||!task.url||st==='pending'||st==='approved';
-      done.onclick=function(){
-        if(!tok()){toast('سجّل دخولك أولاً');return;}
-        done.disabled=true;
-        api('/social-tasks/request','POST',{task:key}).then(function(r){
-          if(r&&r.ok){toast('وصل طلبك، بانتظار مراجعة الإدارة ⏳');}
-          else toast((r&&r.error)||'ما وصل الطلب، جرّب مرة تانية');
-          loadFollow();
-        }).catch(function(){toast('ما وصل الطلب، جرّب مرة تانية');loadFollow();});
-      };
-      row.appendChild(open);row.appendChild(done);
-      row.appendChild(el('div','st',followStatus(task)));
-      body.appendChild(row);
-    });
-  }
-  function loadFollow(){
-    api('/social-tasks').then(function(r){
-      if(r&&r.ok&&JSON.stringify(r.tasks)!==JSON.stringify(followData)){followData=r.tasks;renderFollow();}
-    }).catch(function(){});
-  }
-
-  /* ---------- يوتيوب داخل الغرفة ---------- */
-  var ytSocket=null,ytRoomKey=null,ytState=null,ytPerm=null;
-  var player=null,playerReady=false,apiLoading=false,apiWaiters=[];
-  var localMuted=false,closedVideoId=null,panelOpen=false;
-  var ytBtn=el('button',null,'▶️ يوتيوب');ytBtn.id='halaYtBtn';ytBtn.type='button';
-  document.body.appendChild(ytBtn);
-  var panel=el('div');panel.id='halaYtPanel';panel.hidden=true;
-  var wrap=el('div');wrap.id='halaYtPlayerWrap';
-  var playerDiv=el('div');playerDiv.id='halaYtPlayer';wrap.appendChild(playerDiv);
-  var tap=el('button',null,'▶️ اضغط للتشغيل');tap.id='halaYtTap';tap.type='button';
-  wrap.appendChild(tap);panel.appendChild(wrap);
-  var titleEl=el('div',null,'');titleEl.id='halaYtTitle';panel.appendChild(titleEl);
-  var statusEl=el('div',null,'');statusEl.id='halaYtStatus';panel.appendChild(statusEl);
-  var ctrlRow=el('div','hala-yt-row');
-  var playBtn=el('button','primary','⏯️ تشغيل/إيقاف');playBtn.type='button';
-  var backBtn=el('button',null,'⏪ ١٠ث');backBtn.type='button';
-  var fwdBtn=el('button',null,'١٠ث ⏩');fwdBtn.type='button';
-  var nextBtn=el('button',null,'⏭️ التالي');nextBtn.type='button';
-  var stopBtn=el('button',null,'⏹️ إيقاف');stopBtn.type='button';
-  var muteBtn=el('button',null,'🔊');muteBtn.type='button';muteBtn.title='كتم عندي بس';
-  var minBtn=el('button',null,'⬇️ تصغير');minBtn.type='button';
-  var closeBtn=el('button',null,'✕');closeBtn.type='button';closeBtn.title='إخفاء عندي بس';
-  [playBtn,backBtn,fwdBtn,nextBtn,stopBtn,muteBtn,minBtn,closeBtn].forEach(function(b){ctrlRow.appendChild(b);});
-  panel.appendChild(ctrlRow);
-  var addRow=el('div','hala-yt-row');addRow.id='halaYtAddRow';
-  var urlInp=el('input');urlInp.placeholder='الصق رابط يوتيوب';urlInp.setAttribute('aria-label','رابط يوتيوب');
-  var playUrlBtn=el('button','primary','▶️ شغّل بالغرفة');playUrlBtn.type='button';
-  var queueBtn=el('button',null,'➕ للانتظار');queueBtn.type='button';
-  addRow.appendChild(urlInp);addRow.appendChild(playUrlBtn);addRow.appendChild(queueBtn);
-  panel.appendChild(addRow);
-  var queueEl=el('div');queueEl.id='halaYtQueue';panel.appendChild(queueEl);
-  var grantRow=el('div','hala-yt-row');grantRow.id='halaYtGrantRow';
-  var grantInp=el('input');grantInp.placeholder='آيدي مشرف تمنحه إذن يوتيوب';grantInp.inputMode='numeric';
-  var grantBtn=el('button',null,'منح الإذن');grantBtn.type='button';
-  var revokeBtn=el('button',null,'سحب الإذن');revokeBtn.type='button';
-  grantRow.appendChild(grantInp);grantRow.appendChild(grantBtn);grantRow.appendChild(revokeBtn);
-  panel.appendChild(grantRow);
-  document.body.appendChild(panel);
-
-  function currentRoomKey(){
-    var rv=document.getElementById('roomView');
-    if(!rv||rv.classList.contains('hidden'))return null;
-    var chip=document.getElementById('roomIdChip');
-    var m=chip&&String(chip.textContent||'').match(/(\d{1,10})/);
-    return m?'hala-room-'+m[1]:null;
-  }
-  function ytEmit(action,extra){
-    if(!ytSocket||!ytSocket.connected){toast('لسا عم يتصل بالخادم — استنى ثواني');return;}
-    var p={action:action};if(extra)Object.keys(extra).forEach(function(k){p[k]=extra[k];});
-    ytSocket.emit('room-youtube',p);
-  }
-  function canControl(){return !(ytPerm&&ytPerm.enabled===false);}/* HALA_YOUTUBE_NO_LEVEL_GATE_V2 */
-  function renderYt(){
-    var inRoom=!!currentRoomKey();
-    ytBtn.style.display=inRoom?'block':'none';
-    if(!inRoom){panel.hidden=true;return;}
-    panel.hidden=!panelOpen;
-    var st=ytState;
-    titleEl.textContent=st&&st.videoId?('▶️ '+(st.title||'يوتيوب')+(st.by?' — شغّله '+st.by:'')):'▶️ يوتيوب الغرفة';
-    var msg='';
-    if(ytPerm&&ytPerm.enabled===false)msg='يوتيوب الغرف موقوف من الإدارة.';
-    else if(canControl())msg='الصق رابط يوتيوب وكبس «شغّل بالغرفة» — الكل بيشوف وبيسمع بنفس الموضع.';
-    else msg='أي حدا بالغرفة بيقدر يشغّل يوتيوب للكل.';
-    statusEl.textContent=msg;
-    wrap.style.display=(st&&st.videoId)?'':'none';
-    [playBtn,backBtn,fwdBtn,nextBtn,stopBtn,playUrlBtn].forEach(function(b){
-      b.style.display=canControl()?'':'none';});
-    grantRow.style.display=(ytPerm&&ytPerm.isOwner)?'flex':'none';
-    muteBtn.textContent=localMuted?'🔇':'🔊';
-    queueEl.textContent='';
-    var q=(st&&st.queue)||[];
-    if(q.length)queueEl.appendChild(el('div',null,'⏭️ قائمة الانتظار — صوّت على التالي'));
-    var myId=String(identity().id||'');
-    q.forEach(function(item){
-      var row=el('div','hala-yt-q');
-      row.appendChild(el('span',null,'🎬 '+(item.title||item.videoId)+' — '+item.by));
-      var voted=(item.voters||[]).map(String).indexOf(myId)>=0;
-      var vb=el('button',null,(voted?'✅ ':'👍 ')+(item.votes||0));vb.type='button';
-      vb.onclick=function(){ytEmit('vote',{qid:item.qid});};
-      row.appendChild(vb);
-      if(canControl()||String(item.byId)===myId){
-        var rb=el('button',null,'✕');rb.type='button';
-        rb.onclick=function(){ytEmit('queue-remove',{qid:item.qid});};
-        row.appendChild(rb);
-      }
-      queueEl.appendChild(row);
-    });
-  }
-  function loadApi(cb){
-    if(window.YT&&window.YT.Player){cb();return;}
-    apiWaiters.push(cb);
-    if(apiLoading)return;apiLoading=true;
-    var prev=window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady=function(){
-      if(prev)try{prev();}catch(e){}
-      var w=apiWaiters;apiWaiters=[];w.forEach(function(f){f();});
-    };
-    var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
-    document.head.appendChild(s);
-  }
-  function ensurePlayer(videoId,pos,playing){
-    loadApi(function(){
-      if(!player){
-        player=new YT.Player('halaYtPlayer',{
-          videoId:videoId,
-          playerVars:{playsinline:1,rel:0,modestbranding:1,autoplay:playing?1:0,start:Math.floor(pos||0)},
-          events:{
-            onReady:function(){playerReady=true;applyToPlayer();},
-            onStateChange:function(e){
-              if(e.data===YT.PlayerState.PLAYING)tap.style.display='none';
-              if(e.data===YT.PlayerState.ENDED&&canControl())ytEmit('next');
-            },
-            onError:function(e){
-              if([100,101,150].indexOf(e.data)>=0)
-                toast('صاحب هالفيديو مانع تشغيله برا يوتيوب — اختار فيديو تاني');
-              else toast('ما اشتغل الفيديو، جرّب غيره');
-            }
-          }});
-      }else if(playerReady)applyToPlayer();
-    });
-  }
-  function applyToPlayer(){
-    var st=ytState;if(!st||!st.videoId||!player||!playerReady)return;
-    var pos=Number(st.position)||0;
-    if(st.playing&&st.serverNow)pos+=Math.max(0,(Date.now()-st.serverNow)/1000);
-    var curId='';try{curId=player.getVideoData().video_id||'';}catch(e){}
-    if(curId!==st.videoId){
-      if(st.playing)player.loadVideoById({videoId:st.videoId,startSeconds:pos});
-      else player.cueVideoById({videoId:st.videoId,startSeconds:pos});
-    }else{
-      try{if(Math.abs(player.getCurrentTime()-pos)>2.5)player.seekTo(pos,true);}catch(e){}
-      if(st.playing)player.playVideo();else player.pauseVideo();
-    }
-    try{if(localMuted)player.mute();else player.unMute();}catch(e){}
-    if(st.playing)setTimeout(function(){
-      try{if(player.getPlayerState()!==YT.PlayerState.PLAYING)tap.style.display='flex';}catch(e){}
-    },1500);
-    if(!st.title)fetch('https://www.youtube.com/oembed?format=json&url='+
-      encodeURIComponent('https://www.youtube.com/watch?v='+st.videoId))
-      .then(function(r){return r.json();}).then(function(j){
-        if(j&&j.title&&ytState&&ytState.videoId===st.videoId){ytState.title=j.title;renderYt();}
-      }).catch(function(){});
-  }
-  function applyYtState(st){
-    ytState=(st&&(st.videoId||(st.queue&&st.queue.length)))?st:null;
-    if(st&&st.videoId&&closedVideoId!==st.videoId)panelOpen=true;
-    if(!st||!st.videoId){try{if(player&&playerReady)player.pauseVideo();}catch(e){}tap.style.display='none';}
-    else ensurePlayer(st.videoId,Number(st.position)||0,!!st.playing);
-    renderYt();
-  }
-  tap.onclick=function(){tap.style.display='none';
-    try{player.playVideo();}catch(e){}};
-  ytBtn.onclick=function(){panelOpen=!panelOpen;if(panelOpen)closedVideoId=null;renderYt();};
-  closeBtn.onclick=function(){panelOpen=false;
-    closedVideoId=ytState?ytState.videoId:null;renderYt();};
-  minBtn.onclick=function(){panel.classList.toggle('min');
-    minBtn.textContent=panel.classList.contains('min')?'⬆️ تكبير':'⬇️ تصغير';};
-  muteBtn.onclick=function(){localMuted=!localMuted;
-    try{if(player&&playerReady){if(localMuted)player.mute();else player.unMute();}}catch(e){}
-    renderYt();};
-  playBtn.onclick=function(){
-    if(ytState&&ytState.playing){
-      var p=0;try{p=player.getCurrentTime();}catch(e){}
-      ytEmit('pause',{position:p});
-    }else ytEmit('resume');
-  };
-  backBtn.onclick=function(){var p=0;try{p=player.getCurrentTime();}catch(e){}
-    ytEmit('seek',{position:Math.max(0,p-10)});};
-  fwdBtn.onclick=function(){var p=0;try{p=player.getCurrentTime();}catch(e){}
-    ytEmit('seek',{position:p+10});};
-  nextBtn.onclick=function(){ytEmit('next');};
-  stopBtn.onclick=function(){ytEmit('stop');};
-  playUrlBtn.onclick=function(){
-    if(!urlInp.value.trim()){toast('الصق رابط يوتيوب أولاً');return;}
-    ytEmit('play',{url:urlInp.value.trim()});urlInp.value='';};
-  queueBtn.onclick=function(){
-    if(!urlInp.value.trim()){toast('الصق رابط يوتيوب أولاً');return;}
-    ytEmit('queue-add',{url:urlInp.value.trim()});urlInp.value='';};
-  function grant(grantIt){
-    var roomId=(currentRoomKey()||'').replace(/^hala-room-/,'');
-    var userId=grantInp.value.trim();
-    if(!roomId||!userId){toast('اكتب آيدي المشرف');return;}
-    api('/youtube/permission','POST',{roomId:roomId,userId:userId,grant:grantIt}).then(function(r){
-      if(r&&r.ok){ytPerm=r;toast(grantIt?'انمنح إذن يوتيوب ✓':'انسحب الإذن');grantInp.value='';renderYt();}
-      else toast((r&&r.error)||'ما تمت العملية');
-    }).catch(function(){toast('ما تمت العملية');});
-  }
-  grantBtn.onclick=function(){grant(true);};
-  revokeBtn.onclick=function(){grant(false);};
-
-  function ensureYtSocket(){
-    if(ytSocket||typeof io==='undefined')return;
-    try{ytSocket=io(SERVER,{forceNew:true,transports:['polling','websocket'],
-      timeout:10000,reconnection:true,reconnectionAttempts:Infinity,
-      reconnectionDelay:1000,reconnectionDelayMax:5000});}
-    catch(e){ytSocket=null;return;}
-    ytSocket.on('connect',function(){ytRoomKey=null;syncYtRoom();});
-    ytSocket.on('room-youtube',function(st){
-      if(st&&st.roomId&&ytRoomKey&&st.roomId!==ytRoomKey)return;
-      applyYtState(st);});
-    ytSocket.on('yt-permission',function(p){ytPerm=p;renderYt();});
-    ytSocket.on('yt-permission-refresh',function(){
-      var key=currentRoomKey();if(!key)return;
-      api('/youtube/permission?roomId='+key.replace(/^hala-room-/,'')) 
-        .then(function(r){if(r&&r.ok){ytPerm=r;renderYt();}}).catch(function(){});});
-    ytSocket.on('error',function(e){if(e&&e.message)toast(e.message);});
-    ytSocket.on('content-update',function(e){
-      if(e&&e.section==='social-tasks')loadFollow();});
-  }
-  function syncYtRoom(){
-    var key=currentRoomKey();
-    if(key===ytRoomKey){renderYt();return;}
-    if(!key){
-      if(ytSocket&&ytSocket.connected)ytSocket.emit('yt-leave');
-      ytRoomKey=null;ytState=null;ytPerm=null;panelOpen=false;
-      try{if(player&&playerReady)player.pauseVideo();}catch(e){}
-      renderYt();return;
-    }
-    ensureYtSocket();
-    if(!ytSocket||!ytSocket.connected){renderYt();return;}
-    ytRoomKey=key;
-    var idn=identity();
-    ytSocket.emit('yt-join',{roomId:key,token:tok()||undefined,name:idn.name||undefined,password:(window.HALA_ROOM_PASS?window.HALA_ROOM_PASS(key):undefined)});
-    renderYt();
-  }
-  setInterval(syncYtRoom,1500);
-  setInterval(function(){
-    var t=document.getElementById('viewTasks');
-    if(t&&!t.classList.contains('hidden'))loadFollow();
-  },20000);
-  document.addEventListener('visibilitychange',function(){
-    setTimeout(syncYtRoom,300);});
-  function boot(){renderFollow();loadFollow();ensureYtSocket();syncYtRoom();}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
-  else boot();
-  setInterval(function(){if(!document.getElementById('halaFollowCard'))renderFollow();},3000);
-})();
-</script>
-
-<style>
-/* HALA_ROOM_DESIGN_PREVIEW_V1 — تصميم الغرفة متل صورة المعاينة (CSS بس) */
-#roomView{background:
-  radial-gradient(420px 260px at 85% -60px,rgba(255,45,149,.35),transparent 65%),
-  radial-gradient(460px 340px at 0% 30%,rgba(124,58,237,.45),transparent 68%),
-  linear-gradient(180deg,#1c0b38 0%,#14082c 55%,#0c051e 100%)!important;color:#fff}
-#roomView .room-head{align-items:center;padding:12px 12px 4px;gap:8px}
-#roomView .room-head .rh-info{display:block!important;flex:1;min-width:0}
-#roomView #roomTitle{color:#ff5da2;font-size:19px;font-weight:900;text-shadow:0 2px 14px rgba(255,45,149,.45)}
-#roomView .rh-sub{color:#cfc4ee;font-size:11.5px}
-#roomView .rh-sub .m{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
-  border-radius:999px;padding:2px 9px}
-#roomView #backBtn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.1)!important;
-  border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;box-shadow:none!important}
-#roomView #roomInviteBtn{display:inline-flex!important;align-items:center;
-  background:linear-gradient(90deg,#ff2d95,#ff7a45)!important;color:#fff!important;border:0!important;
-  border-radius:999px;font-weight:900;box-shadow:0 6px 18px rgba(255,45,149,.45)}
-#roomView .stage{background:transparent!important;border:0!important;box-shadow:none!important}
-#roomView .seats{gap:16px 4px}
-#roomView .seat .ring{width:66px;height:66px;padding:3px;border-radius:50%;
-  background:conic-gradient(from 210deg,#ff2d95,#7c3aed,#38bdf8,#ff2d95);
-  box-shadow:0 0 16px rgba(255,45,149,.35)}
-#roomView .seat:nth-child(even) .ring{background:conic-gradient(from 210deg,#38bdf8,#7c3aed,#ff2d95,#38bdf8)}
-#roomView .seat .ava{border:2px solid #160a30!important}
-#roomView .seat.empty .ring{background:rgba(255,255,255,.08);box-shadow:none;
-  border:1.5px dashed rgba(255,255,255,.28)}
-#roomView .seat.empty .ava{background:rgba(255,255,255,.05)!important;opacity:.75}
-#roomView .host-seat .ring{width:88px;height:88px;padding:3.5px;position:relative;
-  background:conic-gradient(from 200deg,#ffd700,#ff2d95,#7c3aed,#ffd700);
-  box-shadow:0 0 26px rgba(255,45,149,.55)}
-#roomView .host-seat .ring::after{content:"👑";position:absolute;top:-16px;inset-inline-start:50%;
-  transform:translateX(50%);font-size:20px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
-#roomView .sname{color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-#roomView .smeta{color:#b9aede}
-#halaYtPanel{background:rgba(18,8,38,.97)!important;border:1.5px solid rgba(255,200,80,.65)!important;
-  border-radius:22px!important;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 24px rgba(255,45,149,.25)!important}
-#halaYtPlayerWrap{border-radius:16px!important;border:1px solid rgba(255,215,130,.5)}
-#halaYtTitle{color:#fff}
-.hala-yt-row button{background:rgba(255,255,255,.1)!important;border-radius:999px!important}
-.hala-yt-row button.primary{background:linear-gradient(90deg,#e11d48,#ff2d95)!important}
-#halaYtBtn{background:linear-gradient(90deg,#e11d48,#ff2d95)!important;
-  box-shadow:0 8px 22px rgba(225,29,72,.5)!important}
-#roomView #chatTabs button{color:#b9aede}
-#roomView #chatTabs button.on{color:#fff;border-bottom:2.5px solid #ff2d95}
-#roomView .msg{background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.1)!important;
-  border-radius:18px!important;color:#f3efff}
-#roomView .msg .who{background:linear-gradient(90deg,#ff2d95,#a855f7);color:#fff!important;
-  border-radius:999px;padding:1px 10px;font-size:12px}
-#roomView .chat-ava{box-shadow:0 0 0 2px #ff2d95}
-#roomView .quick-reacts .qr-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-#roomView .room-bar{background:rgba(16,7,36,.85)!important;border-top:1px solid rgba(255,255,255,.12)!important;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#roomView .chat-input{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.16);
-  border-radius:999px!important}
-#roomView .chat-input input{color:#fff}
-#roomView #micBtn{background:linear-gradient(135deg,#ff2d95,#ff7a45)!important;color:#fff!important;
-  border:0!important;box-shadow:0 8px 22px rgba(255,45,149,.5)}
-#halaFollowCard{background:linear-gradient(160deg,rgba(255,45,149,.16),rgba(124,58,237,.14))!important;
-  border:1.5px solid rgba(255,200,80,.6)!important;border-radius:20px!important;
-  box-shadow:0 0 24px rgba(255,45,149,.25)}
-</style>
-<style>
-/* HALA_YOUTUBE_ANYONE_PLAY_V1: زر التشغيل ظاهر وكبير عالتلفون */
-#halaYtAddRow{flex-wrap:wrap}
-#halaYtAddRow input{flex:1 1 100%}
-#halaYtAddRow button{flex:1;padding:12px 11px;font-size:15px}
-</style>
-
-<style id="hala-games-zoom-fit">
-/* HALA_GAMES_ZOOM_FIT_V1: games fit phone width at large font scaling.
-   Layout only — no logic/bets/payouts/design change. */
-#halaCoinGames,#halaFour,#halaThree{max-width:100vw;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
-#halaCoinGames{height:100dvh;max-height:100dvh}
-#halaCoinGames *,#halaFour *,#halaThree *,.games-page *{max-width:100%;min-width:0}
-#halaCoinGames canvas,#halaFour canvas,#halaThree canvas{max-width:100%!important;height:auto!important}
-.hcg-top,.hf-top,.ht-top,.games-head{flex-wrap:wrap!important}
-#hcgTitle,#hfTitle,#htTitle,.hcg-title,.hf-title,.ht-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%!important;flex:1 1 120px;line-height:1.35;font-size:clamp(16px,5vw,20px)!important}
-#halaFour .hf-title{font-size:clamp(18px,5.4vw,27px)!important}
-.hcg-stage{font-size:clamp(20px,7vw,34px);min-height:0;height:auto;overflow:hidden;padding-top:28px}
-.hcg-stage:before{font-size:11px;top:5px;pointer-events:none}
-#hcgVisual{max-width:100%;overflow-wrap:break-word}
-#hcgVisual *{max-width:100%}
-#hcgResult,.game-result,.rs-game-result{white-space:normal!important;overflow-wrap:break-word;line-height:1.6;font-size:clamp(14px,4.5vw,17px)!important}
-.hcg-row,.hcg-betrow,.hcg-tabs,.bet-row,.hf-bets,.ht-bets,.hcg-controls,.games-stats{flex-wrap:wrap!important}
-.hcg-chip,.bet-chip{flex:1 1 17%;white-space:normal!important;height:auto;min-height:38px;padding:7px 4px;text-align:center}
-.hcg-betrow input,.hcg-row input{flex:1 1 90px;min-width:0!important}
-#hcgChoices{display:flex;flex-wrap:wrap;gap:7px}
-#halaCoinGames.roulette-mode #hcgChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important}
-.hcg-choice{flex:1 1 28%;white-space:normal!important;height:auto;min-height:44px;padding:8px 4px;font-size:clamp(13px,4vw,16px);overflow-wrap:break-word}
-.hcg-play{width:100%;white-space:normal!important;height:auto;padding:14px 10px;font-size:clamp(18px,6vw,22px)}
-.hf-bets button,.ht-bets button{flex:1 1 17%;white-space:normal!important;height:auto;min-height:38px;padding:7px 4px}
-.hf-actions,.ht-actions{flex-wrap:wrap!important}
-.hf-play,.ht-play,.hf-cash,.ht-cash{flex:1 1 100%;white-space:normal!important;height:auto}
-.plinko-slots span{min-width:0;overflow:hidden;padding:6px 0;font-size:clamp(9px,2.8vw,11.5px)}
-.hcg-reels{max-width:100%;gap:6px;padding:10px}
-.hcg-reel{width:min(23vw,88px);font-size:clamp(30px,11vw,46px)}
-.rl-wrap{--rl-size:min(86vw,36dvh,300px)}
-.fw-wrap{--fw-size:min(92vw,50dvh,430px)}
-.hcg-card{min-width:0}
-.games-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-.game-card{min-height:0}
-.game-card .gc-art{min-height:60px}
-.game-card .gc-emoji{font-size:clamp(32px,10vw,46px);margin-bottom:22px}
-.game-card .gc-name{font-size:clamp(11px,3.4vw,13px);overflow-wrap:break-word;line-height:1.35}
-.games-stats .gs{flex:1 1 28%}
-.games-bal{flex:0 1 auto;flex-wrap:wrap}
-.game-stage .st-big{font-size:clamp(44px,16vw,82px)}
-.rs-game-big{font-size:clamp(46px,16vw,84px);min-height:0;flex-wrap:wrap}
-.rs-game-big .slot-digit{width:min(18vw,64px);height:auto;aspect-ratio:64/84;font-size:clamp(30px,11vw,52px)}
-#halaFour .hf-stage{min-height:min(300px,46dvh)}
-#halaThree .ht-stage{min-height:min(320px,48dvh)}
-</style>
-
-<script>
-/* HALA_IPHONE_PWA_V1: نسخة الآيفون — تثبيت من سفاري على الشاشة الرئيسية */
-(function(){
-  var ua = navigator.userAgent || "";
-  var isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if(!isIos) return;
-  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
-  var isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
-
-  function fixInstallCard(){
-    if(standalone) return;
-    var title = document.getElementById("installTitle");
-    var sub = document.getElementById("installSub");
-    var btn = document.getElementById("installBtn");
-    var how = document.getElementById("installHowBtn");
-    if(title) title.textContent = "🍎 نزّل حلا شات على الآيفون";
-    if(sub) sub.textContent = isSafari
-      ? "من سفاري: كبس زر المشاركة ⬆️ تحت، بعدين «إضافة إلى الشاشة الرئيسية»، ورح تصير عندك أيقونة حلا شات متل أي تطبيق."
-      : "افتح رابط حلا شات بمتصفح سفاري أولاً، بعدين زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية».";
-    if(btn){
-      btn.textContent = "طريقة التثبيت على الآيفون";
-      btn.addEventListener("click", function(){
-        var tab = document.getElementById("installTabIos");
-        if(tab) tab.click();
-      }, true);
-    }
-    if(how) how.textContent = "الخطوات بالصور؟ كبس هون";
-  }
-
-  function fixPushStatus(){
-    var card = document.getElementById("halaPushCard");
-    if(!card) return;
-    var p = card.querySelector("p");
-    if(!p) return;
-    var unsupported = !("PushManager" in window) || !("Notification" in window);
-    if(!standalone && unsupported){
-      p.textContent = "الإشعارات على الآيفون بتشتغل بعد التثبيت: من سفاري كبس المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»، بعدين افتح حلا شات من أيقونته وفعّل الإشعارات من هون. بدها iOS 16.4 أو أحدث.";
-      var b = card.querySelector("button");
-      if(b) b.disabled = true;
-    } else if(standalone && unsupported){
-      p.textContent = "إشعارات الآيفون بدها iOS 16.4 أو أحدث. حدّث نظام الآيفون من الإعدادات، بعدين ارجع فعّلها من هون.";
-      var b2 = card.querySelector("button");
-      if(b2) b2.disabled = true;
-    }
-  }
-
-  function run(){ fixInstallCard(); fixPushStatus(); }
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
-  else run();
-  /* Push card is built lazily when the notifications view opens. */
-  var n = 0;
-  var iv = setInterval(function(){ fixPushStatus(); if(++n > 40) clearInterval(iv); }, 1500);
-  document.addEventListener("click", function(){ setTimeout(fixPushStatus, 300); }, true);
-})();
-</script>
-
 <style id="hala-dm-real-style">
 /* HALA_DM_REAL_V1 */
 #groupCreateBox{display:none!important}
@@ -33737,6 +32884,38 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 #dmPhotoFull{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);
   display:flex;align-items:center;justify-content:center}
 #dmPhotoFull img{max-width:100vw;max-height:100dvh;object-fit:contain}
+/* HALA_MESSAGES_LIST_V1: قائمة رسائل مرتبة بهوية حلا — نظام فوق، صورة واسم وآخر رسالة ووقت، شارة حمرا برقم أبيض */
+#viewMessages .sec-title{font-size:24px}
+#convList .conv-item{position:relative;gap:13px;padding:13px 14px;border-radius:20px;align-items:center}
+#convList .conv-ava{position:relative;width:58px;height:58px;font-size:24px;background:linear-gradient(135deg,#7c3aed,#ff2e9a);overflow:visible}
+#convList .conv-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+#convList .ci-name{font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#convList .ci-last{font-size:14px;margin-top:4px}
+#convList .ci-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+#convList .ci-time{font-size:11.5px;opacity:.72;white-space:nowrap;direction:ltr}
+#convList .unread-pill{position:absolute;top:-5px;inset-inline-end:-5px;z-index:2;background:#e11d2e;color:#fff;font-size:12.5px;font-weight:900;min-width:23px;height:23px;padding:0 6px;border:2px solid var(--card);box-shadow:0 3px 10px rgba(225,29,46,.55)}
+#convList .sys-ava{background:radial-gradient(circle at 35% 30%,#fde68a,#b45309);font-size:27px}
+#bottomNav .bnav-dot,#mainNav .nav-dot{width:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#e11d2e;color:#fff;font-size:12.5px;font-weight:900;line-height:22px;text-align:center;border:2px solid var(--card);box-shadow:0 3px 10px rgba(225,29,46,.55)}
+#bottomNav .bnav-dot{top:-7px;inset-inline-start:calc(50% + 2px)}
+/* HALA_DM_GIFT_V1 */
+.dm-gift-box{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 20px;border-radius:10px;background:#1597e5;border:2px solid #7dd3fc;color:#fff;text-align:center;min-width:min(62vw,260px)} .dm-gift-box b{font-size:18px} .dm-gift-box span{font-size:20px;font-weight:900;opacity:1}
+.dm-gift-icon{font-size:40px;line-height:1.1}
+.dm-gift-box span{opacity:.9;font-size:13px}
+#dmGiftSheet{position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+#dmGiftSheet .dgs-card{background:linear-gradient(180deg,#24104d,#160a33);color:#fff;width:100%;max-width:560px;max-height:82dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px;box-sizing:border-box}
+#dmGiftSheet h3{margin:0 0 4px}
+#dmGiftSheet .dgs-sub{opacity:.85;margin:0 0 12px;line-height:1.6}
+#dmGiftSheet .dgs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#dmGiftSheet .dgs-item{border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;border-radius:16px;padding:12px 6px;font-family:inherit;cursor:pointer;min-height:92px}
+#dmGiftSheet .dgs-item.sel{border-color:#fde68a;background:rgba(253,230,138,.16)}
+#dmGiftSheet .dgs-item .ic{font-size:30px;display:block}
+#dmGiftSheet .dgs-item b{display:block;margin:4px 0 2px;font-size:14px}
+#dmGiftSheet .dgs-item span{opacity:.85;font-size:12px}
+#dmGiftSheet .dgs-actions{display:flex;gap:10px;margin-top:14px;position:sticky;bottom:0;background:#160a33;padding:10px 0 2px}
+#dmGiftSheet .dgs-actions button{flex:1;border:none;border-radius:14px;padding:14px;font-family:inherit;font-weight:900;cursor:pointer;min-height:50px}
+#dmGiftSend{background:linear-gradient(90deg,#ff2e9a,#7c3aed);color:#fff}
+#dmGiftSend:disabled{opacity:.45;cursor:not-allowed}
+#dmGiftCancel{background:rgba(255,255,255,.14);color:#fff}
 </style>
 <script id="hala-dm-real">
 /* HALA_DM_REAL_V1: رسائل خاصة حقيقية من الخادم — قائمة، تاريخ،
@@ -33773,13 +32952,26 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
   var convs = [], totalUnread = 0;
   var openPeer = null, openGroup = null, lastSig = "";
 
+  function systemNotifs(){
+    try{ var v = JSON.parse(localStorage.getItem("hala-notifs-v1") || "null");
+      return (v && Array.isArray(v.list)) ? v.list : []; }catch(e){ return []; }
+  }
+  function systemUnread(){ return systemNotifs().filter(function(n){ return n && n.unread; }).length; }
   function badge(){
+    var total = totalUnread + systemUnread(); /* HALA_MESSAGES_LIST_V1 */
     [["unreadDot"],["bnavMsgDot"],["roomMsgBadge"]].forEach(function(x){
       var el = $(x[0]); if(!el) return;
-      el.textContent = totalUnread > 99 ? "99+" : String(totalUnread);
-      el.classList.toggle("hidden", totalUnread === 0);
+      el.textContent = total > 99 ? "99+" : String(total);
+      el.classList.toggle("hidden", total === 0);
       el.classList.remove("hala-hidden-clean");
     });
+  }
+  function listTime(ts){
+    if(!ts) return "";
+    try{ var d = new Date(ts);
+      return d.toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"}) + " " +
+             d.getDate() + "/" + (d.getMonth()+1);
+    }catch(e){ return ""; }
   }
   function timeAr(ts){
     try{ return new Date(ts).toLocaleTimeString("ar", { hour:"2-digit", minute:"2-digit" }); }
@@ -33833,12 +33025,36 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
     ensureBar();
     var wrap = $("convList"); if(!wrap) return;
     wrap.innerHTML = "";
+    /* HALA_MESSAGES_LIST_V1: إشعار النظام أول صف دائماً */
+    var sys = systemNotifs(), sysUnread = systemUnread();
+    var sysItem = document.createElement("button");
+    sysItem.className = "conv-item"; sysItem.type = "button";
+    var sysAva = document.createElement("div"); sysAva.className = "conv-ava sys-ava"; sysAva.textContent = "🔔";
+    if(sysUnread){ var sp = document.createElement("span"); sp.className = "unread-pill";
+      sp.textContent = sysUnread > 99 ? "99+" : sysUnread; sysAva.appendChild(sp); }
+    var sysBody = document.createElement("div"); sysBody.className = "ci-body";
+    var sysName = document.createElement("div"); sysName.className = "ci-name"; sysName.textContent = "إشعار النظام";
+    var sysLast = document.createElement("div"); sysLast.className = "ci-last";
+    sysLast.textContent = sys.length ? ((sys[0].title || "") + (sys[0].txt ? " · " + sys[0].txt : "")) : "إشعارات حلا شات";
+    sysBody.appendChild(sysName); sysBody.appendChild(sysLast);
+    var sysSide = document.createElement("div"); sysSide.className = "ci-side";
+    var sysTime = document.createElement("span"); sysTime.className = "ci-time";
+    sysTime.textContent = sys.length ? listTime(sys[0].at) : "";
+    sysSide.appendChild(sysTime);
+    sysItem.appendChild(sysAva); sysItem.appendChild(sysBody); sysItem.appendChild(sysSide);
+    sysItem.addEventListener("click", function(){
+      var b = document.querySelector('[data-view="notifications"]');
+      if(b) b.click();
+    });
+    wrap.appendChild(sysItem);
     if(!token()){
-      wrap.innerHTML = '<p class="sound-hint">سجّل دخولك بحسابك لتوصلك رسائلك الخاصة 💬</p>';
+      var h = document.createElement("p"); h.className = "sound-hint";
+      h.textContent = "سجّل دخولك بحسابك لتوصلك رسائلك الخاصة 💬"; wrap.appendChild(h);
       return;
     }
     if(!convs.length){
-      wrap.innerHTML = '<p class="sound-hint">لسا ما عندك محادثات. ابحث فوق بالآيدي أو الاسم وبلّش أول محادثة 💬</p>';
+      var h2 = document.createElement("p"); h2.className = "sound-hint";
+      h2.textContent = "لسا ما عندك محادثات. ابحث فوق بالآيدي أو الاسم وبلّش أول محادثة 💬"; wrap.appendChild(h2);
       return;
     }
     convs.forEach(function(c){
@@ -33847,19 +33063,29 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
       var item = document.createElement("button");
       item.className = "conv-item"; item.type = "button";
       var ava = document.createElement("div");
-      ava.className = "conv-ava"; ava.textContent = isGroup ? "👥" : (name.charAt(0) || "؟");
+      ava.className = "conv-ava";
+      var photo = (!isGroup && c.peer && typeof c.peer.photo === "string" &&
+        (c.peer.photo.indexOf("data:image/") === 0 || c.peer.photo.indexOf("https://") === 0)) ? c.peer.photo : null;
+      if(photo){
+        var img = document.createElement("img"); img.src = photo; img.alt = name;
+        img.addEventListener("error", function(){ ava.textContent = name.charAt(0) || "؟"; });
+        ava.appendChild(img);
+      } else ava.textContent = isGroup ? "👥" : (name.charAt(0) || "؟");
+      if(c.unread){
+        var pill = document.createElement("span");
+        pill.className = "unread-pill"; pill.textContent = c.unread > 99 ? "99+" : c.unread;
+        ava.appendChild(pill);
+      }
       var body = document.createElement("div"); body.className = "ci-body";
       var nm = document.createElement("div"); nm.className = "ci-name";
       nm.textContent = name + (isGroup ? "" : " · ID: " + (c.peer.displayId || c.peer.id));
       var last = document.createElement("div"); last.className = "ci-last";
       last.textContent = c.lastText ? ((c.lastFromMe ? "أنت: " : "") + c.lastText) : "ابدأ المحادثة";
       body.appendChild(nm); body.appendChild(last);
-      item.appendChild(ava); item.appendChild(body);
-      if(c.unread){
-        var pill = document.createElement("span");
-        pill.className = "unread-pill"; pill.textContent = c.unread;
-        item.appendChild(pill);
-      }
+      var side = document.createElement("div"); side.className = "ci-side";
+      var tm = document.createElement("span"); tm.className = "ci-time"; tm.textContent = listTime(c.lastAt);
+      side.appendChild(tm);
+      item.appendChild(ava); item.appendChild(body); item.appendChild(side);
       item.addEventListener("click", function(){
         if(isGroup) openThread(null, c.group); else openThread(c.peer, null);
       });
@@ -33890,6 +33116,12 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
     list.forEach(function(m){
       var d = document.createElement("div");
       d.className = "dm " + (String(m.fromId) === myId() ? "me" : "them");
+      if(m.gift){ var gb=document.createElement("div"); gb.className="dm-gift-box";
+        gb.innerHTML='<div class="dm-gift-icon"></div><b></b><span></span>';
+        gb.querySelector(".dm-gift-icon").textContent=m.gift.icon||"🎁";
+        gb.querySelector("b").textContent="إرسال هدية إليك";
+        gb.querySelector("span").textContent="x"+(m.gift.qty||1)+" · "+(m.gift.name||"هدية")+" · "+(m.gift.value||0).toLocaleString("ar")+" كوينز";
+        d.appendChild(gb); } /* HALA_DM_GIFT_V1 */
       if(m.media && m.media.id) renderMedia(m, d); /* HALA_DM_MEDIA_V1 */
       if(m.text){
         var txt = document.createElement("span"); txt.textContent = m.text;
@@ -33917,7 +33149,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
     if($("threadName")) $("threadName").textContent = name;
     if($("threadSub")) $("threadSub").textContent = group
       ? ("مجموعة · " + (group.members || []).length + " عضو")
-      : ("ID: " + (peer.displayId || peer.id) + " · مستوى " + (peer.level || 1));
+      : ("ID: " + (peer.displayId || peer.id) + " · مستوى " + Math.min(100, Math.max(1, Number(peer.level) || 1)));
     if($("threadAva")) $("threadAva").textContent = group ? "👥" : (name.charAt(0) || "؟");
     if($("convList")) $("convList").classList.add("hidden");
     if($("dmRealBar")) $("dmRealBar").classList.add("hidden");
@@ -34176,6 +33408,11 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
       var file = document.createElement("input");
       file.type = "file"; file.id = "dmPhotoFile"; file.accept = "image/*";
       file.style.display = "none";
+      var giftBtn = document.createElement("button");
+      giftBtn.type = "button"; giftBtn.id = "dmGiftBtn";
+      giftBtn.className = "dm-media-btn"; giftBtn.textContent = "🎁";
+      giftBtn.setAttribute("aria-label", "إرسال هدية بالخاص");
+      row.insertBefore(giftBtn, inp); /* HALA_DM_GIFT_V1 */
       row.insertBefore(photoBtn, inp);
       row.insertBefore(micBtn, sendBtn);
       row.appendChild(file);
@@ -34203,9 +33440,21 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
         });
       });
       micBtn.addEventListener("click", toggleRecording);
+      giftBtn.addEventListener("click", openDmGiftSheet); /* HALA_DM_GIFT_V1 */
+      /* HALA_DM_PANEL_EMOJI_V1 */
+      photoBtn.style.display="none"; giftBtn.style.display="none";
+      var plusBtn=document.createElement("button"); plusBtn.type="button"; plusBtn.id="dmPlusBtn"; plusBtn.className="dm-media-btn"; plusBtn.textContent="+"; plusBtn.setAttribute("aria-label","إرسال هدية أو صورة");
+      var emojiBtn=document.createElement("button"); emojiBtn.type="button"; emojiBtn.id="dmEmojiBtn"; emojiBtn.className="dm-media-btn"; emojiBtn.textContent="😀"; emojiBtn.setAttribute("aria-label","إرسال إيموجي");
+      row.insertBefore(plusBtn,inp); row.insertBefore(emojiBtn,inp);
+      function dmPanel(html){ var old=$("dmPlusPanel"); if(old)old.remove(); var pan=document.createElement("div"); pan.id="dmPlusPanel"; pan.style.cssText="display:flex;gap:18px;justify-content:center;padding:18px 10px;background:#111;border-radius:22px 22px 0 0;margin-top:8px"; pan.innerHTML=html; var rb=view.querySelector(".room-bar"); if(rb&&rb.parentNode)rb.parentNode.insertBefore(pan,rb.nextSibling); else view.appendChild(pan); return pan; }
+      plusBtn.addEventListener("click",function(){ var pan=dmPanel('<button type="button" id="dmPanelPhoto" style="background:#222;color:#fff;border:0;border-radius:18px;padding:18px;font-family:inherit;font-size:30px">🖼️<div style="font-size:15px;margin-top:8px">إرسال صورة</div></button><button type="button" id="dmPanelGift" style="background:#222;color:#fff;border:0;border-radius:18px;padding:18px;font-family:inherit;font-size:30px">🎁<div style="font-size:15px;margin-top:8px">إرسال الهدية</div></button>');
+        pan.querySelector("#dmPanelPhoto").addEventListener("click",function(){pan.remove();photoBtn.click();});
+        pan.querySelector("#dmPanelGift").addEventListener("click",function(){pan.remove();openDmGiftSheet();}); });
+      emojiBtn.addEventListener("click",function(){ var ems=["😀","😂","😍","😘","🥰","😎","🤣","😭","😡","👍","👏","🙏","❤️","💞","🔥","🎉","🌹","👑","💎","🎁","😴","🤔","👋","🫶"]; var pan=dmPanel('<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%">'+ems.map(function(e){return '<button type="button" class="dm-emoji-pick" style="background:transparent;border:0;font-size:30px;cursor:pointer">'+e+'</button>'}).join("")+'</div>');
+        pan.querySelectorAll(".dm-emoji-pick").forEach(function(b){b.addEventListener("click",function(){inp.value+=b.textContent;inp.focus();pan.remove();});}); });
     }
     var off = !!openGroup;
-    ["dmPhotoBtn", "dmMicBtn"].forEach(function(id){
+    ["dmPhotoBtn", "dmMicBtn", "dmGiftBtn"].forEach(function(id){ /* HALA_DM_GIFT_V1 */
       var b = $(id);
       if(b){
         b.classList.toggle("off", off);
@@ -34213,15 +33462,109 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
       }
     });
   }
-  function send(){
+
+  /* HALA_DM_GIFT_V1: هدية بالخاص — بلا اختيار مسبق، إرسال معطّل حتى الاختيار */
+  var dmGiftCatalog = null, dmGiftSel = null, dmGiftBusy = false;
+  function dmGiftIcon(name){
+    if(/ورد|باقة/.test(name)) return "🌹"; if(/قلب|حب|CP/.test(name)) return "💞";
+    if(/تاج/.test(name)) return "👑"; if(/صاروخ/.test(name)) return "🚀";
+    if(/سيارة/.test(name)) return "🚗"; if(/قلعة|قصر/.test(name)) return "🏰";
+    if(/مايك|ميكرفون/.test(name)) return "🎤"; if(/نجمة/.test(name)) return "⭐";
+    if(/علم/.test(name)) return "🏳️"; if(/ألماس/.test(name)) return "💎";
+    if(/حظ|برسيم/.test(name)) return "🍀"; if(/كونان/.test(name)) return "🕵️";
+    return "🎁";
+  }
+  function closeDmGiftSheet(){ var sh=$("dmGiftSheet"); if(sh) sh.remove(); dmGiftSel=null; }
+  function openDmGiftSheet(){
+    if(openGroup){ toast("الهدايا بالرسائل الخاصة بس، مو بالمجموعات 🔒"); return; }
+    if(!openPeer){ toast("افتح محادثة خاصة أولاً 💬"); return; }
+    if(!token()){ toast("سجّل دخولك أولاً 💬"); return; }
+    closeDmGiftSheet(); dmGiftSel = null;
+    var sh = document.createElement("div"); sh.id = "dmGiftSheet";
+    sh.innerHTML = '<div class="dgs-card"><h3>🎁 ابعت هدية لـ <span id="dgsTo"></span></h3>' +
+      '<p class="dgs-sub">اختار هدية أولاً — ما في شي مختار جاهز. المستلم بياخد 60% كوينز و60% من قيمتها ألماس 💎</p>' +
+      '<div class="dgs-grid" id="dgsGrid"><p>جارٍ تحميل الهدايا…</p></div>' +
+      '<div class="dgs-actions"><button type="button" id="dmGiftCancel">إلغاء</button>' +
+      '<button type="button" id="dmGiftSend" disabled>اختار هدية أولاً</button></div></div>';
+    document.body.appendChild(sh);
+    sh.querySelector("#dgsTo").textContent = openPeer.name || "";
+    sh.addEventListener("click", function(e){ if(e.target === sh) closeDmGiftSheet(); });
+    $("dmGiftCancel").addEventListener("click", closeDmGiftSheet);
+    $("dmGiftSend").addEventListener("click", sendDmGift);
+    function render(list){
+      var grid = $("dgsGrid"); if(!grid) return; grid.innerHTML = "";
+      list.forEach(function(g){
+        var b = document.createElement("button"); b.type="button"; b.className="dgs-item";
+        b.innerHTML = '<span class="ic"></span><b></b><span></span>';
+        b.querySelector(".ic").textContent = dmGiftIcon(g.name);
+        b.querySelector("b").textContent = g.name;
+        b.querySelectorAll("span")[1].textContent = Number(g.price).toLocaleString("ar") + " كوينز";
+        b.addEventListener("click", function(){
+          dmGiftSel = g;
+          grid.querySelectorAll(".dgs-item").forEach(function(x){ x.classList.remove("sel"); });
+          b.classList.add("sel");
+          var sendBtn = $("dmGiftSend");
+          sendBtn.disabled = false;
+          sendBtn.textContent = "إرسال " + g.name + " · " + Number(g.price).toLocaleString("ar") + " كوينز 🎁";
+        });
+        grid.appendChild(b);
+      });
+    }
+    if(dmGiftCatalog) render(dmGiftCatalog);
+    else api("/account/inventory").then(function(j){
+      dmGiftCatalog = (j.catalog || []).filter(function(g){ return g.price > 0; })
+        .sort(function(a,b){ return a.price - b.price; });
+      render(dmGiftCatalog);
+    }).catch(function(){ var grid=$("dgsGrid"); if(grid) grid.innerHTML="<p>ما قدرنا نحمّل الهدايا، جرّب مرة تانية</p>"; });
+  }
+  function sendDmGift(){
+    if(!dmGiftSel || dmGiftBusy || !openPeer) return;
+    dmGiftBusy = true;
+    var sendBtn = $("dmGiftSend");
+    if(sendBtn){ sendBtn.disabled = true; sendBtn.textContent = "جارٍ الإرسال…"; }
+    var g = dmGiftSel;
+    var opId = "dm-gift-" + Date.now() + "-" + Math.random().toString(36).slice(2,10);
+    api("/gifts/send", "POST", { toId:openPeer.id, giftId:g.id, giftName:g.name,
+      giftIcon:dmGiftIcon(g.name), qty:1, dm:true, operationId:opId }).then(function(j){
+      dmGiftBusy = false; closeDmGiftSheet();
+      toast("انبعتت " + g.name + " 🎁 والمستلم أخد +" + (j.diamondsEarned || 0) + " ألماسة 💎");
+      lastSig = ""; loadThread();
+    }).catch(function(e){
+      dmGiftBusy = false;
+      if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = "إرسال " + g.name + " 🎁"; }
+      toast(e && e.message === "blocked" ? "ما بتقدر تهدي هالحساب (حظر) 🔒"
+        : e && /insufficient/.test(e.message || "") ? "رصيدك ما بيكفي لهالهدية 💰"
+        : "ما انبعتت الهدية، تأكد من النت وجرّب مرة تانية");
+    });
+  }
+  function send(){ /* HALA_DM_SEND_FIX_V1 */
     var inp = $("dmText"); if(!inp) return;
     var v = inp.value.trim();
-    if(!v || (!openPeer && !openGroup)) return;
+    if(!v){ toast("اكتب رسالة أولاً 💬"); inp.focus(); return; }
     if(!token()){ toast("سجّل دخولك أولاً 💬"); return; }
+    if(!openPeer && !openGroup){
+      var sub = ($("threadSub") && $("threadSub").textContent) || "";
+      var m = sub.match(/ID:\s*([A-Za-z][A-Za-z0-9_.]*|[0-9]+)/);
+      var q = m ? m[1] : (($("threadName") && $("threadName").textContent.trim()) || "");
+      if(!q || q === "—"){ toast("افتح محادثة مع شخص أولاً 💬"); return; }
+      fetch(SERVER + "/auth/lookup?id=" + encodeURIComponent(q))
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if(!j || !j.user){ toast("ما لقيت هالحساب، افتح المحادثة من قائمة الرسائل 💬"); return; }
+          if(String(j.user.id) === myId()){ toast("هاد حسابك أنت، ما بتقدر تراسل حالك 😄"); return; }
+          openPeer = j.user; openGroup = null; lastSig = "";
+          ensureMediaBar(); loadThread(); send();
+        })
+        .catch(function(){ toast("ما قدرنا نوصل للخادم، جرّب مرة تانية"); });
+      return;
+    }
+    if(openPeer && String(openPeer.id) === myId()){
+      toast("هاد حسابك أنت، ما بتقدر تراسل حالك 😄"); return;
+    }
     inp.value = "";
     var body = openGroup ? { groupId:openGroup.id, text:v } : { toId:openPeer.id, text:v };
     api("/messages", "POST", body).then(function(){
-      lastSig = ""; loadThread();
+      lastSig = ""; loadThread(); refreshConvs();
     }).catch(function(e){
       inp.value = v;
       toast(e && e.message === "blocked" ? "ما بتقدر تراسل هالحساب (حظر) 🔒"
@@ -34263,24 +33606,9 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
     var view = $("viewMessages");
     if(view && !view.classList.contains("hidden") && (openPeer || openGroup)) loadThread();
   }, 3000);
-  window.HALA_DM_OPEN = startWith;
+  window.HALA_DM_OPEN = startWith; window.HALA_DM_GIFT_V1 = 1; window.HALA_DM_PANEL_EMOJI_V1=1; window.HALA_MESSAGES_LIST_V1=1; window.HALA_DM_SEND_FIX_V1=1; /* HALA_DM_GIFT_V1 */
 })();
 </script>
-<!-- HALA_GAMES_RESTORE_OPEN_20261229: zoom-fit kept -->
-
-<style id="hala-roulette-result-fit">
-/* HALA_ROULETTE_RESULT_FIT_V1: result text below visual, no overlap.
-   Layout only — no logic/bets/payouts/design change. */
-#halaCoinGames .hcg-stage{flex:0 1 auto;min-height:0;height:auto;overflow:visible;justify-content:flex-start;gap:8px;padding-bottom:10px}
-#halaCoinGames #hcgVisual{flex:none;max-height:none;width:100%}
-#halaCoinGames #hcgResult{display:block;flex:none;width:100%;max-width:640px;box-sizing:border-box;margin:2px auto 0;padding:9px 12px;border-radius:14px;background:rgba(10,6,32,.72);border:1px solid rgba(253,230,138,.35);color:#fde68a;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.65;position:relative;z-index:2}
-.rl-wrap{--rl-size:min(78vw,32dvh,300px)}
-.fw-wrap{--fw-size:min(84vw,40dvh,430px)}
-.hcg-wheel{width:min(58vw,30dvh,250px);height:min(58vw,30dvh,250px)}
-.crash-scene{height:min(34dvh,290px)}
-.plinko-board{height:min(36dvh,310px)}
-#halaFour .hf-msg,#halaThree .ht-msg{box-sizing:border-box;max-width:640px;margin-inline:auto;padding:8px 12px;border-radius:14px;background:rgba(10,6,32,.55);white-space:normal;overflow-wrap:anywhere}
-</style>
 
 <style id="hala-invite-style">
 /* HALA_INVITE_FRIEND_V1 */
@@ -34653,12 +33981,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
 })();
 </script>
 
-<style id="hala-kaito-v1">/* HALA_KAITO_BANNER_V1 */
-.entry-banner{bottom:8px!important;max-height:64px!important;pointer-events:none!important}
-.design-gamepad{display:none!important}
-</style>
-<script>window.HALA_KAITO_SUGGESTIONS_V1=1;</script>
-</body>
+<script>/*HALA_EXACT_11_GIFTS_V1*/window.HALA_EXACT_11_GIFTS_V1=1;</script><script>/*HALA_GIFTS_PRICE_10000_V1*/window.HALA_GIFTS_PRICE_10000_V1=1;</script></body>
 <!-- ===== Three games 2026-12-20: auction / memory / timing. Separate cards+pages. ===== -->
 <style>
 #halaThree{position:fixed;inset:0;z-index:141;display:none;overflow-y:auto;background:radial-gradient(120% 55% at 50% 0,#241056,#0c0722 55%,#07031a);color:#fff;font-family:inherit}
@@ -34802,7 +34125,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
    :"ما في نتائج بعد — العب أول جولة واصنع أول رقم!";}
   modal("<h3>🏆 أبطال "+INFO[cur].name+"</h3><b>اليوم</b>"+rows(d.daily)+"<br><b>آخر أسبوع</b>"+rows(d.weekly));
  }).catch(function(){modal("لوحة الصدارة مو متاحة هلأ");});};
- function open(id){cur=id;sess=null;busy=false;bet=0;window.__htArm=null;clearTimers(); /* HALA_KAITO_NO_PRESELECT_BET_V1 */
+ function open(id){cur=id;sess=null;busy=false;clearTimers();
   $("htTitle").textContent=INFO[id].icon+" "+INFO[id].name;$("htDesc").textContent=INFO[id].desc;
   $("htMute").textContent=muted?"🔇":"🔊";msg("");renderBets();
   $("halaThree").classList.add("open");$("halaThree").setAttribute("aria-hidden","false");
@@ -34924,7 +34247,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
    snd("win");msg("منطقة "+d.hit+"! مضاعفك صار ×"+sess.accumulated+" — السرعة زادت ⚡");timStage();});}
  function stage(){if(cur==="treasure-auction")aucStage();
   else if(cur==="gem-memory")memStage();else timStage();}
- function start(){if(busy)return; if(!bet){msg("اختار مبلغ الرهان أول 👇 ما انخصم شي");return;} /* HALA_KAITO_NO_PRESELECT_BET_V1 */
+ function start(){if(busy)return;
   var bal=(typeof coins==="number")?coins:null;
   if(bal!==null&&bal<bet){msg("رصيدك ما بيكفي: الرهان "+fmt(bet)+" عملة ورصيدك "+fmt(bal)+" — العجز "+fmt(bet-bal)+" عملة. ما انخصم شي 💳");return;}
   var armKey3=cur+"|"+bet;
@@ -35823,7 +35146,7 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
         if(typeof rooms!=="undefined")rooms.forEach(function(r){
           if(String(r.roomId||r.id)===String(d.roomId))r.listeners=Math.max(0,Number(d.listeners)||0);
         });
-        if(typeof renderRooms==="function")renderRooms(typeof currentCat==="function"?currentCat():"all");
+        if(typeof renderRooms==="function")renderRooms();
       }catch(e){}
     });
   }
@@ -35850,504 +35173,41 @@ body{padding-bottom:calc(var(--nav-h,66px) + env(safe-area-inset-bottom,0px) + 1
   },true);
 })();
 </script>
-<script>/*HALA_BANNER_FIX_V2*/(function(){var SERVER="https://hala-chat-server-production.up.railway.app";function render(id,path){var box=document.getElementById(id);if(!box)return;fetch(SERVER+path).then(function(r){return r.json();}).then(function(d){var items=Array.isArray(d)?d:(d.items||[]);items=items.filter(function(x){return x&&x.enabled!==false;});box.innerHTML="";items.forEach(function(x){var c=document.createElement("div");c.style.cssText="background:rgba(255,255,255,.06);border:1px solid rgba(255,215,130,.45);border-radius:12px;padding:10px;text-align:center";var v=x.value||"";if(/^https:\/\//.test(v)){var img=document.createElement("img");img.src=v;img.alt=x.title||"";img.loading="lazy";img.style.cssText="width:100%;max-height:220px;object-fit:cover;border-radius:10px;display:block";c.appendChild(img);}if(x.title){var t=document.createElement("div");t.textContent=x.title;t.style.cssText="margin-top:8px;font-weight:800;color:#fff";c.appendChild(t);}box.appendChild(c);});box.hidden=!items.length;if(id==="halaAdminAds")box.style.display=items.length?"grid":"none";}).catch(function(){box.hidden=true;});}render("halaAdminBanner","/content/banner");render("halaAdminAds","/content/ads");})();</script>
-<script>
-/* HALA_CONTENT_SECTIONS_V1: ثيمات/منشورات/فيديو/متجر/أغاني من لوحة
-   التحكم (/content/...) + أغنية الغرفة: واحد بيشغّل والكل بيسمع.
-   العرض بنص آمن (textContent) وروابط https بس. فاضي = مخفي. */
-(function(){
-  var SERVER = "https://hala-chat-server-production.up.railway.app";
-  var style = document.createElement("style");
-  style.textContent =
-    ".hala-sec{margin:12px 12px 0}.hala-sec h3{margin:0 0 8px;font-size:16px;color:#fff}" +
-    ".hala-sec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}" +
-    ".hala-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,130,.35);border-radius:16px;padding:12px;color:#fff;overflow:hidden}" +
-    ".hala-card img{width:100%;max-height:180px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px}" +
-    ".hala-card video{width:100%;max-height:240px;border-radius:12px;display:block;background:#000;margin-bottom:8px}" +
-    ".hala-card b{display:block;font-size:15px}.hala-card span{display:block;font-size:13px;opacity:.9;line-height:1.7;margin-top:4px;white-space:pre-wrap}" +
-    ".hala-card .hala-price{color:#ffd782;font-weight:900;margin-top:6px}" +
-    ".hala-theme-prev{height:56px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.25)}" +
-    ".hala-btn{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:900;cursor:pointer;margin-top:8px;width:100%}" +
-    ".hala-btn.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}" +
-    ".hala-song-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 12px;margin-bottom:8px;color:#fff}" +
-    ".hala-song-row b{flex:1;font-size:14px}.hala-song-row button{background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:900;cursor:pointer}" +
-    "#halaSongBar{position:fixed;inset-inline:12px;bottom:86px;z-index:60;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#2c1660,#7c3aed);color:#fff;border:1px solid rgba(255,215,130,.55);border-radius:16px;padding:10px 12px;box-shadow:0 14px 34px rgba(0,0,0,.45)}" +
-    "#halaSongBar[hidden]{display:none!important}#halaSongBar .t{flex:1;font-size:13.5px;font-weight:800;line-height:1.6}" +
-    "#halaSongBar{flex-wrap:wrap}#halaSongBar button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:999px;width:38px;height:38px;font-size:16px;cursor:pointer;flex:0 0 auto}" +
-    "#halaSongVolRow{flex:1 1 100%;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:800}" +
-    "#halaSongVol{flex:1;accent-color:#ffd782;height:28px;cursor:pointer}" +
-    ".hala-song-url{display:flex;gap:8px;margin:8px 0}.hala-song-url input{flex:1;min-width:0;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;padding:10px}" +
-    ".hala-song-url button{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:900;cursor:pointer}";
-  document.head.appendChild(style);
-
-  function httpsUrl(v){ v = String(v || "").trim();
-    return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : ""; }
-  function isImg(u){ return /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(u || ""); }
-  function el(tag, cls, text){ var e = document.createElement(tag);
-    if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
-  function fetchSec(sec){ return fetch(SERVER + "/content/" + sec, {cache:"no-store"})
-    .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(j){ return (j && j.ok && Array.isArray(j.items))
-      ? j.items.filter(function(x){ return x && x.title && x.enabled !== false; }) : []; })
-    .catch(function(){ return []; }); }
-
-  /* ---------- الثيمات ---------- */
-  var PRESETS = {
-    "default":"linear-gradient(160deg,#241a45,#17102e)",
-    "night":"linear-gradient(160deg,#0f172a,#312e81)",
-    "sunset":"linear-gradient(160deg,#7c2d12,#db2777 55%,#f59e0b)",
-    "ocean":"linear-gradient(160deg,#0c4a6e,#0891b2 60%,#22d3ee)",
-    "forest":"linear-gradient(160deg,#052e16,#15803d 60%,#65a30d)",
-    "royal":"linear-gradient(160deg,#422006,#92400e 45%,#f59e0b)",
-    "rose":"linear-gradient(160deg,#500724,#be185d 55%,#f472b6)"
-  };
-  function themeCss(value){
-    var v = String(value || "").trim();
-    if(PRESETS[v.toLowerCase()]) return {bg:PRESETS[v.toLowerCase()], preset:v.toLowerCase()};
-    if(httpsUrl(v) && isImg(v)) return {img:v};
-    if(/^(linear|radial)-gradient\([#a-zA-Z0-9 ,.%()\-]+\)$/.test(v)) return {bg:v};
-    if(/^#[0-9a-fA-F]{3,8}$/.test(v)) return {bg:v};
-    return null;
-  }
-  function applyTheme(item, save){
-    var t = themeCss(item && item.value);
-    var stage = document.getElementById("stage");
-    if(stage){ Object.keys(PRESETS).forEach(function(k){ stage.classList.remove("theme-" + k); }); }
-    document.body.style.backgroundImage = ""; document.body.style.background = "";
-    if(t && t.img){ document.body.style.backgroundImage = "url(\"" + t.img + "\")";
-      document.body.style.backgroundSize = "cover"; document.body.style.backgroundAttachment = "fixed"; }
-    else if(t && t.bg){ document.body.style.background = t.bg; document.body.style.backgroundAttachment = "fixed"; }
-    if(t && t.preset && stage) stage.classList.add("theme-" + t.preset);
-    if(save){ try{ if(item) localStorage.setItem("hala-admin-theme", JSON.stringify(item));
-      else localStorage.removeItem("hala-admin-theme"); }catch(e){} }
-  }
-  try{ var savedTheme = JSON.parse(localStorage.getItem("hala-admin-theme") || "null");
-    if(savedTheme) applyTheme(savedTheme, false); }catch(e){}
-
-  function renderThemes(items){
-    var box = document.getElementById("halaAdminThemes"); if(!box) return;
-    box.textContent = ""; box.hidden = !items.length; if(!items.length) return;
-    box.className = "hala-sec"; box.appendChild(el("h3", null, "🎨 الثيمات"));
-    var grid = el("div", "hala-sec-grid");
-    items.slice(0, 20).forEach(function(it){
-      var card = el("div", "hala-card"); var t = themeCss(it.value);
-      var prev = el("div", "hala-theme-prev");
-      if(t && t.img){ prev.style.backgroundImage = "url(\"" + t.img + "\")"; prev.style.backgroundSize = "cover"; }
-      else if(t && t.bg) prev.style.background = t.bg;
-      card.appendChild(prev); card.appendChild(el("b", null, it.title));
-      if(it.price) card.appendChild(el("span", "hala-price", it.price + " عملة"));
-      var b = el("button", "hala-btn", "فعّل الثيم"); b.type = "button";
-      b.onclick = function(){ applyTheme(it, true); b.textContent = "✅ مفعّل"; };
-      card.appendChild(b); grid.appendChild(card);
-    });
-    var reset = el("button", "hala-btn ghost", "رجوع للثيم الافتراضي"); reset.type = "button";
-    reset.onclick = function(){ applyTheme(null, true); };
-    box.appendChild(grid); box.appendChild(reset);
-  }
-
-  /* ---------- المنشورات والفيديو والمتجر ---------- */
-  function renderPosts(items){
-    var box = document.getElementById("halaAdminPosts"); if(!box) return;
-    box.textContent = ""; box.hidden = !items.length; if(!items.length) return;
-    box.className = "hala-sec"; box.appendChild(el("h3", null, "📝 المنشورات"));
-    items.slice(0, 20).forEach(function(it){
-      var card = el("div", "hala-card"); card.style.marginBottom = "10px";
-      var v = String(it.value || "").trim();
-      if(httpsUrl(v) && isImg(v)){ var img = el("img"); img.src = v; img.alt = ""; img.loading = "lazy";
-        img.onerror = function(){ img.remove(); }; card.appendChild(img); }
-      card.appendChild(el("b", null, it.title));
-      if(v && !isImg(v)) card.appendChild(el("span", null, v));
-      box.appendChild(card);
-    });
-  }
-  function renderVideo(items){
-    var box = document.getElementById("halaAdminVideo"); if(!box) return;
-    box.textContent = ""; box.hidden = !items.length; if(!items.length) return;
-    box.className = "hala-sec"; box.appendChild(el("h3", null, "🎬 الفيديو"));
-    items.slice(0, 20).forEach(function(it){
-      var card = el("div", "hala-card"); card.style.marginBottom = "10px";
-      var v = httpsUrl(it.value) || httpsUrl(it.url);
-      if(v && /\.(mp4|webm|mov)(\?|$)/i.test(v)){
-        var vid = el("video"); vid.src = v; vid.controls = true;
-        vid.preload = "none"; vid.playsInline = true; card.appendChild(vid);
-      }
-      card.appendChild(el("b", null, it.title));
-      if(v && !/\.(mp4|webm|mov)(\?|$)/i.test(v)){
-        var a = el("a", "hala-btn", "▶️ افتح الفيديو"); a.href = v;
-        a.target = "_blank"; a.rel = "noopener"; a.style.display = "block";
-        a.style.textAlign = "center"; a.style.textDecoration = "none";
-        card.appendChild(a);
-      }
-      box.appendChild(card);
-    });
-  }
-  function renderStore(items){
-    var box = document.getElementById("halaAdminStore"); if(!box) return;
-    box.textContent = ""; box.hidden = !items.length; if(!items.length) return;
-    box.className = "hala-sec"; box.style.margin = "12px";
-    box.appendChild(el("h3", null, "🛍️ من متجر حلا شات"));
-    var grid = el("div", "hala-sec-grid");
-    items.slice(0, 40).forEach(function(it){
-      var card = el("div", "hala-card");
-      var v = String(it.value || "").trim();
-      if(httpsUrl(v) && isImg(v)){ var img = el("img"); img.src = v; img.alt = ""; img.loading = "lazy";
-        img.onerror = function(){ img.remove(); }; card.appendChild(img); }
-      card.appendChild(el("b", null, it.title));
-      if(v && !isImg(v)) card.appendChild(el("span", null, v));
-      if(it.price) card.appendChild(el("span", "hala-price", it.price + " عملة"));
-      grid.appendChild(card);
-    });
-    box.appendChild(grid);
-  }
-
-  /* ---------- أغاني الغرفة: واحد بيشغّل والكل بيسمع ---------- */
-  var songItems = [], songSocket = null, songRoomKey = null, songState = null;
-  var roomAudio = new Audio(); roomAudio.preload = "auto";
-  /* HALA_SONG_VOLUME_V1 */
-  var localMuted = false, needTap = false;
-  /* HALA_SONG_AUTOPLAY_V1 */
-  var songAutoplay = true, myStartedSong = null;
-  try{ songAutoplay = localStorage.getItem("hala-song-autoplay") !== "0"; }catch(e){}
-  var songVolume = 0.8;
-  try{ var _sv = parseFloat(localStorage.getItem("hala-song-volume"));
-    if(isFinite(_sv)) songVolume = Math.min(1, Math.max(0, _sv)); }catch(e){}
-  roomAudio.volume = songVolume;
-  var bar = el("div"); bar.id = "halaSongBar"; bar.hidden = true;
-  var barTxt = el("div", "t", "");
-  var tapBtn = el("button", null, "▶️"); tapBtn.type = "button"; tapBtn.title = "اسمع أغنية الغرفة";
-  var muteBtn = el("button", null, "🔊"); muteBtn.type = "button"; muteBtn.title = "كتم عندي بس";
-  var stopBtn = el("button", null, "⏹️"); stopBtn.type = "button"; stopBtn.title = "إيقاف بالغرفة";
-  var volRow = el("div"); volRow.id = "halaSongVolRow";
-  var volLbl = el("span", null, "🔈 صوت الأغنية");
-  var volSlider = el("input"); volSlider.id = "halaSongVol"; volSlider.type = "range";
-  volSlider.min = "0"; volSlider.max = "100"; volSlider.step = "1";
-  volSlider.value = String(Math.round(songVolume * 100));
-  volSlider.setAttribute("aria-label", "مستوى صوت الأغنية");
-  var volPct = el("span", null, Math.round(songVolume * 100) + "%");
-  volRow.appendChild(volLbl); volRow.appendChild(volSlider); volRow.appendChild(volPct);
-  bar.appendChild(barTxt); bar.appendChild(tapBtn); bar.appendChild(muteBtn); bar.appendChild(stopBtn);
-  var autoBtn = el("button", null,
-    songAutoplay ? "🔁 تلقائي: شغّال" : "🔁 تلقائي: مطفي");
-  autoBtn.type = "button"; autoBtn.id = "halaAutoplayBtn";
-  autoBtn.title = "تشغيل الأغنية اللي بعدها تلقائياً لما تخلص";
-  autoBtn.style.cssText = "width:auto;padding:0 12px;font-size:12.5px;font-weight:800;opacity:" +
-    (songAutoplay ? "1" : ".55");
-  bar.appendChild(autoBtn);
-  bar.appendChild(volRow);
-  document.body.appendChild(bar);
-
-  function halaToast(msg){
-    var t = document.getElementById("halaSecToast");
-    if(!t){ t = el("div"); t.id = "halaSecToast";
-      t.style.cssText = "position:fixed;inset-inline:16px;bottom:150px;z-index:70;background:#241a45;color:#fff;border:1px solid rgba(255,215,130,.6);border-radius:14px;padding:12px;text-align:center;font-weight:800";
-      document.body.appendChild(t); }
-    t.textContent = msg; t.hidden = false;
-    clearTimeout(t._h); t._h = setTimeout(function(){ t.hidden = true; }, 3500);
-  }
-  function identity(){ try{ return JSON.parse(localStorage.getItem("hala-chat-identity-v2") || "null") || {}; }
-    catch(e){ return {}; } }
-  function currentRoomKey(){
-    var rv = document.getElementById("roomView");
-    if(!rv || rv.classList.contains("hidden")) return null;
-    var chip = document.getElementById("roomIdChip");
-    var m = chip && String(chip.textContent || "").match(/(\d{1,10})/);
-    return m ? "hala-room-" + m[1] : null;
-  }
-  function songEmit(action, extra){
-    if(!songSocket || !songSocket.connected) return false;
-    var payload = { action: action };
-    if(extra) Object.keys(extra).forEach(function(k){ payload[k] = extra[k]; });
-    songSocket.emit("room-song", payload); return true;
-  }
-  function renderBar(){
-    if(!songState || !songState.url || !songRoomKey){ bar.hidden = true; return; }
-    bar.hidden = false;
-    barTxt.textContent = (songState.playing ? "🎵 " : "⏸️ ") + songState.title +
-      (songState.by ? " — شغّلها " + songState.by : "") +
-      (needTap ? " · اضغط ▶️ لتسمع" : "");
-    tapBtn.style.display = needTap ? "" : "none";
-    muteBtn.textContent = localMuted ? "🔇" : "🔊";
-    autoBtn.textContent = songAutoplay ? "🔁 تلقائي: شغّال" : "🔁 تلقائي: مطفي";
-    autoBtn.style.opacity = songAutoplay ? "1" : ".55";
-  }
-  function applySongState(st){
-    songState = (st && st.url) ? st : null;
-    if(!songState){ roomAudio.pause(); roomAudio.removeAttribute("src"); needTap = false; renderBar(); return; }
-    var pos = Number(st.position) || 0;
-    if(st.playing && st.serverNow) pos += Math.max(0, (Date.now() - st.serverNow) / 1000);
-    if(roomAudio.src !== st.url) roomAudio.src = st.url;
-    roomAudio.volume = songVolume; roomAudio.muted = localMuted;
-    var seek = function(){ try{ if(Math.abs(roomAudio.currentTime - pos) > 2) roomAudio.currentTime = pos; }catch(e){} };
-    if(roomAudio.readyState >= 1) seek();
-    else roomAudio.addEventListener("loadedmetadata", seek, { once:true });
-    if(st.playing){
-      var pr = roomAudio.play();
-      if(pr && pr.catch) pr.catch(function(){ needTap = true; renderBar(); });
-      else needTap = false;
-    } else roomAudio.pause();
-    renderBar();
-  }
-  tapBtn.onclick = function(){ needTap = false;
-    var pr = roomAudio.play(); if(pr && pr.catch) pr.catch(function(){});
-    renderBar(); };
-  volSlider.oninput = function(){
-    songVolume = Math.min(1, Math.max(0, (parseFloat(volSlider.value) || 0) / 100));
-    roomAudio.volume = songVolume;
-    if(songVolume > 0){ localMuted = false; roomAudio.muted = false; }
-    volPct.textContent = Math.round(songVolume * 100) + "%";
-    try{ localStorage.setItem("hala-song-volume", String(songVolume)); }catch(e){}
-    renderBar(); };
-  muteBtn.onclick = function(){ localMuted = !localMuted;
-    if(!localMuted && songVolume === 0){ songVolume = 0.5; roomAudio.volume = 0.5;
-      volSlider.value = "50"; volPct.textContent = "50%";
-      try{ localStorage.setItem("hala-song-volume", "0.5"); }catch(e){} }
-    roomAudio.muted = localMuted; renderBar(); };
-  stopBtn.onclick = function(){ songEmit("stop"); };
-  function setAutoplay(on){
-    songAutoplay = !!on;
-    try{ localStorage.setItem("hala-song-autoplay", songAutoplay ? "1" : "0"); }catch(e){}
-    autoBtn.textContent = songAutoplay ? "🔁 تلقائي: شغّال" : "🔁 تلقائي: مطفي";
-    autoBtn.style.opacity = songAutoplay ? "1" : ".55";
-    var lb = document.getElementById("halaAutoplayListBtn");
-    if(lb){ lb.textContent = songAutoplay ? "🔁 التشغيل التلقائي: شغّال" : "🔁 التشغيل التلقائي: مطفي";
-      lb.style.opacity = songAutoplay ? "1" : ".6"; }
-    renderBar();
-  }
-  autoBtn.onclick = function(){ setAutoplay(!songAutoplay); };
-  function iAmSongController(){
-    if(!songState) return false;
-    var idn = identity(), myId = idn.tokenId || idn.id;
-    if(songState.byId && myId) return String(songState.byId) === String(myId);
-    if(!songState.byId && myStartedSong){
-      if(myStartedSong.songId && songState.songId)
-        return String(myStartedSong.songId) === String(songState.songId);
-      if(myStartedSong.url && songState.url) return myStartedSong.url === songState.url;
-    }
-    return false;
-  }
-  function nextSongItem(){
-    var items = (songItems || []).filter(function(it){ return it && it.id && it.enabled !== false; });
-    if(!items.length) return null;
-    var idx = -1, i;
-    for(i = 0; i < items.length; i++)
-      if(songState && songState.songId && String(items[i].id) === String(songState.songId)){ idx = i; break; }
-    if(idx < 0 && songState && songState.url)
-      for(i = 0; i < items.length; i++)
-        if(String(items[i].value || items[i].url || "").trim() === songState.url){ idx = i; break; }
-    return items[(idx + 1) % items.length];
-  }
-  roomAudio.addEventListener("ended", function(){
-    if(!songAutoplay || !songState || !songState.playing || !iAmSongController()) return;
-    var endedUrl = songState.url, endedAt = songState.updatedAt;
-    setTimeout(function(){
-      if(!songAutoplay || !songState || !songState.playing) return;
-      if(songState.url !== endedUrl || songState.updatedAt !== endedAt) return;
-      fetchSec("songs").then(function(items){
-        if(items && items.length) songItems = items;
-        if(!songAutoplay || !songState || songState.url !== endedUrl || songState.updatedAt !== endedAt) return;
-        var nxt = nextSongItem();
-        if(nxt) playToRoom({ songId: nxt.id }, nxt.title);
-      });
-    }, 600);
-  });
-
-  function ensureSongSocket(){
-    if(songSocket || typeof io === "undefined") return;
-    try{ songSocket = io(SERVER, { forceNew:true, transports:["polling","websocket"],
-      timeout:10000, reconnection:true, reconnectionAttempts:Infinity,
-      reconnectionDelay:1000, reconnectionDelayMax:5000 }); }
-    catch(e){ songSocket = null; return; }
-    songSocket.on("connect", function(){ songRoomKey = null; syncSongRoom(); });
-    songSocket.on("room-song", function(st){
-      if(st && st.roomId && songRoomKey && st.roomId !== songRoomKey) return;
-      applySongState(st);
-    });
-    songSocket.on("content-update", function(){ loadAll(); });
-  }
-  function syncSongRoom(){
-    var key = currentRoomKey();
-    if(key === songRoomKey) return;
-    if(!key){
-      if(songSocket && songSocket.connected) songSocket.emit("song-leave");
-      songRoomKey = null; applySongState(null); return;
-    }
-    ensureSongSocket();
-    if(!songSocket || !songSocket.connected) return;
-    songRoomKey = key;
-    var idn = identity();
-    songSocket.emit("song-join", { roomId:key, token:idn.token || undefined, name:idn.name || undefined, password:(window.HALA_ROOM_PASS ? window.HALA_ROOM_PASS(key) : undefined) });
-  }
-  setInterval(syncSongRoom, 1500);
-  document.addEventListener("visibilitychange", function(){ setTimeout(syncSongRoom, 300); });
-
-  function playToRoom(extra, title){
-    syncSongRoom();
-    if(!currentRoomKey()){ halaToast("ادخل غرفة أولاً، بعدين شغّل الأغنية وكل اللي بالغرفة بيسمعها 🎵"); return; }
-    if(!songSocket || !songSocket.connected){
-      halaToast("لسا عم يتصل بالخادم — استنى ثواني وجرّب مرة تانية"); return; }
-    myStartedSong = { songId: (extra && extra.songId) || null,
-      url: (extra && extra.url) || null, at: Date.now() };
-    songEmit("play", extra);
-  }
-  function renderSongs(items){
-    songItems = items;
-    var box = document.getElementById("halaAdminSongs"); if(!box) return;
-    box.textContent = "";
-    box.appendChild(el("div", "music-sec", "🎵 أغاني حلا شات — بتشتغل عند كل اللي بالغرفة"));
-    var autoRow = el("div", "hala-song-row");
-    autoRow.appendChild(el("b", null, "🔁 تشغيل تلقائي للي بعدها"));
-    var autoListBtn = el("button", null,
-      songAutoplay ? "🔁 التشغيل التلقائي: شغّال" : "🔁 التشغيل التلقائي: مطفي");
-    autoListBtn.type = "button"; autoListBtn.id = "halaAutoplayListBtn";
-    autoListBtn.style.opacity = songAutoplay ? "1" : ".6";
-    autoListBtn.onclick = function(){ setAutoplay(!songAutoplay); };
-    autoRow.appendChild(autoListBtn); box.appendChild(autoRow);
-    if(!items.length)
-      box.appendChild(el("p", null, "لسا ما في أغاني من الإدارة.")).style.cssText =
-        "font-size:13px;color:rgba(255,255,255,.75);line-height:1.8";
-    items.slice(0, 40).forEach(function(it){
-      var row = el("div", "hala-song-row");
-      row.appendChild(el("b", null, "🎵 " + it.title));
-      var b = el("button", null, "▶️ شغّل بالغرفة"); b.type = "button";
-      b.onclick = function(){ playToRoom({ songId: it.id }, it.title); };
-      row.appendChild(b); box.appendChild(row);
-    });
-    var urlRow = el("div", "hala-song-url");
-    var inp = el("input"); inp.placeholder = "أو الصق رابط أغنية https مباشر (mp3)";
-    inp.setAttribute("aria-label", "رابط أغنية");
-    var ub = el("button", null, "شغّل الرابط"); ub.type = "button";
-    ub.onclick = function(){
-      var u = httpsUrl(inp.value);
-      if(!u){ halaToast("الصق رابط https مباشر للأغنية"); return; }
-      playToRoom({ url:u, title:"أغنية من رابط" });
-    };
-    urlRow.appendChild(inp); urlRow.appendChild(ub); box.appendChild(urlRow);
-    var note = el("p", null, "ملف MP3 من جهازك بيشتغل عندك بس، لأن رابطه موجود على تلفونك لحاله. حتى الكل يسمع، شغّل أغنية من القائمة أو الصق رابطها.");
-    note.style.cssText = "font-size:12.5px;color:rgba(255,255,255,.7);line-height:1.8";
-    box.appendChild(note);
-  }
-
-  function loadAll(){
-    fetchSec("themes").then(renderThemes);
-    fetchSec("posts").then(renderPosts);
-    fetchSec("video").then(renderVideo);
-    fetchSec("store").then(renderStore);
-    fetchSec("songs").then(renderSongs);
-  }
-  loadAll();
-  ensureSongSocket();
-  setInterval(function(){ if(!document.hidden) loadAll(); }, 5 * 60 * 1000);
-})();
+<script>/* HALA_MESSAGES_NO_BOTTOM_V1 */
+window.HALA_MESSAGES_NO_BOTTOM_V1=1;
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#messagesBack')){var b=document.querySelector('#bottomNav .bnav-btn[data-view="rooms"]');if(b)b.click();}});
 </script>
-
-<script>
-/* HALA_FIND_SONGS_PEOPLE_V1: الأغاني وبحث الناس ظاهرين دائماً.
-   زر أغاني واضح باللوبي + زر أغاني ظاهر برأس الغرفة عالتلفون +
-   قائمة أغاني الإدارة بأعلى قائمة الموسيقى + صندوق بحث الناس
-   ظاهر بأعلى اللوبي. نقل عناصر موجودة بس، بلا تغيير منطق البحث
-   أو التشغيل، وبلا لمس الألعاب. */
-(function(){
-  var SERVER = "https://hala-chat-server-production.up.railway.app";
-  var style = document.createElement("style");
-  style.textContent =
-    ".hala-find-row{display:flex;gap:10px;margin:12px 12px 0}" +
-    ".hala-find-btn{flex:1;border:1px solid rgba(255,215,130,.55);border-radius:16px;" +
-    "padding:14px 10px;font-size:16px;font-weight:900;color:#fff;cursor:pointer;" +
-    "background:linear-gradient(135deg,#7c3aed,#ec4899);box-shadow:0 10px 24px rgba(0,0,0,.35)}" +
-    ".hala-find-btn.people{background:linear-gradient(135deg,#0ea5e9,#7c3aed)}" +
-    ".hala-find-btn small{display:block;font-size:12px;font-weight:700;opacity:.9;margin-top:3px}" +
-    "#viewRooms .hala-people-head{margin:14px 12px 0;color:#fff;font-size:16px;font-weight:900}" +
-    "#viewRooms .hala-people-hint{margin:4px 12px 0;color:rgba(255,255,255,.75);font-size:12.5px;line-height:1.8}" +
-    "#viewRooms .search-box{display:flex!important;margin:10px 12px 0}" +
-    "#viewRooms #searchResults{margin:10px 12px 0}" +
-    "#viewRooms #inviteMeBtn{display:block!important;width:calc(100% - 24px);margin:10px 12px 0}" +
-    "@media (max-width:520px){" +
-    "#roomView #musicBtn{display:inline-flex!important;align-items:center;width:auto!important;" +
-    "height:34px;padding:0 12px!important;border-radius:999px;font-size:13px!important;font-weight:900}" +
-    "#roomView #musicBtn::before{content:''!important}" +
-    "}";
-  document.head.appendChild(style);
-
-  function el(tag, cls, text){ var e = document.createElement(tag);
-    if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
-
-  var rooms = document.getElementById("viewRooms");
-  var hero = rooms && rooms.querySelector(".lobby-hero");
-  var searchBox = rooms && rooms.querySelector(".search-box");
-  var results = document.getElementById("searchResults");
-  var invite = document.getElementById("inviteMeBtn");
-  var input = document.getElementById("searchIdInput");
-  if(input) input.placeholder = "🔍 اكتب الاسم أو الآيدي (رقم أو حرف، متل M)…";
-
-  /* 1) صف دخول واضح تحت هيرو اللوبي + نقل البحث لفوق ظاهر دائماً */
-  if(rooms && hero && !document.getElementById("halaFindRow")){
-    var row = el("div", "hala-find-row"); row.id = "halaFindRow";
-    var peopleBtn = el("button", "hala-find-btn people", "🔍 بحث عن الناس");
-    peopleBtn.type = "button";
-    peopleBtn.appendChild(el("small", null, "بالاسم أو الآيدي"));
-    var songsBtn = el("button", "hala-find-btn", "🎵 الأغاني");
-    songsBtn.type = "button"; songsBtn.id = "halaLobbySongsBtn";
-    var songsSub = el("small", null, "شغّلها وكل الغرفة بتسمع");
-    songsBtn.appendChild(songsSub);
-    row.appendChild(peopleBtn); row.appendChild(songsBtn);
-    hero.insertAdjacentElement("afterend", row);
-
-    var head = el("div", "hala-people-head", "🔍 بحث عن الناس");
-    var hint = el("div", "hala-people-hint",
-      "اكتب اسم الشخص أو آيديه — رقم (متل 2) أو حرف (متل M) — وبيطلع فوراً.");
-    var anchor = row;
-    [head, hint, searchBox, results, invite].forEach(function(node){
-      if(!node) return;
-      anchor.insertAdjacentElement("afterend", node);
-      anchor = node;
-    });
-
-    peopleBtn.onclick = function(){
-      if(input){ input.scrollIntoView({behavior:"smooth", block:"center"});
-        setTimeout(function(){ input.focus(); }, 250); }
-    };
-    songsBtn.onclick = function(){
-      var mb = document.getElementById("musicBtn");
-      if(mb) mb.click();
-    };
-    /* عدّاد الأغاني الحقيقي من الخادم على الزر نفسه */
-    fetch(SERVER + "/content/songs", {cache:"no-store"})
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){
-        var n = (j && j.ok && Array.isArray(j.items))
-          ? j.items.filter(function(x){ return x && x.title && x.enabled !== false; }).length : 0;
-        if(n) songsSub.textContent = n + " أغنية — شغّلها وكل الغرفة بتسمع";
-      }).catch(function(){});
-  }
-
-  /* 2) زر الأغاني برأس الغرفة: اسم واضح بدل أيقونة مخفية */
-  var musicBtn = document.getElementById("musicBtn");
-  if(musicBtn){
-    musicBtn.textContent = "🎵 أغاني";
-    musicBtn.setAttribute("aria-label", "الأغاني وموسيقى الغرفة");
-    musicBtn.title = "الأغاني — شغّل أغنية وكل اللي بالغرفة بيسمعها";
-  }
-
-  /* 3) أغاني الإدارة بأعلى قائمة الموسيقى، قبل أغانيّ MP3 */
-  function liftAdminSongs(){
-    var box = document.getElementById("halaAdminSongs");
-    var overlay = document.getElementById("musicOverlay");
-    if(!box || !overlay) return;
-    var sheet = overlay.querySelector(".sheet");
-    if(!sheet || box.parentNode === sheet && sheet.firstElementChild !== box
-       && box.previousElementSibling
-       && box.previousElementSibling.tagName === "H3") return;
-    var title = sheet.querySelector("h3");
-    if(title) title.insertAdjacentElement("afterend", box);
-    else sheet.insertBefore(box, sheet.firstChild);
-  }
-  liftAdminSongs();
-  /* القائمة بتنرسم من سكربت المحتوى بعد جلب الخادم؛ راقب وارفعها */
-  var overlay2 = document.getElementById("musicOverlay");
-  if(overlay2 && window.MutationObserver){
-    new window.MutationObserver(function(){ liftAdminSongs(); })
-      .observe(overlay2, {childList:true, subtree:true});
-  }
-})();
+<style id="hala-dm-clean-v1">/* HALA_DM_CLEAN_V1 */
+body:has(#viewMessages:not(.hidden)) #bottomNav{display:none!important}
+#viewMessages:has(#threadView:not(.hidden))>.sec-title,
+#viewMessages:has(#threadView:not(.hidden)) #convList{display:none!important}
+#threadView .thread-head{padding:8px 10px;border-radius:14px;gap:9px}
+#threadView .thread-ava{width:42px!important;height:42px!important;font-size:17px!important;overflow:hidden}
+#threadView .thread-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#threadView .thread-name{font-size:16px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#threadView .thread-sub{font-size:12px!important}
+#threadMsgs{max-height:calc(100dvh - 205px)!important;min-height:180px;padding:10px 2px!important}
+#threadMsgs .dm{max-width:82%!important;padding:8px 11px!important;border-radius:16px!important}
+#threadMsgs .dm-photo{max-width:min(58vw,220px)!important;max-height:240px!important;width:auto;height:auto;object-fit:cover}
+#threadMsgs .dm-gift-box{min-width:min(58vw,220px)!important;padding:12px 16px!important}
+#threadView .room-bar{margin-top:8px!important;padding:6px!important;border-radius:999px!important}
+#threadView .chat-input{display:flex;align-items:center;gap:6px}
+#threadView #dmText{flex:1;min-width:0;height:42px;border-radius:999px;padding:0 14px}
+#threadView .dm-media-btn,#threadView .send-btn{width:40px!important;height:40px!important;flex:none}
+#dmPlusPanel{border-radius:18px!important;padding:14px!important}
+</style>
+<script>/* HALA_DM_CLEAN_V1 */window.HALA_DM_CLEAN_V1=1;
+(function(){var v=document.getElementById('viewMessages');if(!v)return;
+ function clean(){v.querySelectorAll('div').forEach(function(d){if(/ترجمة الرسائل/.test(d.textContent||'')&&d.querySelector('select')&&d.style.display!=='none')d.style.display='none';});}
+ new MutationObserver(clean).observe(v,{childList:true,subtree:true});clean();})();
 </script>
+<script>/* HALA_TARGET_TABLE_V1 */ window.HALA_TARGET_TABLE_V1=1; setInterval(function(){var l=document.querySelector('.me-list'); if(l&&!l.querySelector('[data-restore-salary]')&&window.halaOpenSalary){var b=document.createElement('button');b.className='me-row';b.type='button';b.setAttribute('data-restore-salary','1');b.innerHTML='<span class="mr-ic">💵</span><span>جدول التارجت والرواتب<span class="mr-sub">جدول الـ19 مستوى وحاسبة الهدف والراتب</span></span><span class="mr-end">‹</span>';b.addEventListener('click',window.halaOpenSalary);l.appendChild(b);}},2000);</script>
+<style id="hala-dm-bottom-v1">/* HALA_DM_BOTTOM_V1 */
+#threadView{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+#threadMsgs{max-height:calc(100dvh - 210px)!important;padding-bottom:18px!important;scroll-padding-bottom:18px}
+#threadView .room-bar{position:fixed!important;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;margin:0!important;background:rgba(18,10,48,.97)!important;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+body:has(#threadView:not(.hidden)) #dmPlusPanel{position:fixed!important;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:61;margin:0!important}
+</style>
+<script>/* HALA_DM_BOTTOM_V1 */window.HALA_DM_BOTTOM_V1=1;(function(){function cap(){var e=document.getElementById('threadSub');if(!e)return;var t=(e.textContent||'').replace(/مستوى\s*(\d+)/,function(m,n){return 'مستوى '+Math.min(100,Math.max(1,parseInt(n,10)||1));});if(t!==e.textContent)e.textContent=t;}var e=document.getElementById('threadSub');if(e)new MutationObserver(cap).observe(e,{childList:true,characterData:true,subtree:true});cap();})();</script>
+<script>/* HALA_EXACT_20261229_ADDITIONS_V1 */window.HALA_EXACT_20261229_ADDITIONS_V1=1;</script>
 </html>
